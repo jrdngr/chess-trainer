@@ -292,7 +292,6 @@ public final class HeadlessApp: SignalSink {
     case .owned: throw Failure.notHere("\(item.name) is already yours")
     case .short(let by): throw Failure.notHere("\(item.name) needs \(by) more pawn\(by == 1 ? "" : "s")")
     case .locked: throw Failure.notHere("\(item.name) needs \(item.needs.compactMap { shopItem($0)?.name }.joined(separator: " and ")) first")
-    case .soon: throw Failure.notHere("\(item.name) isn't for sale yet")
     }
   }
 

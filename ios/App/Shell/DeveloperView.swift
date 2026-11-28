@@ -74,7 +74,7 @@ struct DeveloperView: View {
               chip("Own none") { store.devUpdate { $0.devSetAllOwned(false) } }
             }
             .padding(12)
-            ForEach(SHOP.filter { $0.feature != nil }) { item in
+            ForEach(SHOP) { item in
               ToggleRow(label: item.name, on: state.unlocked.contains(item.id)) {
                 store.devUpdate { $0.devSetOwned(item.id, !state.unlocked.contains(item.id)) }
               }

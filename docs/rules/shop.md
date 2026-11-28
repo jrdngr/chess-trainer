@@ -19,19 +19,14 @@ suite in `Tests/SpecTests/Rules/ShopRules.swift`.
 2. **Buying** takes the price off your pawns. An item is for sale only
    when every item it needs is yours and you have its price, and it is
    bought once.
-3. **Opponent personalities and the cosmetics** (board, piece and deck
-   styles, full UI styles, app icons) are shown with their prices
-   (personalities 5,000, board, piece and deck styles 3,000 each, full UI
-   styles 10,000, app icons 2,000) but aren't for sale yet. Personalities
-   come after Middlegame on the tree.
-4. **Home holds to what you own.** Without the side picker you play
+3. **Home holds to what you own.** Without the side picker you play
    White. Without the opening picker you play Any Opening. Without
    Freeform you play Drill. The side picker offers White, Black and Either, and starts on Either
    when bought. Home shows a
    feature's control only once it is yours: the side picker, the Freeform
    switch, the opening picker, Middlegame and Endgames. Buying one of those
    takes you to Home to see it; any other purchase keeps you in the Shop.
-5. **Each lens shows once it is yours,** in Play, on the end screen and in
+4. **Each lens shows once it is yours,** in Play, on the end screen and in
    Endgames, drawing only the parts that are yours. A lens's first part:
    Pawns tags weak and passed pawns, marks holes and arrows the best
    breaks; Pieces rings each piece by how active it is and badges each
@@ -44,8 +39,8 @@ suite in `Tests/SpecTests/Rules/ShopRules.swift`.
    Endgame pieces judges rooks, bad bishops and kings, Endgame kings shows
    key squares, the opposition and cut-off lines. The key under the board
    lists only what the lens draws. Analysis has every lens and every part.
-6. **Cash buys two things.** The unlock ($9.99) makes every feature in the
-   tree and both endgame families yours; not the cosmetics or openings. It
+5. **Cash buys two things.** The unlock ($9.99) makes every feature in the
+   tree and both endgame families yours; not openings. It
    comes back to every profile from the App Store. Pawn packs: 2,000 for
    $1.99, 6,000 for $4.99, 13,000 for $9.99. Both are sold in the pawn
    sheet, which the pawn balance opens on Home and in the Shop, and which

@@ -115,7 +115,7 @@ struct ShopView: View {
       purchase?.done = true
       try? await Task.sleep(for: .milliseconds(1700))
       purchase = nil
-      if let feature = item.feature { onUnlocked(feature) }
+      onUnlocked(item.feature)
     }
   }
 }
@@ -134,7 +134,7 @@ struct Purchase: Equatable {
 
 /// The tree: features down the left; the lenses chained down beside them, each with its
 /// upgrades on a straight line to its right; Middlegame, Plan and Endgames under them, Endgames
-/// with its families; then the styles' row under its heading.
+/// with its families.
 private struct ShopTree: View {
   let selected: String?
   let purchase: Purchase?
@@ -145,28 +145,26 @@ private struct ShopTree: View {
   @State private var heights: [String: CGFloat] = [:]
 
   static let row: CGFloat = 132
-  static let stylesY: CGFloat = 6 * row + 30
-  static let height: CGFloat = stylesY + 100
+  /// The last row, the endgame families, with room for its names and prices.
+  static let height: CGFloat = 5 * row + 120
 
   /// Where each item sits on a grid 358 wide: x is the node's center, y its top.
   static let spots: [String: CGPoint] = {
     let r = row
     return [
       "sidePicker": CGPoint(x: 48, y: 0), "openingPicker": CGPoint(x: 48, y: r), "freeform": CGPoint(x: 48, y: 2 * r),
-      "middlegame": CGPoint(x: 48, y: 3 * r), "personalities": CGPoint(x: 48, y: 4 * r),
+      "middlegame": CGPoint(x: 48, y: 3 * r),
       "lensPawns": CGPoint(x: 150, y: 0), "lensStructure": CGPoint(x: 234, y: 0), "lensEndgamePawns": CGPoint(x: 314, y: 0),
       "lensPieces": CGPoint(x: 150, y: r), "lensControl": CGPoint(x: 234, y: r), "lensEndgamePieces": CGPoint(x: 314, y: r),
       "lensKings": CGPoint(x: 150, y: 2 * r), "lensEndgameKings": CGPoint(x: 234, y: 2 * r),
       "lensEval": CGPoint(x: 150, y: 3 * r), "lensEvalHistory": CGPoint(x: 234, y: 3 * r),
       "lensPlan": CGPoint(x: 150, y: 4 * r), "endgames": CGPoint(x: 254, y: 4 * r),
       "endgamesPawn": CGPoint(x: 194, y: 5 * r), "endgamesRook": CGPoint(x: 314, y: 5 * r),
-      "boards": CGPoint(x: 36, y: stylesY), "pieces": CGPoint(x: 107, y: stylesY), "decks": CGPoint(x: 179, y: stylesY),
-      "styles": CGPoint(x: 251, y: stylesY), "icons": CGPoint(x: 322, y: stylesY),
     ]
   }()
 
   /// A lens upgrade's medallion is smaller, its center level with its lens's.
-  static func size(_ item: ShopItem) -> CGFloat { item.feature?.isLensUpgrade == true ? 36 : 48 }
+  static func size(_ item: ShopItem) -> CGFloat { item.feature.isLensUpgrade ? 36 : 48 }
 
   var body: some View {
     GeometryReader { geo in
@@ -185,8 +183,6 @@ private struct ShopTree: View {
             }
           }
         }
-        Text("Styles").font(.system(size: 13, weight: .medium)).foregroundStyle(Theme.text2)
-          .offset(x: 8, y: Self.stylesY - 30).opacity(lit == nil ? 1 : 0.28)
         ForEach(SHOP) { item in
           if let spot = Self.spots[item.id] {
             let size = Self.size(item)
@@ -214,7 +210,7 @@ private struct ShopTree: View {
   private func line(from need: String, to item: ShopItem, k: CGFloat) -> Path? {
     guard let a = Self.spots[need], let b = Self.spots[item.id], let needed = shopItem(need) else { return nil }
     var path = Path()
-    if item.feature?.isLensUpgrade == true {
+    if item.feature.isLensUpgrade {
       // From the nearest node to its left on the row: the lens or the upgrade before this one.
       let left = Self.spots.filter { $0.value.y == a.y && $0.value.x < b.x }.max { $0.value.x < $1.value.x }
       guard let left, let leftItem = shopItem(left.key) else { return nil }
@@ -268,14 +264,12 @@ private struct ShopNode: View {
     .accessibilityAddTraits(.isButton)
   }
 
-  private var dim: Bool { status == .locked || status == .soon }
+  private var dim: Bool { status == .locked }
 
   @ViewBuilder private var medallion: some View {
     let owned = status == .owned || purchase?.done == true
     ZStack {
       switch status {
-      case .soon:
-        Circle().strokeBorder(Theme.surface3, style: StrokeStyle(lineWidth: 1.5, dash: [4, 3]))
       case .locked:
         Circle().fill(Theme.surface)
       case .buyable where purchase == nil:
@@ -314,7 +308,7 @@ private struct ShopNode: View {
     if purchase != nil { return Theme.pawn }
     switch status {
     case .buyable: return .white
-    case .locked, .soon: return Theme.text3
+    case .locked: return Theme.text3
     default: return Theme.text2
     }
   }
@@ -365,7 +359,7 @@ private struct BuySheet: View {
     let status = store.state.status(item)
     return VStack(spacing: 0) {
       ZStack {
-        Text(status == .soon ? "Coming later" : item.name).font(.system(size: 17, weight: .semibold)).foregroundStyle(Theme.text)
+        Text(item.name).font(.system(size: 17, weight: .semibold)).foregroundStyle(Theme.text)
         HStack {
           Button(action: onClose) {
             Icon(name: "close", size: 19).foregroundStyle(Theme.text).frame(width: 37, height: 37)
@@ -377,16 +371,14 @@ private struct BuySheet: View {
         }
       }
       .frame(height: 56).padding(.horizontal, 4).padding(.bottom, 8)
-      if status == .soon {
-        SoonGrid()
-      } else if let shot = ShopShot.of(item.id) {
+      if let shot = ShopShot.of(item.id) {
         shotView(shot)
       } else {
         ShopPreview(item: item)
           .padding(14).frame(maxWidth: .infinity)
           .background(RoundedRectangle(cornerRadius: 22).fill(Theme.surface))
       }
-      Text(status == .soon ? "These items are not built yet." : item.about).font(.system(size: 15)).foregroundStyle(Theme.text2)
+      Text(item.about).font(.system(size: 15)).foregroundStyle(Theme.text2)
         .multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
         .frame(maxWidth: .infinity, alignment: .leading).padding(.top, 14).padding(.horizontal, 4)
       action(status).padding(.top, 16)
@@ -467,9 +459,6 @@ private struct BuySheet: View {
           }
           .buttonStyle(.plain)
         }
-      case .soon:
-        Text("Coming later").font(.system(size: 17, weight: .semibold)).foregroundStyle(Theme.text3)
-          .frame(maxWidth: .infinity, minHeight: 54).background(shape.fill(Theme.surface2))
       case .owned:
         EmptyView()
       }
@@ -572,9 +561,9 @@ private struct FlyingPawn: View {
 /// An item's icon: the board lenses share one; Plan has its own.
 func shopIcon(_ item: ShopItem) -> String {
   if item.feature == .lensPlan { return "shop.lensPlan" }
-  if item.feature?.isLens == true { return "shop.lenses" }
-  if item.feature?.isLensUpgrade == true { return "shop.lensUpgrade" }
-  if item.feature?.endgameFamily != nil { return "shop.endgames" }
+  if item.feature.isLens { return "shop.lenses" }
+  if item.feature.isLensUpgrade { return "shop.lensUpgrade" }
+  if item.feature.endgameFamily != nil { return "shop.endgames" }
   return "shop.\(item.id)"
 }
 
@@ -599,24 +588,6 @@ private enum ShopShot {
       "lensKings", "lensEndgameKings", "lensEval", "lensEvalHistory", "lensPlan", "endgames", "endgamesPawn", "endgamesRook":
       return .image("shop-\(id)")
     default: return nil
-    }
-  }
-}
-
-/// Every item not built yet, on the one card they share.
-private struct SoonGrid: View {
-  var body: some View {
-    LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)], spacing: 8) {
-      ForEach(SHOP.filter { $0.feature == nil }, id: \.id) { item in
-        HStack(spacing: 9) {
-          Icon(name: "lock", size: 17).foregroundStyle(Theme.text3)
-          Text(item.name).font(.system(size: 14, weight: .semibold)).foregroundStyle(Theme.text2)
-            .lineLimit(2).minimumScaleFactor(0.85)
-          Spacer(minLength: 0)
-        }
-        .padding(.horizontal, 12).frame(maxWidth: .infinity, minHeight: 50)
-        .background(RoundedRectangle(cornerRadius: 14).fill(Theme.surface2))
-      }
     }
   }
 }

@@ -60,7 +60,7 @@ extension AppState {
 
   /// An item made yours with every item it needs, or taken away with every item that needs it.
   public mutating func devSetOwned(_ id: String, _ owned: Bool) {
-    guard let item = shopItem(id), item.feature != nil else { return }
+    guard let item = shopItem(id) else { return }
     if owned {
       for need in item.needs { devSetOwned(need, true) }
       unlocked.insert(id)

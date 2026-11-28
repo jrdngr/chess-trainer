@@ -13,7 +13,7 @@ private func state(pawns: Int, owning: [String] = []) -> AppState {
 @Suite("docs/rules/shop.md") struct ShopRules {
   /// Rule 1: the features, their prices and what each needs first.
   @Test func featuresAndTheirPrerequisites() throws {
-    let features = SHOP.filter { $0.feature != nil }.map { "\($0.id) \($0.price) \($0.needs.joined(separator: ","))" }
+    let features = SHOP.map { "\($0.id) \($0.price) \($0.needs.joined(separator: ","))" }
     #expect(features == [
       "sidePicker 50 ", "openingPicker 100 sidePicker", "freeform 3000 openingPicker",
       "lensPawns 100 ", "lensStructure 400 lensPawns", "lensEndgamePawns 600 lensPawns",
@@ -54,18 +54,7 @@ private func state(pawns: Int, owning: [String] = []) -> AppState {
     #expect(!bought && poor.pawns == 49)
   }
 
-  /// Rule 3: content and cosmetics are shown but not for sale.
-  @Test func placeholdersAreNotForSale() throws {
-    var s = state(pawns: 100_000, owning: ShopFeature.allCases.map(\.rawValue))
-    for item in SHOP where item.feature == nil {
-      #expect(s.status(item) == .soon)
-      let bought = s.buy(item.id)
-      #expect(!bought)
-    }
-    #expect(s.pawns == 100_000)
-  }
-
-  /// Rule 4: Home's choices stay within what you own.
+  /// Rule 3: Home's choices stay within what you own.
   @Test func homeHoldsToTheFeaturesYouOwn() {
     var s = state(pawns: 0)
     s.settings.selection = Selection(color: .either, opening: "e4 c5")
@@ -83,13 +72,13 @@ private func state(pawns: Int, owning: [String] = []) -> AppState {
     #expect(side.settings.selection.color == .either, "Either comes with the side picker")
   }
 
-  /// Rule 4: only a feature with a control on Home takes you there when bought.
+  /// Rule 3: only a feature with a control on Home takes you there when bought.
   @Test func onlyHomeFeaturesGoHome() {
     let home = ShopFeature.allCases.filter(\.showsOnHome)
     #expect(home == [.sidePicker, .openingPicker, .freeform, .middlegame, .endgames])
   }
 
-  /// Rule 6: the unlock gives the feature tree and the endgame families; packs add pawns; a transaction pays once.
+  /// Rule 5: the unlock gives the feature tree and the endgame families; packs add pawns; a transaction pays once.
   @Test func cashBuysTheTreeAndPawns() {
     var s = AppState()
     #expect(!s.ownsUnlockItems)
@@ -97,7 +86,6 @@ private func state(pawns: Int, owning: [String] = []) -> AppState {
     #expect(unlocked && s.ownsUnlockItems && s.pawns == 0)
     #expect(s.owns(.endgamesPawn) && s.owns(.endgamesRook), "the endgame families come with it")
     #expect(s.endgames.families == Set(["mates", "pawn", "rook", "games"]))
-    #expect(!s.unlocked.contains("personalities") && !s.unlocked.contains("boards"), "not what isn't for sale")
     #expect(s.ownedFamilies(.w).isEmpty, "no openings")
     s.unlocked.remove("lensEvalHistory")
     let again = s.credit(.unlock, transaction: "1")
@@ -111,7 +99,7 @@ private func state(pawns: Int, owning: [String] = []) -> AppState {
     #expect(CashProduct.pawns13000.pawns < UNLOCK_ITEMS.map(\.price).reduce(0, +), "$10 of pawns buys less than the unlock")
   }
 
-  /// Rule 6: the unlock starts the side picker on Either; a refund takes back only what the unlock gave.
+  /// Rule 5: the unlock starts the side picker on Either; a refund takes back only what the unlock gave.
   @Test func aRefundTakesBackTheUnlock() {
     var s = AppState()
     s.holdToUnlocks()
@@ -145,7 +133,7 @@ private func state(pawns: Int, owning: [String] = []) -> AppState {
     #expect(fresh.settings.selection.color == .either, "the side picker starts on Either")
   }
 
-  /// Rule 5: a lens draws its first part; each upgrade adds its own.
+  /// Rule 4: a lens draws its first part; each upgrade adds its own.
   @Test func lensUpgradesAddTheirParts() {
     let none = LensParts([])
     // An isolated queen pawn: the Pawns lens names it only with Pawn structure.
@@ -173,7 +161,7 @@ private func state(pawns: Int, owning: [String] = []) -> AppState {
     #expect(lensMarks(.pieces, ending, .w, parts: LensParts([.lensControl])) == piecesLens(ending, .w))
   }
 
-  /// Rule 5: the parts that are yours.
+  /// Rule 4: the parts that are yours.
   @Test func lensPartsFollowWhatYouOwn() {
     var s = state(pawns: 10_000)
     #expect(s.lensParts == LensParts([]))

@@ -27,7 +27,7 @@ extension AppState {
   public var ownsUnlockItems: Bool { UNLOCK_ITEMS.allSatisfy { unlocked.contains($0.id) } }
 
   /// A purchase from the App Store, credited once per transaction: the unlock makes the
-  /// feature tree and the endgame families yours (not cosmetics or openings); a pack adds its pawns.
+  /// feature tree and the endgame families yours (not openings); a pack adds its pawns.
   /// An unlock seen again still grants every feature, so items added to the tree later come with
   /// it. The side picker starts on Either, as when bought with pawns. Returns whether it was credited.
   @discardableResult

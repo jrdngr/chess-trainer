@@ -130,7 +130,7 @@ extension AppStore {
   public func buy(_ id: String) -> Bool {
     var bought = false
     update { bought = $0.buy(id) }
-    if bought, let feature = shopItem(id)?.feature { justUnlocked = feature }
+    if bought, let item = shopItem(id) { justUnlocked = item.feature }
     return bought
   }
 

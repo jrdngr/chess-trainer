@@ -86,7 +86,6 @@ extension HeadlessApp {
         case .buyable: status = "\(item.price), `buy \(item.id)`"
         case .short(let by): status = "\(item.price), \(by) short"
         case .locked: status = "needs " + item.needs.compactMap { shopItem($0)?.name }.joined(separator: ", ")
-        case .soon: status = "\(item.price)\(item.each ? " each" : ""), coming"
         }
         lines.append("  \(item.name): \(status)")
       }

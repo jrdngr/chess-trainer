@@ -33,7 +33,7 @@ public enum ShopFeature: String, Sendable, Codable, CaseIterable {
 }
 
 /// The shelf an item sits on.
-public enum ShopShelf: String, Sendable, CaseIterable { case features, content, cosmetics }
+public enum ShopShelf: String, Sendable, CaseIterable { case features, content }
 
 /// One thing in the shop.
 public struct ShopItem: Equatable, Sendable, Identifiable {
@@ -43,15 +43,12 @@ public struct ShopItem: Equatable, Sendable, Identifiable {
   public var price: Int
   /// The items to own first.
   public var needs: [String]
-  /// The feature it unlocks; nil for an item that can't be bought yet.
-  public var feature: ShopFeature?
-  /// "each": one of several alike, shown as one.
-  public var each: Bool
+  /// The feature it unlocks.
+  public var feature: ShopFeature
   /// What it does, in a sentence or two, on its sheet.
   public var about: String
   public init(
-    _ id: String, _ name: String, _ shelf: ShopShelf, _ price: Int, needs: [String] = [], feature: ShopFeature? = nil,
-    each: Bool = false, about: String
+    _ id: String, _ name: String, _ shelf: ShopShelf, _ price: Int, needs: [String] = [], feature: ShopFeature, about: String
   ) {
     self.id = id
     self.about = about
@@ -60,7 +57,6 @@ public struct ShopItem: Equatable, Sendable, Identifiable {
     self.price = price
     self.needs = needs
     self.feature = feature
-    self.each = each
   }
 }
 
@@ -84,19 +80,13 @@ public let SHOP: [ShopItem] = [
   ShopItem("endgames", "Endgames", .features, 5_000, feature: .endgames, about: "Practice the basic mates and endings from your games."),
   ShopItem("endgamesPawn", "King and pawn", .content, 5_000, needs: ["endgames"], feature: .endgamesPawn, about: "Key squares, the opposition and the square rule."),
   ShopItem("endgamesRook", "Rook endings", .content, 3_500, needs: ["endgames"], feature: .endgamesRook, about: "The Lucena and Philidor positions."),
-  ShopItem("personalities", "Opponent personalities", .content, 5_000, needs: ["middlegame"], about: "Opponents with their own play styles."),
-  ShopItem("boards", "Board styles", .cosmetics, 3_000, each: true, about: "New board designs."),
-  ShopItem("pieces", "Piece styles", .cosmetics, 3_000, each: true, about: "New piece sets."),
-  ShopItem("decks", "Deck styles", .cosmetics, 3_000, each: true, about: "New card designs."),
-  ShopItem("styles", "Full UI styles", .cosmetics, 10_000, each: true, about: "New looks for the whole app."),
-  ShopItem("icons", "App icons", .cosmetics, 2_000, each: true, about: "New app icons."),
 ]
 
 /// The feature shelf: the tree of features.
 public var FEATURE_TREE: [ShopItem] { SHOP.filter { $0.shelf == .features } }
 
 /// What the $10 unlock gives: the feature tree and the endgame families.
-public var UNLOCK_ITEMS: [ShopItem] { SHOP.filter { $0.shelf == .features || $0.feature?.endgameFamily != nil } }
+public var UNLOCK_ITEMS: [ShopItem] { SHOP.filter { $0.shelf == .features || $0.feature.endgameFamily != nil } }
 
 public func shopItem(_ id: String) -> ShopItem? { SHOP.first { $0.id == id } }
 
@@ -109,8 +99,6 @@ public enum ShopStatus: Equatable, Sendable {
   case short(Int)
   /// An item it needs is not yours yet.
   case locked
-  /// Not for sale yet.
-  case soon
 }
 
 extension ShopFeature {
@@ -177,7 +165,6 @@ extension AppState {
 
   public func status(_ item: ShopItem) -> ShopStatus {
     if unlocked.contains(item.id) { return .owned }
-    if item.feature == nil { return .soon }
     if !item.needs.allSatisfy(unlocked.contains) { return .locked }
     return pawns >= item.price ? .buyable : .short(item.price - pawns)
   }

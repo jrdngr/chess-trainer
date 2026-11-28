@@ -152,24 +152,5 @@ extension Icon {
       IconPart(.path("M12 21v-8M12 13L6.5 5.5M12 13l5.5-7.5M4.5 8.5l2-3 3 1.3M19.5 8.5l-2-3-3 1.3"), fill: .none, stroke: .current, opacity: (1, 1))]),
     "shop.endgames": IconSpec(strokeWidth: 2, parts: [
       IconPart(.path("M6 21V4h11.5l-2.5 4 2.5 4H6"), fill: .none, stroke: .current, opacity: (1, 1))]),
-    "shop.personalities": IconSpec(strokeWidth: 2, parts: [
-      IconPart(.circle(12, 8, 3.5), fill: .none, stroke: .current, opacity: (1, 1)),
-      IconPart(.path("M5 20c1-4 4-5.5 7-5.5s6 1.5 7 5.5"), fill: .none, stroke: .current, opacity: (1, 1))]),
-    "shop.boards": IconSpec(strokeWidth: 2, parts: [
-      IconPart(.rect(4, 4, 16, 16, 2.5), fill: .none, stroke: .current, opacity: (1, 1)),
-      IconPart(.path("M12 4v16M4 12h16"), fill: .none, stroke: .current, opacity: (1, 1))]),
-    "shop.pieces": IconSpec(strokeWidth: 2, parts: [
-      IconPart(.circle(12, 6.5, 3.7), fill: .current, stroke: .none, opacity: (1, 1)),
-      IconPart(.path("M8 11h8v1.7h-2.2c.3 3 1.5 4.6 3.2 6H7c1.7-1.4 2.9-3 3.2-6H8z"), fill: .current, stroke: .none, opacity: (1, 1)),
-      IconPart(.rect(5.5, 19.5, 13, 2.7, 1), fill: .current, stroke: .none, opacity: (1, 1))]),
-    "shop.decks": IconSpec(strokeWidth: 2, parts: [
-      IconPart(.rect(4, 7, 11, 14, 2), fill: .none, stroke: .current, opacity: (1, 1)),
-      IconPart(.path("M9 7V5a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1h-4"), fill: .none, stroke: .current, opacity: (1, 1))]),
-    "shop.styles": IconSpec(strokeWidth: 2, parts: [
-      IconPart(.rect(3, 5, 18, 14, 3), fill: .none, stroke: .current, opacity: (1, 1)),
-      IconPart(.path("M3 10h18"), fill: .none, stroke: .current, opacity: (1, 1))]),
-    "shop.icons": IconSpec(strokeWidth: 2, parts: [
-      IconPart(.rect(4, 4, 16, 16, 5), fill: .none, stroke: .current, opacity: (1, 1)),
-      IconPart(.circle(12, 12, 3), fill: .none, stroke: .current, opacity: (1, 1))]),
   ]
 }
