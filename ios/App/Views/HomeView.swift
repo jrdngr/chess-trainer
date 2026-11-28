@@ -210,21 +210,16 @@ private struct PlayFooter: View {
   }
 }
 
-/// Your pawns beside the gear: a tap opens the pawn sheet.
+/// Your pawns beside the gear.
 private struct HomePawns: View {
   @Environment(AppStore.self) private var store
-  @State private var buying = false
 
   var body: some View {
-    Button { buying = true } label: {
-      PawnAmount(count: store.shownPawns)
-        .padding(.horizontal, 12).frame(minHeight: 44)
-        .background(RoundedRectangle(cornerRadius: 14).fill(Theme.surface))
-        .contentShape(RoundedRectangle(cornerRadius: 14))
-        .pawnSpot("counter")
-    }
-    .buttonStyle(.plain)
-    .accessibilityLabel("\(store.shownPawns) pawns, buy pawns")
-    .pawnSheet(isPresented: $buying)
+    PawnAmount(count: store.shownPawns)
+      .padding(.horizontal, 12).frame(minHeight: 44)
+      .background(RoundedRectangle(cornerRadius: 14).fill(Theme.surface))
+      .pawnSpot("counter")
+      .accessibilityElement(children: .ignore)
+      .accessibilityLabel("\(store.shownPawns) pawns")
   }
 }

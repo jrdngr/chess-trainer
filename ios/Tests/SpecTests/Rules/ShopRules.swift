@@ -15,14 +15,14 @@ private func state(pawns: Int, owning: [String] = []) -> AppState {
   @Test func featuresAndTheirPrerequisites() throws {
     let features = SHOP.map { "\($0.id) \($0.price) \($0.needs.joined(separator: ","))" }
     #expect(features == [
-      "sidePicker 50 ", "openingPicker 100 sidePicker", "freeform 3000 openingPicker",
-      "lensPawns 100 ", "lensStructure 400 lensPawns", "lensEndgamePawns 600 lensPawns",
-      "lensPieces 200 lensPawns", "lensControl 600 lensPieces", "lensEndgamePieces 800 lensPieces",
-      "lensKings 300 lensPieces", "lensEndgameKings 1000 lensKings",
-      "lensEval 500 lensKings", "lensEvalHistory 1200 lensEval",
-      "lensPlan 1000 ", "middlegame 8000 freeform", "endgames 5000 ", "endgamesPawn 5000 endgames", "endgamesRook 3500 endgames",
+      "sidePicker 50 ", "openingPicker 100 sidePicker", "freeform 1500 openingPicker",
+      "lensPawns 100 ", "lensStructure 400 lensPawns", "lensEndgamePawns 300 lensPawns",
+      "lensPieces 200 lensPawns", "lensControl 500 lensPieces", "lensEndgamePieces 300 lensPieces",
+      "lensKings 200 lensPieces", "lensEndgameKings 500 lensKings",
+      "lensEval 200 lensKings", "lensEvalHistory 500 lensEval",
+      "lensPlan 500 ", "middlegame 5000 freeform", "endgames 5000 ", "endgamesPawn 2500 endgames", "endgamesRook 2500 endgames",
     ])
-    #expect(FEATURE_TREE.reduce(0) { $0 + $1.price } == 22_850, "the $10 unlock's worth")
+    #expect(FEATURE_TREE.reduce(0) { $0 + $1.price } == 15_350, "the $10 unlock's worth")
   }
 
   /// Rule 1: Endgames plays Basic mates and From your games; King and pawn and Rook endings are bought apart.
@@ -32,7 +32,7 @@ private func state(pawns: Int, owning: [String] = []) -> AppState {
     #expect(Set(s.endgames.entries.map(\.family)) == ["mates"])
     _ = s.buy("endgamesRook")
     #expect(Set(s.endgames.entries.map(\.family)) == ["mates", "rook"])
-    #expect(s.pawns == 20_000 - 5_000 - 3_500)
+    #expect(s.pawns == 20_000 - 5_000 - 2_500)
   }
 
   /// Rule 2: buying takes the price, and only when every item it needs is yours.
@@ -78,8 +78,8 @@ private func state(pawns: Int, owning: [String] = []) -> AppState {
     #expect(home == [.sidePicker, .openingPicker, .freeform, .middlegame, .endgames])
   }
 
-  /// Rule 5: the unlock gives the feature tree and the endgame families; packs add pawns; a transaction pays once.
-  @Test func cashBuysTheTreeAndPawns() {
+  /// Rule 5: the unlock gives the feature tree and the endgame families, and a transaction is credited once.
+  @Test func cashBuysTheTree() {
     var s = AppState()
     #expect(!s.ownsUnlockItems)
     let unlocked = s.credit(.unlock, transaction: "1")
@@ -90,13 +90,6 @@ private func state(pawns: Int, owning: [String] = []) -> AppState {
     s.unlocked.remove("lensEvalHistory")
     let again = s.credit(.unlock, transaction: "1")
     #expect(!again && s.owns(.lensEvalHistory), "an unlock seen again still grants items added to the tree since")
-    let pack = s.credit(.pawns6000, transaction: "2")
-    #expect(pack && s.pawns == 6_000)
-    let twice = s.credit(.pawns6000, transaction: "2")
-    #expect(!twice && s.pawns == 6_000, "a transaction is credited once")
-    _ = s.credit(.pawns13000, transaction: "3")
-    #expect(s.pawns == 19_000)
-    #expect(CashProduct.pawns13000.pawns < UNLOCK_ITEMS.map(\.price).reduce(0, +), "$10 of pawns buys less than the unlock")
   }
 
   /// Rule 5: the unlock starts the side picker on Either; a refund takes back only what the unlock gave.
@@ -110,16 +103,13 @@ private func state(pawns: Int, owning: [String] = []) -> AppState {
     s.settings.selection.color = .b
     s.credit(.unlock, transaction: "1")
     #expect(s.settings.selection.color == .b, "a side picker you had keeps its side")
-    _ = s.credit(.pawns2000, transaction: "2")
     let balance = s.pawns
     let revoked = s.revoke(.unlock, transaction: "1")
     #expect(revoked)
     #expect(s.owns(.sidePicker), "bought with pawns, kept")
     #expect(!s.owns(.freeform) && !s.ownsUnlockItems)
     #expect(!s.owns(.endgamesRook), "an endgame family it gave goes too")
-    #expect(s.pawns == balance, "a pack's pawns stay")
-    let pack = s.revoke(.pawns2000, transaction: "2")
-    #expect(!pack)
+    #expect(s.pawns == balance, "pawns stay")
 
     var endgames = state(pawns: 5_000)
     _ = endgames.buy("endgames")

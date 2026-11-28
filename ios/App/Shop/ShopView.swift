@@ -25,28 +25,24 @@ struct ShopView: View {
   /// A sheet's picture shown whole: the sheet grows to full height to hold it. A presentation
   /// of its own inside the sheet would keep the sheet from sizing to its content.
   @State private var fullScreen: String?
-  /// The pawn sheet: over the item's sheet while one is up, else over the shop.
-  @State private var pawnsOpen = false
 
   var body: some View {
     VStack(spacing: 0) {
       HStack {
         Text("Pawn Shop").font(.system(size: 30, weight: .heavy)).tracking(-0.9).foregroundStyle(Theme.text)
         Spacer()
-        Button { if purchase == nil { pawnsOpen = true } } label: {
-          PawnAmount(count: purchase?.balance ?? store.state.pawns)
-            .padding(.horizontal, 14).frame(height: 42)
-            .background(RoundedRectangle(cornerRadius: 14).fill(Theme.surface))
-            .contentShape(RoundedRectangle(cornerRadius: 14))
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("\(store.state.pawns) pawns, buy pawns")
+        PawnAmount(count: purchase?.balance ?? store.state.pawns)
+          .padding(.horizontal, 14).frame(height: 42)
+          .background(RoundedRectangle(cornerRadius: 14).fill(Theme.surface))
+          .accessibilityElement(children: .ignore)
+          .accessibilityLabel("\(store.state.pawns) pawns")
         .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.space)) } action: { frames["balance"] = $0 }
       }
       .padding(.horizontal, 20).padding(.top, 14).padding(.bottom, 10)
       ScrollView {
         VStack(spacing: 16) {
           ShopTree(selected: selected, purchase: purchase, frames: $frames) { if purchase == nil { selected = $0 } }
+          ShopUnlock()
         }
         .padding(.horizontal, 16).padding(.bottom, selected == nil ? 24 : sheetHeight + 30)
         // While a sheet is up, a tap behind it closes the sheet and reaches nothing else.
@@ -61,7 +57,7 @@ struct ShopView: View {
     .background(alignment: .top) {
       // The selected item's sheet, laid out unseen to size the sheet before it opens.
       if let id = selected, let item = shopItem(id) {
-        BuySheet(item: item, purchase: purchase, width: width, measuring: true, fullScreen: .constant(nil), onSelect: { _ in }, onBuy: {}, onShort: {}) {}
+        BuySheet(item: item, purchase: purchase, width: width, measuring: true, fullScreen: .constant(nil), onSelect: { _ in }, onBuy: {}) {}
           .fixedSize(horizontal: false, vertical: true)
           .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { if width > 0 { sheetHeight = min($0, 760); measured = true } }
           .hidden().allowsHitTesting(false).accessibilityHidden(true)
@@ -74,8 +70,7 @@ struct ShopView: View {
     .coordinateSpace(name: Self.space)
     .sheet(isPresented: Binding(get: { selected != nil && measured }, set: { if !$0, purchase == nil { selected = nil } })) {
       if let id = selected, let item = shopItem(id) {
-        BuySheet(item: item, purchase: purchase, width: width, fullScreen: $fullScreen, onSelect: { selected = $0 }, onBuy: { buy(item) }, onShort: { pawnsOpen = true }) { selected = nil }
-          .pawnSheet(isPresented: $pawnsOpen)
+        BuySheet(item: item, purchase: purchase, width: width, fullScreen: $fullScreen, onSelect: { selected = $0 }, onBuy: { buy(item) }) { selected = nil }
           .fixedSize(horizontal: false, vertical: true)
           .frame(maxHeight: .infinity, alignment: .top)
           .presentationDetents(fullScreen == nil ? [.height(sheetHeight)] : [.large])
@@ -84,7 +79,6 @@ struct ShopView: View {
           .interactiveDismissDisabled(purchase != nil)
       }
     }
-    .pawnSheet(isPresented: Binding(get: { pawnsOpen && selected == nil }, set: { if !$0 { pawnsOpen = false } }))
     .onChange(of: focus, initial: true) {
       guard let focus else { return }
       // An empty focus opens the shop on no item.
@@ -336,8 +330,6 @@ private struct BuySheet: View {
   @Binding var fullScreen: String?
   let onSelect: (String) -> Void
   let onBuy: () -> Void
-  /// A price you can't pay yet: opens the pawn sheet.
-  let onShort: () -> Void
   let onClose: () -> Void
   @Environment(AppStore.self) private var store
 
@@ -429,21 +421,12 @@ private struct BuySheet: View {
         }
         .buttonStyle(KeyButtonStyle(kind: .primary, height: 54, radius: 18)).allowsHitTesting(purchase == nil)
       case .short:
-        Button(action: onShort) {
-          ZStack {
-            PawnAmount(count: item.price, size: 17, color: Theme.text2)
-            HStack {
-              Spacer()
-              Icon(name: "chevron", size: 17).foregroundStyle(Theme.text3)
-            }
-          }
+        PawnAmount(count: item.price, size: 17, color: Theme.text2)
           .font(.system(size: 17, weight: .semibold))
           .padding(.horizontal, 14)
           .frame(maxWidth: .infinity, minHeight: 54).background(shape.fill(Theme.surface2))
-          .contentShape(shape)
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("\(item.price) pawns, buy pawns")
+          .accessibilityElement(children: .ignore)
+          .accessibilityLabel("\(item.price) pawns")
       case .locked:
         if let need = item.needs.compactMap(shopItem).first(where: { !store.state.unlocked.contains($0.id) }) {
           Button { onSelect(need.id) } label: {

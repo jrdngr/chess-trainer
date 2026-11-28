@@ -79,33 +79,17 @@ final class CashStore {
   }
 }
 
-/// The pawn sheet: the $10 unlock until the tree is yours, the pawn packs, and Restore
-/// purchases. Opened from the pawn balance and from a price you can't pay yet.
-struct PawnSheet: View {
-  let onClose: () -> Void
+/// The bottom of the Pawn Shop: the $10 unlock until all it gives is yours, then Restore purchases.
+struct ShopUnlock: View {
   @Environment(Game.AppStore.self) private var store
   @Environment(CashStore.self) private var cash
-  @Environment(Toasts.self) private var toasts
 
   var body: some View {
-    let packs = CashProduct.packs.compactMap { pack in cash.products[pack].map { (pack, $0) } }
     VStack(spacing: 14) {
-      ZStack {
-        Text("Pawns").font(.system(size: 17, weight: .semibold)).foregroundStyle(Theme.text)
-        HStack {
-          Button(action: onClose) {
-            Icon(name: "close", size: 19).foregroundStyle(Theme.text).frame(width: 37, height: 37)
-              .background(Circle().fill(Theme.surface2))
-          }
-          .buttonStyle(.plain).accessibilityLabel("Close")
-          Spacer()
-        }
-      }
-      .frame(height: 56).padding(.horizontal, 4)
       if let product = cash.products[.unlock], !store.state.ownsUnlockItems {
         HStack(spacing: 12) {
           Icon(name: "star", size: 20).foregroundStyle(Theme.accent)
-          Text("Unlock everything").font(.system(size: 15, weight: .bold)).foregroundStyle(Theme.text)
+          Text("Unlock all features").font(.system(size: 15, weight: .bold)).foregroundStyle(Theme.text)
           Spacer(minLength: 0)
           Button { Task { await cash.buy(.unlock) } } label: { Text(product.displayPrice) }
             .buttonStyle(PlayButtonStyle(kind: .accent, height: 40, inset: 14))
@@ -113,33 +97,8 @@ struct PawnSheet: View {
         }
         .padding(14)
         .background(RoundedRectangle(cornerRadius: 16).fill(Theme.surface))
-      }
-      if !packs.isEmpty {
-        HStack(spacing: 8) {
-          ForEach(packs, id: \.0) { pack, product in
-            Button {
-              Task {
-                if await cash.buy(pack) {
-                  // The sheet closes, so the balance and the toast are in view.
-                  onClose()
-                  toasts.show("\(pack.pawns.formatted()) pawns added")
-                }
-              }
-            } label: {
-              VStack(spacing: 6) {
-                PawnAmount(count: pack.pawns, size: 15)
-                Text(product.displayPrice).font(.system(size: 14, weight: .semibold)).foregroundStyle(Theme.text)
-              }
-              .frame(maxWidth: .infinity, minHeight: 64)
-              .background(RoundedRectangle(cornerRadius: 14).fill(Theme.surface))
-              .contentShape(RoundedRectangle(cornerRadius: 14))
-            }
-            .buttonStyle(.plain)
-            .disabled(cash.buying != nil)
-          }
-        }
-      } else if cash.loading {
-        ProgressView().frame(minHeight: 64)
+      } else if cash.loading && !store.state.ownsUnlockItems {
+        ProgressView().frame(minHeight: 68)
       }
       Button { Task { await cash.syncAndRestore() } } label: {
         Text("Restore purchases").font(.system(size: 13, weight: .medium)).foregroundStyle(Theme.text3)
@@ -147,30 +106,6 @@ struct PawnSheet: View {
       }
       .buttonStyle(.plain)
     }
-    .padding(.horizontal, 16).padding(.top, 10).padding(.bottom, 8)
     .task { await cash.loadProducts() }
-  }
-}
-
-extension View {
-  /// The pawn sheet, sized to what it holds.
-  func pawnSheet(isPresented: Binding<Bool>) -> some View {
-    modifier(PawnSheetPresenter(isPresented: isPresented))
-  }
-}
-
-private struct PawnSheetPresenter: ViewModifier {
-  @Binding var isPresented: Bool
-  @State private var height: CGFloat = 260
-
-  func body(content: Content) -> some View {
-    content.sheet(isPresented: $isPresented) {
-      PawnSheet { isPresented = false }
-        .fixedSize(horizontal: false, vertical: true)
-        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
-        .frame(maxHeight: .infinity, alignment: .top)
-        .presentationDetents([.height(height)])
-        .presentationBackground(SwiftUI.Color(hex: 0x131317))
-    }
   }
 }

@@ -53,21 +53,25 @@ private func all(_ list: [MapNode]) -> [MapNode] { list.flatMap { [$0] + all($0.
     #expect(all(e4.map { [$0] } ?? []).contains { $0.family == "ruy" && $0.forSale })
   }
 
-  /// Rule 4: 500, then 500 more each; White and Black apart.
+  /// Rule 4: 250, then 500, then 1,000 for each one after; White and Black apart.
   @Test func pricesRise() {
     let tree = openingTree(bookIndex)
     var state = starter()
     state.pawns = 10_000
-    #expect(state.families.price(.w) == 500)
+    #expect(state.families.price(.w) == 250)
     let london = state.buyFamily("london", tree)
-    #expect(london && state.pawns == 9_500)
-    #expect(state.families.price(.w) == 1_000 && state.families.price(.b) == 500)
+    #expect(london && state.pawns == 9_750)
+    #expect(state.families.price(.w) == 500 && state.families.price(.b) == 250)
     let again = state.buyFamily("london", tree)
     #expect(!again, "an opening is bought once")
+    let english = state.buyFamily("english", tree)
+    #expect(english && state.pawns == 9_250 && state.families.price(.w) == 1_000)
+    let ruy = state.buyFamily("ruy", tree)
+    #expect(ruy && state.pawns == 8_250 && state.families.price(.w) == 1_000, "it stops climbing at 1,000")
     var poor = starter()
-    poor.pawns = 499
+    poor.pawns = 249
     let short = poor.buyFamily("london", tree)
-    #expect(!short && poor.pawns == 499)
+    #expect(!short && poor.pawns == 249)
   }
 
   /// Rule 5: once bought, the tree opens at the opening bought, not at the first move above it.
@@ -112,9 +116,9 @@ private func all(_ list: [MapNode]) -> [MapNode] { list.flatMap { [$0] + all($0.
     state.addLine(state.playbookList[0].id, line("d4 d5"), .fixed(.book))
     let outside = state.removeNodeAt(.w, line("d4"))
     #expect(outside != nil, "a line outside every opening goes")
-    state.pawns = 500
+    state.pawns = 250
     _ = state.buyFamily("london", tree)
-    #expect(state.families.price(.w) == 1_000)
+    #expect(state.families.price(.w) == 500)
     let london = state.removeNodeAt(.w, line("d4 Nf6 Bf4"))
     #expect(london == nil, "nor one bought")
   }

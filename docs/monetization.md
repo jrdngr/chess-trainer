@@ -14,7 +14,7 @@ measure`), so a value or price change needs no new games.
   feature tree in the Pawn Shop and both endgame families (King and pawn,
   Rook endings). Everything else in the app is bought with
   pawns, and pawns can be earned by playing.
-- **Cash buys only two things:** the $10 unlock and pawn packs. There is no
+- **Cash buys only the $10 unlock.** Pawns are never sold. There is no
   pawn multiplier and no pawn grant with the unlock.
 - **Drilling is the baseline.** Short prep-only runs are how a player
   drills openings when they need help, and their earning rate is what
@@ -83,21 +83,21 @@ than the owner's.
 | --- | --- |
 | Side picker | 50 |
 | Opening picker | 100 |
-| Freeform | 3,000 |
+| Freeform | 1,500 |
 | Pawns lens | 100 |
 | Pawn structure (Pawns upgrade) | 400 |
-| Endgame pawns (Pawns upgrade) | 600 |
+| Endgame pawns (Pawns upgrade) | 300 |
 | Pieces lens | 200 |
-| Square control (Pieces upgrade) | 600 |
-| Endgame pieces (Pieces upgrade) | 800 |
-| Kings lens | 300 |
-| Endgame kings (Kings upgrade) | 1,000 |
-| Eval lens | 500 |
-| Eval history (Eval upgrade) | 1,200 |
-| Plan | 1,000 |
-| Middlegame | 8,000 |
+| Square control (Pieces upgrade) | 500 |
+| Endgame pieces (Pieces upgrade) | 300 |
+| Kings lens | 200 |
+| Endgame kings (Kings upgrade) | 500 |
+| Eval lens | 200 |
+| Eval history (Eval upgrade) | 500 |
+| Plan | 500 |
+| Middlegame | 5,000 |
 | Endgames (Basic mates, From your games) | 5,000 |
-| All of it | 22,850 |
+| All of it | 15,350 |
 
 Lenses are free to use once owned. The base lenses are cheap so players
 use them early; each lens's first part is its most useful one, and its
@@ -111,8 +111,8 @@ upgrades add the rest.
   you picked: an Italian player never drills 1...c5.
 - **A new player starts with 3 openings:** one White, one Black against
   1.e4 and one Black against 1.d4.
-- **Each opening after that costs pawns** on a rising ladder: 500 for the
-  first, then 500 more for each one after. White and Black have separate
+- **Each opening after that costs pawns** on a rising ladder: 250 for the
+  first, 500 for the second, then 1,000 for each one after. White and Black have separate
   ladders. The $10 unlock includes no openings.
 - **Pawns buy breadth, play earns depth.** On the Playbook tree, an opening
   for sale costs its ladder price. Variations inside an opening you own are
@@ -127,33 +127,14 @@ upgrades add the rest.
 
 | Item | Price |
 | --- | --- |
-| Endgame family: King and pawn | 5,000 |
-| Endgame family: Rook endings | 3,500 |
-| Opponent personalities | 5,000 |
-| Board, piece or deck style, each | 3,000 |
-| Full UI style, each | 10,000 |
-| App icon, each | 2,000 |
-
-Cosmetics and personalities are pawn-only.
+| Endgame family: King and pawn | 2,500 |
+| Endgame family: Rook endings | 2,500 |
 
 ### In play
 
 - There is no Continue after a blunder: a blunder ends the run.
 - There are no streak freezes or repairs: a missed day restarts the streak.
 - There are no paid hints.
-
-### Pawn packs
-
-| Pack | Pawns |
-| --- | --- |
-| $2 | 2,000 |
-| $5 | 6,000 |
-| $10 | 13,000 |
-
-Bigger packs give more pawns per dollar. $10 of packs always buys less than
-the feature tree, so the $10 unlock is always the better deal, and it's
-shown above the packs. There's no $1 pack. A $20 pack comes when cosmetics
-and personalities ship.
 
 ## Choosing openings
 

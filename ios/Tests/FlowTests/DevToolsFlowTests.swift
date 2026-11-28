@@ -67,11 +67,9 @@ import Testing
     #expect(app.store.credit(.unlock, transaction: "1", bought: true))
     #expect(app.state.ownsUnlockItems)
 
-    #expect(app.store.credit(.pawns2000, transaction: "2", bought: false), "packs are never ignored")
-    #expect(!app.store.credit(.pawns2000, transaction: "2"))
+    #expect(!app.store.credit(.unlock, transaction: "1"))
     app.store.devUpdate { $0.credited = [] }
-    #expect(app.store.credit(.pawns2000, transaction: "2"))
-    #expect(app.state.pawns == 4_000)
+    #expect(app.store.credit(.unlock, transaction: "1"))
   }
 }
 

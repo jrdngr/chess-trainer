@@ -5,15 +5,15 @@ and `HeadlessApp.buy` in the Game target. Tests: the `docs/rules/shop.md`
 suite in `Tests/SpecTests/Rules/ShopRules.swift`.
 
 1. **The features**, each with its price and what it needs first: side
-   picker 50; opening picker 100, after the side picker; Freeform 3,000,
+   picker 50; opening picker 100, after the side picker; Freeform 1,500,
    after the opening picker; the Pawns lens 100, then the Pieces lens 200,
-   the Kings lens 300 and the Eval lens 500, each after the one before;
-   Plan 1,000; Middlegame 8,000, after Freeform; Endgames 5,000,
+   the Kings lens 200 and the Eval lens 200, each after the one before;
+   Plan 500; Middlegame 5,000, after Freeform; Endgames 5,000,
    with Basic mates and From your games. Each lens has upgrades, bought
-   after it: Pawn structure 400 and Endgame pawns 600 for Pawns, Square
-   control 600 and Endgame pieces 800 for Pieces, Endgame kings 1,000 for
-   Kings, Eval history 1,200 for Eval. All of them come to 22,850. King
-   and pawn (5,000) and Rook endings (3,500) are Endgames families bought
+   after it: Pawn structure 400 and Endgame pawns 300 for Pawns, Square
+   control 500 and Endgame pieces 300 for Pieces, Endgame kings 500 for
+   Kings, Eval history 500 for Eval. All of them come to 15,350. King
+   and pawn (2,500) and Rook endings (2,500) are Endgames families bought
    on their own, branching off Endgames on the tree. Each item's sheet says
    in a sentence what it does.
 2. **Buying** takes the price off your pawns. An item is for sale only
@@ -39,17 +39,14 @@ suite in `Tests/SpecTests/Rules/ShopRules.swift`.
    Endgame pieces judges rooks, bad bishops and kings, Endgame kings shows
    key squares, the opposition and cut-off lines. The key under the board
    lists only what the lens draws. Analysis has every lens and every part.
-5. **Cash buys two things.** The unlock ($9.99) makes every feature in the
+5. **Cash buys one thing.** The unlock ($9.99) makes every feature in the
    tree and both endgame families yours; not openings. It
-   comes back to every profile from the App Store. Pawn packs: 2,000 for
-   $1.99, 6,000 for $4.99, 13,000 for $9.99. Both are sold in the pawn
-   sheet, which the pawn balance opens on Home and in the Shop, and which
-   a price you can't pay yet opens from an item's sheet; it closes once a
-   pack is bought, and a toast over every sheet says so. The unlock shows
-   there until all it gives is yours. Each App Store transaction is credited once;
+   comes back to every profile from the App Store. "Unlock all features"
+   sits at the bottom of the Shop, under the tree, until all it gives is
+   yours; "Restore purchases" is always under it. Each App Store transaction is credited once;
    an unlock seen again still grants items added to the tree since. The
    unlock starts the side picker on Either, as buying it does. A refunded
    unlock takes back the features only it gave; features bought with pawns
-   and a refunded pack's pawns stay. A transaction is finished with the App
+   stay. A transaction is finished with the App
    Store only once its credit is saved, so one that wasn't comes back.
    Code: `Purchases.swift`, and `CashStore` in the app.
