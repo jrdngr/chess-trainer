@@ -6,9 +6,8 @@ import ChessCore
 /// on; the moves leading to it are fixed. You drill only the openings you have, and growth
 /// stays inside them. Pawns buy openings; everything inside one grows through the curve.
 
-/// What the openings past the starting ones cost on a side, in the order bought; every one after the last costs the last price.
-public let FAMILY_PRICES = [250, 500, 1_000]
-public var FAMILY_FIRST_PRICE: Int { FAMILY_PRICES[0] }
+/// What the first opening bought on a side costs, past the starting ones; each one after costs this much more.
+public let FAMILY_FIRST_PRICE = 500
 
 /// One opening on the list.
 public struct CuratedOpening: Equatable, Sendable, Identifiable {
@@ -101,7 +100,7 @@ public struct FamilyRecord: Equatable, Sendable, Codable {
   }
 
   /// The next opening's price on a side.
-  public func price(_ color: Color) -> Int { FAMILY_PRICES[min(bought[color.rawValue] ?? 0, FAMILY_PRICES.count - 1)] }
+  public func price(_ color: Color) -> Int { FAMILY_FIRST_PRICE * ((bought[color.rawValue] ?? 0) + 1) }
 }
 
 /// The moves an opening starts with, from one of its roots: the most played reply and your

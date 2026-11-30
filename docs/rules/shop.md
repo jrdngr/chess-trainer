@@ -5,14 +5,14 @@ and `HeadlessApp.buy` in the Game target. Tests: the `docs/rules/shop.md`
 suite in `Tests/SpecTests/Rules/ShopRules.swift`.
 
 1. **The features**, each with its price and what it needs first: side
-   picker 50; opening picker 100, after the side picker; Freeform 1,500,
+   picker 50; opening picker 100, after the side picker; Freeform 2,000,
    after the opening picker; the Pawns lens 100, then the Pieces lens 200,
-   the Kings lens 200 and the Eval lens 200, each after the one before;
-   Plan 500; Middlegame 5,000, after Freeform; Endgames 5,000,
+   the Kings lens 200 and the Eval lens 300, each after the one before;
+   Plan 1,000; Middlegame 5,000, after Freeform; Endgames 5,000,
    with Basic mates and From your games. Each lens has upgrades, bought
-   after it: Pawn structure 400 and Endgame pawns 300 for Pawns, Square
-   control 500 and Endgame pieces 300 for Pieces, Endgame kings 500 for
-   Kings, Eval history 500 for Eval. All of them come to 15,350. King
+   after it: Pawn structure 500 and Endgame pawns 500 for Pawns, Square
+   control 500 and Endgame pieces 500 for Pieces, Endgame kings 500 for
+   Kings, Eval history 500 for Eval. All of them come to 16,950. King
    and pawn (2,500) and Rook endings (2,500) are Endgames families bought
    on their own, branching off Endgames on the tree. Each item's sheet says
    in a sentence what it does.

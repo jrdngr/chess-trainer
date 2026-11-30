@@ -83,21 +83,21 @@ than the owner's.
 | --- | --- |
 | Side picker | 50 |
 | Opening picker | 100 |
-| Freeform | 1,500 |
+| Freeform | 2,000 |
 | Pawns lens | 100 |
-| Pawn structure (Pawns upgrade) | 400 |
-| Endgame pawns (Pawns upgrade) | 300 |
+| Pawn structure (Pawns upgrade) | 500 |
+| Endgame pawns (Pawns upgrade) | 500 |
 | Pieces lens | 200 |
 | Square control (Pieces upgrade) | 500 |
-| Endgame pieces (Pieces upgrade) | 300 |
+| Endgame pieces (Pieces upgrade) | 500 |
 | Kings lens | 200 |
 | Endgame kings (Kings upgrade) | 500 |
-| Eval lens | 200 |
+| Eval lens | 300 |
 | Eval history (Eval upgrade) | 500 |
-| Plan | 500 |
+| Plan | 1,000 |
 | Middlegame | 5,000 |
 | Endgames (Basic mates, From your games) | 5,000 |
-| All of it | 15,350 |
+| All of it | 16,950 |
 
 Lenses are free to use once owned. The base lenses are cheap so players
 use them early; each lens's first part is its most useful one, and its
@@ -111,8 +111,8 @@ upgrades add the rest.
   you picked: an Italian player never drills 1...c5.
 - **A new player starts with 3 openings:** one White, one Black against
   1.e4 and one Black against 1.d4.
-- **Each opening after that costs pawns** on a rising ladder: 250 for the
-  first, 500 for the second, then 1,000 for each one after. White and Black have separate
+- **Each opening after that costs pawns** on a rising ladder: 500 for the
+  first, then 500 more for each one after, with no top. White and Black have separate
   ladders. The $10 unlock includes no openings.
 - **Pawns buy breadth, play earns depth.** On the Playbook tree, an opening
   for sale costs its ladder price. Variations inside an opening you own are

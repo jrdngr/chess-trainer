@@ -15,14 +15,14 @@ private func state(pawns: Int, owning: [String] = []) -> AppState {
   @Test func featuresAndTheirPrerequisites() throws {
     let features = SHOP.map { "\($0.id) \($0.price) \($0.needs.joined(separator: ","))" }
     #expect(features == [
-      "sidePicker 50 ", "openingPicker 100 sidePicker", "freeform 1500 openingPicker",
-      "lensPawns 100 ", "lensStructure 400 lensPawns", "lensEndgamePawns 300 lensPawns",
-      "lensPieces 200 lensPawns", "lensControl 500 lensPieces", "lensEndgamePieces 300 lensPieces",
+      "sidePicker 50 ", "openingPicker 100 sidePicker", "freeform 2000 openingPicker",
+      "lensPawns 100 ", "lensStructure 500 lensPawns", "lensEndgamePawns 500 lensPawns",
+      "lensPieces 200 lensPawns", "lensControl 500 lensPieces", "lensEndgamePieces 500 lensPieces",
       "lensKings 200 lensPieces", "lensEndgameKings 500 lensKings",
-      "lensEval 200 lensKings", "lensEvalHistory 500 lensEval",
-      "lensPlan 500 ", "middlegame 5000 freeform", "endgames 5000 ", "endgamesPawn 2500 endgames", "endgamesRook 2500 endgames",
+      "lensEval 300 lensKings", "lensEvalHistory 500 lensEval",
+      "lensPlan 1000 ", "middlegame 5000 freeform", "endgames 5000 ", "endgamesPawn 2500 endgames", "endgamesRook 2500 endgames",
     ])
-    #expect(FEATURE_TREE.reduce(0) { $0 + $1.price } == 15_350, "the $10 unlock's worth")
+    #expect(FEATURE_TREE.reduce(0) { $0 + $1.price } == 16_950, "the $10 unlock's worth")
   }
 
   /// Rule 1: Endgames plays Basic mates and From your games; King and pawn and Rook endings are bought apart.
