@@ -91,15 +91,16 @@ private func replayed(_ start: SyncStart, _ events: [SyncEvent], starts: [SyncSt
   /// Rule 5: when two devices spend the same pawns, the earlier purchase stands and the later
   /// one is undone whole: its unlock goes and its pawns come back.
   @Test func earliestSpendWins() throws {
+    let plan = try #require(shopItem("lensPlan")).price
     var base = AppState()
-    base.pawns = 600
+    base.pawns = plan + 100
     var phone = base, pad = base
     phone.buy("lensPlan")
     pad.buy("lensPawns")
     pad.buy("sidePicker")
     let first = try event("a", 1, at: 1, base, phone)
     let later = try event("b", 1, at: 2, base, pad)
-    #expect(later.spend == [SyncSpend(item: "lensPawns", price: 100), SyncSpend(item: "sidePicker", price: 50)])
+    #expect(later.spend?.map(\.item) == ["lensPawns", "sidePicker"])
     let (state, skipped) = try replayed(try start(base), [later, first])
     #expect(state.pawns == 100)
     #expect(state.unlocked == ["lensPlan"])
@@ -109,14 +110,15 @@ private func replayed(_ start: SyncStart, _ events: [SyncEvent], starts: [SyncSt
 
   /// Rule 5: a purchase the pawns cover stands, wherever it was made.
   @Test func coveredSpendsBothStand() throws {
+    let prices = try ["lensPawns", "lensPlan"].map { try #require(shopItem($0)).price }
     var base = AppState()
-    base.pawns = 1_000
+    base.pawns = prices.reduce(0, +) + 400
     var phone = base, pad = base
     phone.buy("lensPawns")
     pad.buy("lensPlan")
     let (state, skipped) = try replayed(try start(base), [try event("a", 1, at: 1, base, phone), try event("b", 1, at: 2, base, pad)])
     #expect(skipped.isEmpty)
-    #expect(state.pawns == 1_000 - 100 - 500)
+    #expect(state.pawns == 400)
     #expect(state.unlocked == ["lensPawns", "lensPlan"])
   }
 

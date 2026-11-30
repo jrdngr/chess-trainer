@@ -53,7 +53,8 @@ import Testing
 /// device gets the notice naming the device that spent first.
 @MainActor @Test func theLaterSpendIsRefundedWithANotice() async throws {
   let cloud = Cloud()
-  let phone = try await device("iPhone", pawns: 600)
+  let plan = try #require(shopItem("lensPlan")).price
+  let phone = try await device("iPhone", pawns: plan + 100)
   let pad = try await device("iPhone")
   cloud.sync(phone)
   cloud.sync(pad)
