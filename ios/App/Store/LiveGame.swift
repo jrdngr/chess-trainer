@@ -2,7 +2,7 @@ import Foundation
 import Game
 import UIKit
 
-/// The app's one game: its store on Application Support with an iCloud backup,
+/// The app's one game: its store on Application Support, synced through iCloud,
 /// real time, Caissa, and haptics for buzzes.
 @MainActor
 enum LiveGame {
@@ -31,7 +31,7 @@ extension AppStore {
   /// The store the app runs on.
   static func live() -> AppStore {
     let store = AppStore(
-      storage: FileStorage(folder: URL.applicationSupportDirectory), backup: ICloudBackup(), services: LiveGame.services,
+      storage: FileStorage(folder: URL.applicationSupportDirectory), services: LiveGame.services,
       deviceName: UIDevice.current.model)
     LiveGame.haptics.store = store
     LiveGame.services.sink = LiveGame.haptics

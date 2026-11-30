@@ -44,8 +44,15 @@ struct RootView: View {
       }
     }
     .toastWindow(toasts)
-    .sheet(isPresented: Binding(get: { !store.restoreOffer.isEmpty }, set: { if !$0 { store.restoreOffer = [] } })) {
-      RestoreView(offered: store.restoreOffer).presentationBackground(Theme.background).interactiveDismissDisabled()
+    .sheet(isPresented: Binding(get: { store.syncChoice != nil }, set: { _ in })) {
+      if let choice = store.syncChoice {
+        SyncChoiceSheet(choice: choice).presentationBackground(Theme.background).interactiveDismissDisabled()
+      }
+    }
+    .sheet(isPresented: Binding(get: { store.syncChoice == nil && store.refundNotice != nil }, set: { if !$0 { store.dismissRefundNotice() } })) {
+      if let notice = store.refundNotice {
+        RefundSheet(notice: notice).presentationBackground(Theme.background)
+      }
     }
     .environment(\.boardLook, BoardLook(art: store.state.boardArt, pieces: store.state.pieceArt, coordinates: store.state.settings.showCoordinates))
     .environment(\.cardLook, CardLook(back: store.state.cardBackArt, icon: store.state.cardIconArt))

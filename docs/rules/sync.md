@@ -3,7 +3,7 @@
 How a profile's progress follows the player across devices. Code:
 `SyncOps.swift`, `SyncLog.swift` (Model), `Sync.swift` (Game). Tests: rules 1 to 6
 in the `docs/rules/sync.md` suite in `Tests/SpecTests/Rules/SyncRules.swift`;
-rules 5 (the notice) and 6 to 8 on a device in `Tests/FlowTests/SyncFlowTests.swift`.
+rules 5 (the notice) and 6 to 9 on a device in `Tests/FlowTests/SyncFlowTests.swift`.
 
 1. **Every save is an event.** A save's change from the one before is kept as an
    event on this device and never edited after. Replaying it on the save before
@@ -32,3 +32,10 @@ rules 5 (the notice) and 6 to 8 on a device in `Tests/FlowTests/SyncFlowTests.sw
    save is kept beside it as `playbook-before-sync-<time>.json`).
 8. **A reset reaches every device.** Starting a profile over makes a chosen,
    fresh start.
+9. **Profiles follow too.** A profile made, renamed or deleted on one device is
+   made, renamed or deleted on the others; the latest change wins. Each
+   profile syncs on its own.
+
+iCloud keeps every start, event and profile change as its own record in
+CloudKit's private database, written once and never changed
+(`App/Store/CloudSync.swift`).

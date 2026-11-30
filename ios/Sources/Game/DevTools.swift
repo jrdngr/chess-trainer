@@ -44,13 +44,13 @@ extension AppStore {
   /// The profile in use copied to a new one, which opens.
   public func duplicateProfile() {
     save()
-    backUpNow()
     guard let data = try? JSONEncoder().encode(state) else { return }
     let name = profiles.cleanName("\(profiles.activeProfile.name) copy")
     let id = UUID().uuidString.lowercased()
     try? storage.write(ProfileList.savePath(id), data)
     profiles.add(name, id: id)
     saveProfiles()
+    profileChanged(id)
     readState()
   }
 

@@ -23,6 +23,7 @@ struct ChessPlaybookApp: App {
           // A Release build ignores developer settings a Debug build left on the device.
           store.devAllowed = DevAccess.allowed
           await store.load()
+          CloudSync.shared.start(store)
           // The developer tools' clock, kept on this device.
           if store.dev.daysAhead > 0 {
             Env.travel.set(store.dev.daysAhead)
@@ -37,7 +38,8 @@ struct ChessPlaybookApp: App {
           Task { await cash.restore() }
         }
         .onChange(of: scenePhase) { _, phase in
-          if phase == .background { store.backUpNow() }
+          if phase == .background { CloudSync.shared.sendNow() }
+          if phase == .active { CloudSync.shared.fetchNow() }
         }
     }
   }

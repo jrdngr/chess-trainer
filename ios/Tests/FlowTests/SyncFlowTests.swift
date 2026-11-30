@@ -3,18 +3,16 @@ import Game
 import Model
 import Testing
 
-/// iCloud in memory: every device's starts and events.
+/// iCloud in memory: every record, by name.
 @MainActor private final class Cloud {
-  var starts: [SyncStart] = []
-  var events: [SyncEvent] = []
+  var records: [String: SyncRecord] = [:]
 
-  /// A device sends what it has and takes in everyone else's.
+  /// A device sends what it has and takes in everything.
   func sync(_ store: AppStore) {
-    let out = store.syncOutbox()
-    starts += out.starts
-    events += out.events
-    store.syncSent(out.starts.map(\.id) + out.events.map(\.id))
-    store.syncReceive(starts: starts, events: events)
+    let out = store.syncPending()
+    for record in out { records[record.id] = record }
+    store.syncSent(out.map(\.id))
+    store.syncReceive(records.keys.sorted().compactMap { records[$0] })
   }
 }
 
@@ -103,7 +101,10 @@ import Testing
   let pad = try await device("iPad", pawns: 300, storage: padFiles)
   cloud.sync(phone)
   cloud.sync(pad)
-  #expect(pad.syncChoice == SyncChoice(deviceName: "iPhone"))
+  #expect(pad.syncChoice == SyncChoice(device: "iPad", other: "iPhone"))
+  #expect(pad.syncChoice?.body == "This iPad and your iPhone both have progress. Which do you want to keep?")
+  #expect(pad.syncChoice?.keepLabel == "Keep this iPad's")
+  #expect(pad.syncChoice?.useLabel == "Use iPhone's")
   #expect(pad.state.pawns == 300)
 
   pad.chooseSync(keepThisDevice: false)
@@ -145,4 +146,33 @@ import Testing
   cloud.sync(phone)
   #expect(phone.state.pawns == 0)
   #expect(phone.state.playGamesPlayed == 0)
+}
+
+/// A profile made on one device shows up on the other with its progress; a rename and a
+/// delete follow it.
+@MainActor @Test func profilesFollowTheirChanges() async throws {
+  let cloud = Cloud()
+  let phone = try await device("iPhone", pawns: 100)
+  let pad = try await device("iPad")
+  cloud.sync(phone)
+  cloud.sync(pad)
+  phone.createProfile("Kid")
+  let kid = phone.profiles.active
+  phone.update { $0.earn(40) }
+  cloud.sync(phone)
+  cloud.sync(pad)
+  #expect(pad.profiles.profiles.map(\.name) == ["Main", "Kid"])
+  pad.switchProfile(kid)
+  #expect(pad.state.pawns == 40)
+
+  pad.renameProfile(kid, "Sam")
+  cloud.sync(pad)
+  cloud.sync(phone)
+  #expect(phone.profiles.profiles.map(\.name) == ["Main", "Sam"])
+
+  phone.deleteProfile(kid)
+  cloud.sync(phone)
+  cloud.sync(pad)
+  #expect(pad.profiles.profiles.map(\.id) == [ProfileList.mainId])
+  #expect(pad.state.pawns == 100)
 }

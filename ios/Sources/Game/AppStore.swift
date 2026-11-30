@@ -39,23 +39,16 @@ public final class AppStore {
   /// Settings was open when the session changed under it: Home opens it again.
   @ObservationIgnored private var settingsHeld = false
 
-  /// This device's iCloud backup: its folder there and what it holds.
-  public private(set) var device = BackupDevice(folder: "", manifest: BackupManifest(device: ""))
-  /// The last backup couldn't be written: iCloud is off or out of reach.
-  public private(set) var iCloudOff = false
-  /// Other devices' backups, offered when a fresh install first opens.
-  public var restoreOffer: [DeviceBackup] = []
+  /// Whether this device's progress is reaching iCloud, as the app last heard.
+  public var syncStatus = SyncStatus.on
+  /// Profiles whose save failed to load here: they opened on a fresh start, which isn't synced
+  /// until the profile is reset.
+  public private(set) var held: [String] = []
   /// The clock, the engines and where signals go.
   @ObservationIgnored public let services: GameServices
   @ObservationIgnored let storage: SaveStorage
-  @ObservationIgnored private let backup: BackupDrive?
-  /// What this device is called in its backups.
+  /// This device's model ("iPhone"), as the refund notice and the sync choice name it.
   @ObservationIgnored let deviceName: String
-  @ObservationIgnored private var pendingBackup: Task<Void, Never>?
-  /// The last iCloud write, so the next one waits its turn.
-  @ObservationIgnored private var lastWrite: Task<Void, Never>?
-  /// The saves are read: until then `state` is a placeholder, never backed up.
-  @ObservationIgnored private var loaded = false
   /// The last write of the save failed.
   @ObservationIgnored private var lastSaveFailed = false
 
@@ -71,15 +64,18 @@ public final class AppStore {
   public internal(set) var syncChoice: SyncChoice?
   /// Purchases another device's earlier spend undid, for the refund notice.
   var refundSkips: [SyncSkip] = []
+  /// The profile list as iCloud knows it.
+  @ObservationIgnored var syncProfiles = SyncProfiles()
+  /// Something new for iCloud: the app sends it.
+  @ObservationIgnored public var syncChanged: (() -> Void)?
 
-  private let deviceFile = "backup-device.json"
+  private let heldFile = "held.json"
   private let profilesFile = "profiles.json"
   private var file: String { ProfileList.savePath(profiles.active) }
 
-  /// `storage` holds the saves; `backup`, when there is one, keeps copies off the device.
-  public init(storage: SaveStorage, backup: BackupDrive? = nil, services: GameServices = GameServices(), deviceName: String = "Device") {
+  /// `storage` holds the saves; `deviceName` is this device's model.
+  public init(storage: SaveStorage, services: GameServices = GameServices(), deviceName: String = "Device") {
     self.storage = storage
-    self.backup = backup
     self.services = services
     self.deviceName = deviceName
   }
@@ -91,8 +87,7 @@ public final class AppStore {
       guard let url, let data = try? Data(contentsOf: url), let index = try? decodeBook(data) else { return nil }
       return (index, openingTree(index))
     }.value
-    let fresh = !storage.exists(profilesFile) && !storage.exists(ProfileList.savePath(ProfileList.mainId))
-    loadDevice()
+    loadHeld()
     loadSyncDevice()
     loadDev()
     if let data = try? storage.read(profilesFile), let list = try? JSONDecoder().decode(ProfileList.self, from: data) {
@@ -103,9 +98,8 @@ public final class AppStore {
       tree = built.1
       catalog = pickerCatalog(built.1)
     }
+    loadSyncProfiles()
     readState()
-    loaded = true
-    if fresh && backup != nil { Task { restoreOffer = await deviceBackups() ?? [] } }
   }
 
   /// Read the active profile's save into `state`; none yet is a fresh start. A `fresh` one
@@ -159,7 +153,6 @@ public final class AppStore {
   public func switchProfile(_ id: String) {
     guard id != profiles.active else { return }
     save()
-    backUpNow()
     profiles.activate(id)
     saveProfiles()
     readState()
@@ -168,16 +161,17 @@ public final class AppStore {
   /// A new profile, opened on a fresh start.
   public func createProfile(_ name: String) {
     save()
-    backUpNow()
-    profiles.add(name, id: UUID().uuidString.lowercased())
+    let id = UUID().uuidString.lowercased()
+    profiles.add(name, id: id)
     saveProfiles()
+    profileChanged(id)
     readState()
   }
 
   public func renameProfile(_ id: String, _ name: String) {
     profiles.rename(id, name)
     saveProfiles()
-    send(profileId: nil, save: nil)
+    profileChanged(id)
   }
 
   /// Delete a profile and its save. Deleting the one in use opens the next,
@@ -189,7 +183,7 @@ public final class AppStore {
     saveProfiles()
     removeSave(id)
     release(id)
-    send(profileId: nil, save: nil)
+    profileChanged(id, deleted: true)
     guard wasActive else { return }
     readState()
     // Home opens Settings again; a profile still on its welcome has no Home yet.
@@ -210,7 +204,7 @@ public final class AppStore {
     readState(fresh: true)
   }
 
-  private func removeSave(_ id: String) {
+  func removeSave(_ id: String) {
     storage.remove(folderOf(ProfileList.savePath(id)))
   }
 
@@ -221,156 +215,38 @@ public final class AppStore {
       try storage.write(file, data)
       recordSync(data)
       lastSaveFailed = false
-      scheduleBackup()
     } catch {
       lastSaveFailed = true
       print("save failed: \(error)")
     }
   }
 
-  // MARK: iCloud backup
+  // MARK: Held profiles
 
-  /// This device's backup folder, made up on first launch.
-  private func loadDevice() {
-    if let data = try? storage.read(deviceFile), let saved = try? JSONDecoder().decode(BackupDevice.self, from: data) {
-      device = saved
-    } else {
-      device = BackupDevice(folder: String(UUID().uuidString.prefix(8)), manifest: BackupManifest(device: deviceName))
-      saveDevice()
+  private func loadHeld() {
+    if let data = try? storage.read(heldFile), let saved = try? JSONDecoder().decode([String].self, from: data) {
+      held = saved
+    } else if let data = try? storage.read("backup-device.json"), let old = try? JSONDecoder().decode(OldBackupDevice.self, from: data) {
+      // Before sync, the held profiles were kept with the iCloud backup's record.
+      held = old.held ?? []
+      try? storage.write(heldFile, JSONEncoder().encode(held))
     }
   }
 
-  private func saveDevice() {
-    try? storage.write(deviceFile, JSONEncoder().encode(device))
-  }
+  private struct OldBackupDevice: Decodable { var held: [String]? }
 
-  /// Back up the profile in use a little after a change: every change saves, many a minute.
-  private func scheduleBackup() {
-    guard backup != nil, pendingBackup == nil else { return }
-    pendingBackup = Task { [weak self] in
-      try? await Task.sleep(for: .seconds(15))
-      guard !Task.isCancelled else { return }
-      self?.backUpNow()
-    }
-  }
-
-  /// Back up the profile in use now: on leaving the app, and before opening another profile.
-  /// A profile whose save failed to load stays held, and nothing goes before the saves are read.
-  public func backUpNow() {
-    pendingBackup?.cancel()
-    pendingBackup = nil
-    guard loaded, !saveBlocked, !backupHeld, let data = try? JSONEncoder().encode(state) else { return }
-    send(profileId: profiles.active, save: data)
-  }
-
-  /// The profile in use isn't being backed up: its save failed to load, so it opened on a fresh start.
-  public var backupHeld: Bool { device.held.contains(profiles.active) }
+  /// The profile in use isn't synced: its save failed to load, so it opened on a fresh start.
+  public var syncHeld: Bool { held.contains(profiles.active) }
 
   private func hold(_ id: String) {
-    guard !device.held.contains(id) else { return }
-    device.held.append(id)
-    saveDevice()
+    guard !held.contains(id) else { return }
+    held.append(id)
+    try? storage.write(heldFile, JSONEncoder().encode(held))
   }
 
   private func release(_ id: String) {
-    device.held.removeAll { $0 == id }
-    saveDevice()
-  }
-
-  /// Write a save (or just the profile list after a rename or delete) to this device's backup,
-  /// after any write still going.
-  private func send(profileId: String?, save: Data?) {
-    guard let drive = backup else { return }
-    let now = Env.now()
-    let day = backupDay(now)
-    let old = device.manifest
-    device.manifest = old.updated(profiles, saved: profileId, at: now, day: day)
-    // A kept snapshot lasts the day it was kept.
-    device.kept = device.kept.filter { $0.hasSuffix("-\(day).json") }
-    let snapshot = profileId.map { !device.kept.contains(BackupManifest.snapshotFile($0, day)) } ?? true
-    saveDevice()
-    let folder = device.folder
-    let manifest = device.manifest
-    let gone = old.files.subtracting(manifest.files)
-    let previous = lastWrite
-    lastWrite = Task { [weak self] in
-      await previous?.value
-      let written = await drive.write(
-        folder: folder, profileId: profileId, save: save.map(sealSave), snapshot: snapshot, day: day, manifest: manifest, removing: gone)
-      self?.iCloudOff = !written
-    }
-  }
-
-  /// Waits for the backup writes sent so far.
-  public func backupsWritten() async { await lastWrite?.value }
-
-  /// Backups to restore from, this device's own first; nil when iCloud is off.
-  public func deviceBackups() async -> [DeviceBackup]? {
-    guard let backup, let urls = await backup.findManifests() else {
-      iCloudOff = true
-      return nil
-    }
-    return restoreChoices(await backup.manifests(urls), own: device.folder)
-  }
-
-  /// The day a restored file was filed under, when it isn't the copy asked for.
-  private func olderDay(_ file: String, _ backed: BackedUpProfile, asked day: String?) -> String? {
-    guard let first = backed.restoreFiles(from: day).first, file != first else { return nil }
-    return backed.days.first { BackupManifest.snapshotFile(backed.id, $0) == file }
-  }
-
-  private func writeSave(_ data: Data, _ profileId: String) {
-    try? storage.write(ProfileList.savePath(profileId), data)
-  }
-
-  /// One profile from a backup, its latest save or `day`'s snapshot, falling back to older copies
-  /// when that one can't be read. It replaces the profile with its id, or is added, and opens.
-  public func restore(_ backed: BackedUpProfile, from source: DeviceBackup, day: String?) async -> RestoreOutcome {
-    guard let backup, let found = await backup.read(folder: source.folder, files: backed.restoreFiles(from: day)) else { return .failed }
-    restoreOffer = []
-    save()
-    backUpNow()
-    // The profile it replaces is backed up as it was, and today's snapshot keeps that copy
-    // for the rest of the day, so the restore can be undone.
-    let replaced = backed.id == profiles.active ? nil : try? storage.read(ProfileList.savePath(backed.id))
-    if let replaced, !device.held.contains(backed.id) { send(profileId: backed.id, save: replaced) }
-    let hadCopy = backed.id == profiles.active ? (loaded && !saveBlocked && !backupHeld) : (replaced != nil && !device.held.contains(backed.id))
-    if hadCopy { device.kept.append(BackupManifest.snapshotFile(backed.id, backupDay(Env.now()))) }
-    profiles.restore(backed)
-    release(backed.id)
-    writeSave(found.data, backed.id)
-    saveProfiles()
-    readState()
-    send(profileId: backed.id, save: found.data)
-    return .restored(olderDay: olderDay(found.file, backed, asked: day))
-  }
-
-  /// Every profile in a device's backup, each its newest readable copy, in place of this device's.
-  public func restoreAll(_ source: DeviceBackup) async -> RestoreOutcome {
-    guard let backup else { return .failed }
-    var saves: [(id: String, data: Data)] = []
-    var fellBack: String?
-    for profile in source.manifest.profiles {
-      guard let found = await backup.read(folder: source.folder, files: profile.restoreFiles(from: nil)) else { continue }
-      saves.append((profile.id, found.data))
-      fellBack = fellBack ?? olderDay(found.file, profile, asked: nil)
-    }
-    guard !saves.isEmpty else { return .failed }
-    restoreOffer = []
-    let read = Set(saves.map(\.id))
-    let restored = BackupManifest(device: source.manifest.device, profiles: source.manifest.profiles.filter { read.contains($0.id) })
-    pendingBackup?.cancel()
-    pendingBackup = nil
-    for profile in profiles.profiles { removeSave(profile.id) }
-    profiles = ProfileList(restoring: restored)
-    device.held = []
-    saveProfiles()
-    for item in saves {
-      writeSave(item.data, item.id)
-      send(profileId: item.id, save: item.data)
-    }
-    readState()
-    return .restored(olderDay: fellBack)
+    held.removeAll { $0 == id }
+    try? storage.write(heldFile, JSONEncoder().encode(held))
   }
 
   /// The next round's selection, without taking it: `peekRoundSelection`.
