@@ -405,9 +405,14 @@ struct PawnCounter: View {
           CubicKeyframe(1, duration: 0.001)
           LinearKeyframe(0, duration: 0.18)
         }
-      Text("\(count)").font(.system(size: 17, weight: .semibold).monospacedDigit()).foregroundStyle(Theme.text)
-        .contentTransition(.numericText(value: Double(count)))
-        .animation(.easeOut(duration: 0.09), value: count)
+      HStack(alignment: .top, spacing: 1) {
+        Text("\(count)").font(.system(size: 17, weight: .semibold).monospacedDigit()).foregroundStyle(Theme.text)
+          .contentTransition(.numericText(value: Double(count)))
+          .animation(.easeOut(duration: 0.09), value: count)
+        if store.state.paidUnlock {
+          Text("2x").font(.system(size: 8.5, weight: .heavy)).foregroundStyle(Theme.accent)
+        }
+      }
     }
     .keyframeAnimator(initialValue: 1.0, trigger: landings) { view, scale in view.scaleEffect(scale) } keyframes: { _ in
       CubicKeyframe(1.16, duration: 0.1)

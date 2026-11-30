@@ -100,7 +100,7 @@ struct PlaybookView: View {
 
   /// The pawn balance, as in the Shop: it counts down while an opening is bought.
   private var balance: some View {
-    PawnAmount(count: purchase?.balance ?? store.state.pawns)
+    PawnAmount(count: purchase?.balance ?? store.state.pawns, doubled: store.state.paidUnlock)
       .padding(.horizontal, 14).frame(height: 42)
       .background(RoundedRectangle(cornerRadius: 14).fill(Theme.surface))
       .accessibilityElement(children: .ignore)

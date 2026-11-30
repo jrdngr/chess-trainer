@@ -47,7 +47,8 @@ suite in `Tests/SpecTests/Rules/ShopRules.swift`.
    Middlegame, and Endgame modes, 2x pawns) and sits at the bottom of the
    Shop, under the tree, until all it gives is yours; "Restore purchases"
    is always under it. For its owner a small raised "2x" in the accent
-   follows the pawn count on Home and in the Shop. Each App Store
+   follows every pawn balance: Home, the Shop, the Playbook and the
+   counter in games. Each App Store
    transaction is credited once;
    an unlock seen again still grants items added to the tree since. The
    unlock starts the side picker on Either, as buying it does. A refunded

@@ -56,7 +56,7 @@ struct DeveloperView: View {
             HStack {
               Text("Balance").font(.system(size: 15, weight: .semibold)).foregroundStyle(Theme.text)
               Spacer()
-              PawnAmount(count: state.pawns, size: 15)
+              PawnAmount(count: state.pawns, size: 15, doubled: state.paidUnlock)
             }
             .padding(.horizontal, 16).frame(minHeight: 54)
             HStack(spacing: 8) {
