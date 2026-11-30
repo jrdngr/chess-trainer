@@ -63,6 +63,8 @@ import Testing
     app.store.update { $0.pawns = 5_000 }
     try app.buy("personalityPawnPusher")
     #expect(app.state.pawns == 0)
+    #expect(app.state.takesYouHome(.personalityPawnPusher) && app.store.justUnlocked == .personalityPawnPusher)
+    #expect(app.report().contains("Tip: Pick who you play against."))
     #expect(app.report().contains("Opponent: Pawn Pusher"))
     #expect(throws: HeadlessApp.Failure.self) { try app.select(personality: .aggressive) }
     try app.select(personality: .standard)

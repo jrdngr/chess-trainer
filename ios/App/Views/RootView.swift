@@ -105,7 +105,7 @@ struct RootView: View {
           .tabItem { Label(Tab.analysis.label, systemImage: Tab.analysis.symbol) }.tag(Tab.analysis)
         ShopView(focus: $shopFocus) { feature in
           // A feature with a control on Home shows itself off there; anything else keeps you in the Shop.
-          if feature.showsOnHome { tab = .home }
+          if store.state.takesYouHome(feature) { tab = .home }
         }
           .tabItem { Label { Text(Tab.shop.label) } icon: { Image.pawn } }.badge(store.state.buyableCount).tag(Tab.shop)
       }

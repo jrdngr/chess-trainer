@@ -13,7 +13,9 @@ and `RunModel.opponent` (past the book). Tests: the
    your opponent.
 2. **Home's opponent button shows once one is yours,** beside the opening
    picker, with the chosen personality's icon. Its sheet, "Opponent",
-   lists Default first, then the personalities you own. Without the one
+   lists Default first, then the personalities you own. Buying the first
+   one takes you to Home, where the button grows in and its tip says "Pick
+   who you play against."; later ones keep you in the Shop. Without the one
    chosen, you play Default. The choice holds in Play (Drill and Freeform)
    and Middlegame. Endgames don't use it.
 3. **Each personality has its kind of move.** Aggressive: a check, a piece

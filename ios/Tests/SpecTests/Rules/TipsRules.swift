@@ -29,7 +29,7 @@ import Testing
     #expect(toneTip(both, seen: settings.seen) == nil)
   }
 
-  /// Rule 3: Home's tip is a bought side or opening picker's, at its control; the Shop tab counts what you can buy.
+  /// Rule 3: Home's tip is a bought side or opening picker's, or the first personality's, at its control; the Shop tab counts what you can buy.
   @Test func homeShowsBoughtPickersAndTheShopCountsBuyables() {
     var s = AppState()
     #expect(s.homeTip == nil && s.buyableCount == 0, "nothing to buy, nothing bought")
@@ -43,6 +43,12 @@ import Testing
     s.pawns = 300
     _ = s.buy("lensPawns")
     #expect(s.homeTip == nil, "the lenses have their tip in a game")
+    s.pawns = 10_000
+    _ = s.buy("personalityPawnPusher")
+    #expect(s.homeTip == .personality, "the first personality's, at the opponent button")
+    s.settings.see(.personality)
+    _ = s.buy("personalityDefensive")
+    #expect(s.homeTip == nil, "a later personality has no tip")
   }
 
   /// Rule 3: once a streak day has paid, Home explains daily rewards at the streak ring, after any bought picker's tip.

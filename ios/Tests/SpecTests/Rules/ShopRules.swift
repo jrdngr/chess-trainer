@@ -73,10 +73,15 @@ private func state(pawns: Int, owning: [String] = []) -> AppState {
     #expect(side.settings.selection.color == .either, "Either comes with the side picker")
   }
 
-  /// Rule 3: only a feature with a control on Home takes you there when bought.
+  /// Rule 3: only a feature with a control on Home, or the first personality, takes you there when bought.
   @Test func onlyHomeFeaturesGoHome() {
     let home = ShopFeature.allCases.filter(\.showsOnHome)
     #expect(home == [.sidePicker, .openingPicker, .freeform, .middlegame, .endgames])
+    var s = AppState()
+    s.pawns = 10_000
+    #expect(s.buy("personalityDefensive") && s.takesYouHome(.personalityDefensive), "the first brings the opponent button")
+    #expect(s.buy("personalityAggressive") && !s.takesYouHome(.personalityAggressive), "the button is already there")
+    #expect(!s.takesYouHome(.lensPawns))
   }
 
   /// Rule 5: the unlock gives the feature tree and the endgame families, and a transaction is credited once.

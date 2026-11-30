@@ -215,6 +215,11 @@ private struct PlayFooter: View {
             .contentShape(RoundedRectangle(cornerRadius: 12))
           }
           .accessibilityLabel("Opponent, \(settings.personality.name)")
+          .unlockedBy(store.state.firstPersonality?.feature ?? .personalityAggressive, hidden: true)
+          // The opponent button is narrow and at the end of the row: the tip runs left from it.
+          .tip(text: tip == .personality ? tip?.text : nil, arrowAt: 0.87, minWidth: 240, trailing: true) {
+            dismissTip(store, .personality)
+          }
         }
       }
       // Without the opening picker, the opponent button keeps to the left.

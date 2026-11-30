@@ -117,4 +117,15 @@ extension AppState {
 
   /// Whether any personality is yours: Home's picker shows from then on.
   public var ownsAPersonality: Bool { personalities.count > 1 }
+
+  /// The personality whose purchase put the opponent button on Home: the first one yours.
+  public var firstPersonality: Personality? { personalities.dropFirst().first }
+
+  /// Whether a feature just bought takes you to Home to see it: one with a control there,
+  /// or the first personality, which brings the opponent button.
+  public func takesYouHome(_ feature: ShopFeature) -> Bool {
+    if feature.showsOnHome { return true }
+    guard let first = firstPersonality, personalities.count == 2 else { return false }
+    return first.feature == feature
+  }
 }

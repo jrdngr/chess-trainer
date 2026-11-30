@@ -44,6 +44,8 @@ public enum GameTip: String, Sendable, Codable, CaseIterable {
   /* ── Home ── */
   /// A feature bought: its control on Home.
   case sidePicker, openingPicker
+  /// The first opponent personality bought: the opponent button on Home.
+  case personality
   /// The streak's first day paid: the streak ring on Home.
   case dailyRewards
 
@@ -74,6 +76,7 @@ public enum GameTip: String, Sendable, Codable, CaseIterable {
     case .endSession: "Tap \u{2715} to end the session and spend your pawns in the Pawn Shop."
     case .sidePicker: "Choose your side."
     case .openingPicker: "Choose an opening to focus on."
+    case .personality: "Pick who you play against."
     case .dailyRewards: "Complete your prep once a day to earn daily rewards."
     case .tidy: "Tidy finds moves that bring your lines together so you have less to remember."
     case .tidyJoins: "This move transposes. It reaches a position you already play, so two lines become one."
@@ -82,11 +85,12 @@ public enum GameTip: String, Sendable, Codable, CaseIterable {
     }
   }
 
-  /// The Home tip for a feature bought: the side picker's and the opening picker's.
+  /// The Home tip for a feature bought: the side picker's, the opening picker's and the opponent button's.
   public static func bought(_ feature: ShopFeature) -> GameTip? {
     switch feature {
     case .sidePicker: .sidePicker
     case .openingPicker: .openingPicker
+    case .personalityAggressive, .personalityDefensive, .personalityPawnPusher: .personality
     default: nil
     }
   }
