@@ -5,12 +5,19 @@ struct PawnAmount: View {
   var count: Int
   var size: CGFloat = 17
   var color: Color = Theme.pawn
+  /// Pawns earned count double (Playbook Pro): a small raised "2x" in the accent follows the count.
+  var doubled = false
 
   var body: some View {
     HStack(spacing: size * 0.18) {
       Icon(name: "pawn", size: size * 0.95)
-      Text("\(count)").font(.system(size: size, weight: .bold).monospacedDigit())
-        .contentTransition(.numericText(value: Double(count)))
+      HStack(alignment: .top, spacing: 1) {
+        Text("\(count)").font(.system(size: size, weight: .bold).monospacedDigit())
+          .contentTransition(.numericText(value: Double(count)))
+        if doubled {
+          Text("2x").font(.system(size: size * 0.5, weight: .heavy)).foregroundStyle(Theme.accent)
+        }
+      }
     }
     .foregroundStyle(color)
     .accessibilityElement()

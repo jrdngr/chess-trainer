@@ -215,7 +215,7 @@ private struct HomePawns: View {
   @Environment(AppStore.self) private var store
 
   var body: some View {
-    PawnAmount(count: store.shownPawns)
+    PawnAmount(count: store.shownPawns, doubled: store.state.paidUnlock)
       .padding(.horizontal, 12).frame(minHeight: 44)
       .background(RoundedRectangle(cornerRadius: 14).fill(Theme.surface))
       .pawnSpot("counter")

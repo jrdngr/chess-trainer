@@ -31,7 +31,7 @@ struct ShopView: View {
       HStack {
         Text("Pawn Shop").font(.system(size: 30, weight: .heavy)).tracking(-0.9).foregroundStyle(Theme.text)
         Spacer()
-        PawnAmount(count: purchase?.balance ?? store.state.pawns)
+        PawnAmount(count: purchase?.balance ?? store.state.pawns, doubled: store.state.paidUnlock)
           .padding(.horizontal, 14).frame(height: 42)
           .background(RoundedRectangle(cornerRadius: 14).fill(Theme.surface))
           .accessibilityElement(children: .ignore)

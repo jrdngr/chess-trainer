@@ -79,21 +79,34 @@ final class CashStore {
   }
 }
 
-/// The bottom of the Pawn Shop: the $10 unlock until all it gives is yours, then Restore purchases.
+/// The bottom of the Pawn Shop: Playbook Pro, the $10 unlock, until all it gives is yours, then Restore purchases.
 struct ShopUnlock: View {
   @Environment(Game.AppStore.self) private var store
   @Environment(CashStore.self) private var cash
+  /// What Playbook Pro gives, by group.
+  static let groups = ["Run customization", "Lenses", "Freeform, Middlegame, and Endgame modes", "2x pawns"]
 
   var body: some View {
     VStack(spacing: 14) {
       if let product = cash.products[.unlock], !store.state.ownsUnlockItems {
-        HStack(spacing: 12) {
-          Icon(name: "star", size: 20).foregroundStyle(Theme.accent)
-          Text("Unlock all features and 2x\u{00A0}pawns").font(.system(size: 15, weight: .bold)).foregroundStyle(Theme.text)
-          Spacer(minLength: 0)
-          Button { Task { await cash.buy(.unlock) } } label: { Text(product.displayPrice) }
-            .buttonStyle(PlayButtonStyle(kind: .accent, height: 40, inset: 14))
-            .disabled(cash.buying != nil)
+        VStack(alignment: .leading, spacing: 10) {
+          HStack(spacing: 12) {
+            Icon(name: "star", size: 20).foregroundStyle(Theme.accent)
+            Text("Playbook Pro").font(.system(size: 17, weight: .bold)).foregroundStyle(Theme.text)
+            Spacer(minLength: 0)
+            Button { Task { await cash.buy(.unlock) } } label: { Text(product.displayPrice) }
+              .buttonStyle(PlayButtonStyle(kind: .accent, height: 40, inset: 14))
+              .disabled(cash.buying != nil)
+          }
+          VStack(alignment: .leading, spacing: 4) {
+            ForEach(Self.groups, id: \.self) { group in
+              HStack(alignment: .firstTextBaseline, spacing: 10) {
+                Circle().fill(Theme.accent).frame(width: 5, height: 5).alignmentGuide(.firstTextBaseline) { $0[.bottom] + 1 }
+                Text(group).font(.system(size: 15)).foregroundStyle(Theme.text2)
+              }
+            }
+          }
+          .padding(.leading, 30)
         }
         .padding(14)
         .background(RoundedRectangle(cornerRadius: 16).fill(Theme.surface))
