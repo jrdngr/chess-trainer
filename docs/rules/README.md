@@ -12,6 +12,7 @@ Play:
 - [Drill](drill.md): where a Drill run starts.
 - [Freeform](freeform.md): runs from move one, in any of your lines.
 - [Opponent](opponent.md): what the other side plays in Drill.
+- [Personalities](personalities.md): the opponent's personality, in the book and past it.
 - [Growth](growth.md): gaps, and adding moves inside a run.
 - [Past prep](past-prep.md): misses, blunders, the book phase and endgame rules.
 - [Scoring](scoring.md): moments and missions.

@@ -22,6 +22,7 @@ extension HeadlessApp {
   private func homeLines() -> [String] {
     let selection = state.settings.selection
     var lines = ["Pawns: \(state.pawns)", "Play: \(colorLabel(selection.color)), \(state.settings.start.rawValue), \(openingName(tree, selection.opening))"]
+    if state.ownsAPersonality { lines.append("Opponent: \(state.settings.personality.name)") }
     if let tip = state.homeTip { lines.append("Tip: \(tip.text)") }
     let locked = ShopFeature.allCases.filter { !state.owns($0) }.compactMap { shopItem($0.rawValue)?.name }
     if !locked.isEmpty { lines.append("Locked: \(locked.joined(separator: ", ")). `shop` lists the Pawn Shop.") }

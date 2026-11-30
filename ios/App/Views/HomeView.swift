@@ -44,7 +44,7 @@ struct HomeView: View {
         VStack(spacing: 0) {
           play
             .padding([.top, .horizontal], 8)
-          if [ShopFeature.sidePicker, .freeform, .openingPicker].contains(where: { store.state.owns($0) }) {
+          if [ShopFeature.sidePicker, .freeform, .openingPicker].contains(where: { store.state.owns($0) }) || store.state.ownsAPersonality {
             PlayFooter(tip: tip)
           } else {
             SwiftUI.Color.clear.frame(height: 8)
@@ -159,7 +159,7 @@ struct PlayLabel: View {
   }
 }
 
-/// Under Play's button on Home: the side, how runs start, and the opening, each with its tip once bought.
+/// Under Play's button on Home: the side, how runs start, the opening and the opponent, each with its tip once bought.
 private struct PlayFooter: View {
   let tip: GameTip?
   @Environment(AppStore.self) private var store
@@ -192,17 +192,33 @@ private struct PlayFooter: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .zIndex(1)
       }
-      Button { picking = .quick } label: {
-        HStack(spacing: 8) {
-          SelectionTrail(opening: settings.selection.opening).frame(maxWidth: .infinity, alignment: .leading)
-          Icon(name: "down", size: 16).foregroundStyle(Theme.text3)
+      HStack(spacing: 8) {
+        Button { picking = .quick } label: {
+          HStack(spacing: 8) {
+            SelectionTrail(opening: settings.selection.opening).frame(maxWidth: .infinity, alignment: .leading)
+            Icon(name: "down", size: 16).foregroundStyle(Theme.text3)
+          }
+          .padding(.horizontal, 14).frame(minHeight: 44)
+          .background(RoundedRectangle(cornerRadius: 12).fill(Theme.surface2))
+          .contentShape(RoundedRectangle(cornerRadius: 12))
         }
-        .padding(.horizontal, 14).frame(minHeight: 44)
-        .background(RoundedRectangle(cornerRadius: 12).fill(Theme.surface2))
-        .contentShape(RoundedRectangle(cornerRadius: 12))
+        .unlockedBy(.openingPicker, hidden: true)
+        .tip(text: tip == .openingPicker ? tip?.text : nil) { dismissTip(store, .openingPicker) }
+        if store.state.ownsAPersonality {
+          Button { picking = .personality } label: {
+            HStack(spacing: 6) {
+              Icon(name: personalityIcon(settings.personality), size: 20).foregroundStyle(Theme.text)
+              Icon(name: "down", size: 14).foregroundStyle(Theme.text3)
+            }
+            .padding(.leading, 12).padding(.trailing, 10).frame(minHeight: 44)
+            .background(RoundedRectangle(cornerRadius: 12).fill(Theme.surface2))
+            .contentShape(RoundedRectangle(cornerRadius: 12))
+          }
+          .accessibilityLabel("Opponent, \(settings.personality.name)")
+        }
       }
-      .unlockedBy(.openingPicker, hidden: true)
-      .tip(text: tip == .openingPicker ? tip?.text : nil) { dismissTip(store, .openingPicker) }
+      // Without the opening picker, the opponent button keeps to the left.
+      .frame(maxWidth: .infinity, alignment: .leading)
     }
     .padding(8)
     .buttonStyle(.plain)

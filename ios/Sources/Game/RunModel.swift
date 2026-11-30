@@ -183,6 +183,9 @@ public final class RunModel {
   public var prefs: RunPrefs { ctx.prefs }
   public var services: GameServices { store.services }
   private var now: Double { services.clock.now }
+  /// The opponent's personality, from Home.
+  var personality: Personality { store.state.settings.personality }
+
   /// Who plays the other side past the book. Play's opponent always plays at your strength.
   public var opponentLevel: Level {
     round != nil ? levelMatching(store.state.strength) : prefs.opponentLevel(store.state.strength)
@@ -480,7 +483,7 @@ public final class RunModel {
       } else {
         snap = await self.replyEngine.analyse(fen, EngineLimits(depth: level.depth, multiPv: level.multiPv))
       }
-      let san = chooseMove(snap.lines, level, self.picker).flatMap { applyUci(fen, $0)?.san }
+      let san = chooseMove(snap.lines, level, self.picker, personality: self.personality, fen: fen).flatMap { applyUci(fen, $0)?.san }
       self.thinking = false
       guard !Task.isCancelled, self.live, self.run.fen == fen else { return }
       if let san {

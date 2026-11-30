@@ -152,5 +152,16 @@ extension Icon {
       IconPart(.path("M12 21v-8M12 13L6.5 5.5M12 13l5.5-7.5M4.5 8.5l2-3 3 1.3M19.5 8.5l-2-3-3 1.3"), fill: .none, stroke: .current, opacity: (1, 1))]),
     "shop.endgames": IconSpec(strokeWidth: 2, parts: [
       IconPart(.path("M6 21V4h11.5l-2.5 4 2.5 4H6"), fill: .none, stroke: .current, opacity: (1, 1))]),
+    "personality.default": IconSpec(strokeWidth: 2, parts: [
+      IconPart(.circle(12, 8, 3.5), fill: .none, stroke: .current, opacity: (1, 1)),
+      IconPart(.path("M5 20c1-4 4-5.5 7-5.5s6 1.5 7 5.5"), fill: .none, stroke: .current, opacity: (1, 1))]),
+    "personality.aggressive": IconSpec(strokeWidth: 2, parts: [
+      IconPart(.path("M20.5 3.5l-1 5.5-7.5 7.5L7.5 12 15 4.5zM5.5 10.5l8 8M8 16l-4.5 4.5"), fill: .none, stroke: .current, opacity: (1, 1))]),
+    "personality.defensive": IconSpec(strokeWidth: 2, parts: [
+      IconPart(.path("M12 3l7.5 3v5.5c0 4.6-3.2 8.2-7.5 9.5-4.3-1.3-7.5-4.9-7.5-9.5V6z"), fill: .none, stroke: .current, opacity: (1, 1))]),
+    "personality.pawnPusher": IconSpec(strokeWidth: 2, parts: [
+      IconPart(.circle(9, 7.5, 3), fill: .none, stroke: .current, opacity: (1, 1)),
+      IconPart(.path("M4 20.5c2.2-2 3.3-4.2 3.5-6.5h3c.2 2.3 1.3 4.5 3.5 6.5z"), fill: .none, stroke: .current, opacity: (1, 1)),
+      IconPart(.path("M19 14V4.5M16 7.5l3-3 3 3"), fill: .none, stroke: .current, opacity: (1, 1))]),
   ]
 }

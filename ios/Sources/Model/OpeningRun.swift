@@ -23,6 +23,8 @@ public struct LineSource: @unchecked Sendable {
   public var rankedPrep: ((_ fen: String) -> [String])? = nil
   /// Off prep for good: once a run leaves your lines, nothing it plays is graded, even back in them. Freeform only.
   public var offPrepFinal = false
+  /// The opponent's personality: its replies lean toward its kind of move.
+  public var personality = Personality.standard
 }
 
 /// One playbook indexed by position, the opponent's moves included.
@@ -262,6 +264,8 @@ public struct BeginOptions {
   public var free = false
   /// Freeform: the lines of gaps due a new move, which the opponent leans toward.
   public var due: [[String]] = []
+  /// The opponent's personality: lines and replies of its kind weigh more.
+  public var personality = Personality.standard
 
   public init(tree: OpeningTree, reps: [Playbook], node: OpeningNode, color: ColorChoice) {
     self.tree = tree
@@ -297,7 +301,7 @@ public func beginRun(_ opts: BeginOptions) -> Begun? {
   guard let rootMoves = lookup(tree.index, START_FEN)?.moves, !rootMoves.isEmpty else { return nil }
   let rep = opts.reps.first { $0.color == side }
   if opts.free { return beginFree(opts, rep, side, rand) }
-  let source = regionSource(tree, node, rep, side)
+  let source = leaning(regionSource(tree, node, rep, side), opts.personality)
   let aim = opts.toward ?? node
   let steer = opts.steer
 
@@ -326,6 +330,7 @@ public func beginRun(_ opts: BeginOptions) -> Begun? {
       (even ? 1 : odds[l.tipId] ?? 0)
         * (weakness.map { lineWeakness(rep.id, l.keys, $0) } ?? 1)
         * max(lineStaleness(seen, rep, l.tipId), 0.02)
+        * opts.personality.leanLine(l.sans, from: at.played.count, side: side)
     }, rand)
     return Drawn(target: line.sans, gap: nil, firstLine: firstLine)
   }
@@ -360,11 +365,21 @@ public func beginRun(_ opts: BeginOptions) -> Begun? {
   return Begun(source: source, run: run, redraw: redraw)
 }
 
+/// A source whose replies lean toward the personality's kind of move.
+private func leaning(_ source: LineSource, _ personality: Personality) -> LineSource {
+  if personality == .standard { return source }
+  var out = source
+  let weights = source.weightsAt
+  out.weightsAt = { fen, played in personality.leanBook(fen, weights(fen, played)) }
+  out.personality = personality
+  return out
+}
+
 /// A Freeform run: from move one, with nothing drawn. As Black the opponent's
 /// first move is already played, so the round's card can show it.
 private func beginFree(_ opts: BeginOptions, _ rep: Playbook?, _ side: Color, _ rand: () -> Double) -> Begun {
   let node = opts.toward ?? opts.node
-  let source = freeformSource(opts.tree, node, rep, side, weakness: opts.weakness, seen: opts.seen ?? NOTHING_SEEN, due: opts.due)
+  let source = leaning(freeformSource(opts.tree, node, rep, side, weakness: opts.weakness, seen: opts.seen ?? NOTHING_SEEN, due: opts.due), opts.personality)
   var run = Run(
     id: newRunId(), sourceLabel: node.name, openingId: node.id, playbookId: rep?.id, bookRun: rep == nil,
     color: side, fen: START_FEN, played: [], survived: 0, over: false, target: [], drawn: [], opened: 0, enteredIn: nil)

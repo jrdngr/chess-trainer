@@ -131,6 +131,8 @@ public struct StartOptions {
   public var free = false
   /// Freeform: the lines of gaps due a new move.
   public var due: [[String]] = []
+  /// The opponent's personality.
+  public var personality = Personality.standard
 
   public init(steer: RunSteer, tree: OpeningTree, reps: [Playbook], node: OpeningNode, color: ColorChoice) {
     self.steer = steer
@@ -151,6 +153,7 @@ public func startRun(_ opts: StartOptions) -> RunBegun? {
   begin.aim = opts.aim
   begin.free = opts.free
   begin.due = opts.due
+  begin.personality = opts.personality
   begin.weakness = opts.weakness
   begin.growth = opts.growth
   begin.seen = opts.seen
@@ -199,11 +202,11 @@ public func bookReply(_ source: LineSource, _ index: ReferenceIndex, _ state: Ru
   if moves.isEmpty || all <= 0 { return nil }
   // Book moves only, where there are any.
   let common = moves.filter { $0.games / all >= BOOK_SHARE }
-  let book = common.isEmpty ? moves : common
-  let total = book.reduce(0) { $0 + max(0, $1.games) }
+  let book = source.personality.leanBook(run.fen, (common.isEmpty ? moves : common).map { ($0.san, max(0, $0.games)) })
+  let total = book.reduce(0) { $0 + $1.weight }
   var roll = rand() * total
   for move in book {
-    roll -= max(0, move.games)
+    roll -= move.weight
     if roll <= 0 { return move.san }
   }
   return book.last!.san

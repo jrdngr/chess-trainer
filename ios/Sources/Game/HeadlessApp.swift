@@ -187,6 +187,14 @@ public final class HeadlessApp: SignalSink {
     }
   }
 
+  /// Home's personality picker: the opponent you play in Play and Middlegame.
+  public func select(personality: Personality) throws {
+    guard state.personalities.contains(personality) else {
+      throw Failure.notHere("\(personality.name) is locked: it is in the Pawn Shop")
+    }
+    store.update { $0.settings.personality = personality }
+  }
+
   /// Change settings, as the Settings sheet would.
   public func settings(_ change: (inout Settings) -> Void) {
     store.update { change(&$0.settings) }

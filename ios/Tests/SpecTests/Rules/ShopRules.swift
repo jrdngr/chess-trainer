@@ -21,6 +21,7 @@ private func state(pawns: Int, owning: [String] = []) -> AppState {
       "lensKings 200 lensPieces", "lensEndgameKings 500 lensKings",
       "lensEval 300 lensKings", "lensEvalHistory 500 lensEval",
       "lensPlan 1000 ", "middlegame 5000 freeform", "endgames 5000 ", "endgamesPawn 2500 endgames", "endgamesRook 2500 endgames",
+      "personalityAggressive 5000 ", "personalityDefensive 5000 ", "personalityPawnPusher 5000 ",
     ])
     #expect(FEATURE_TREE.reduce(0) { $0 + $1.price } == 16_950, "the $10 unlock's worth")
   }

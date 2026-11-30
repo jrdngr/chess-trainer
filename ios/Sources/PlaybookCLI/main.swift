@@ -17,6 +17,7 @@ let HELP = """
   Anywhere:  state, help, quit, home, hint (the engine's move here)
   Start:     recommend, choose WHITE E4 D4 (ids, e.g. `choose london caro slav`), openings, intro
   Home:      select [w|b|either] [drill|freeform] [opening id or moves, "any" for Any Opening]
+             opponent default|aggressive|defensive|pawnPusher
              play, tree [w|b], unlock OPENING (id or name), endgames, middlegame, shop, buy ID, purchase unlock
   Board:     <san> (or move <san> <san>...), think SECONDS
   Play:      end, continue, next, undo, done, grow, replay
@@ -78,6 +79,11 @@ func perform(_ app: HeadlessApp, _ words: [String]) async throws -> Bool {
     }
     return true
   case "select": try select(app, rest)
+  case "opponent":
+    guard let personality = Personality.allCases.first(where: { $0.rawValue.lowercased() == rest.first?.lowercased() }) else {
+      throw HeadlessApp.Failure.notHere("`opponent` takes default, aggressive, defensive or pawnPusher")
+    }
+    try app.select(personality: personality)
   case "play": await app.openPlay()
   case "tree":
     print(mapText(app.map(rest.first == "b" ? .b : .w)))

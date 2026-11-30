@@ -14,8 +14,9 @@ suite in `Tests/SpecTests/Rules/ShopRules.swift`.
    control 500 and Endgame pieces 500 for Pieces, Endgame kings 500 for
    Kings, Eval history 500 for Eval. All of them come to 16,950. King
    and pawn (2,500) and Rook endings (2,500) are Endgames families bought
-   on their own, branching off Endgames on the tree. Each item's sheet says
-   in a sentence what it does.
+   on their own, branching off Endgames on the tree. The opponent
+   personalities are in their own row (see [personalities](personalities.md)).
+   Each item's sheet says in a sentence what it does.
 2. **Buying** takes the price off your pawns. An item is for sale only
    when every item it needs is yours and you have its price, and it is
    bought once.
@@ -41,7 +42,7 @@ suite in `Tests/SpecTests/Rules/ShopRules.swift`.
    lists only what the lens draws. Analysis has every lens and every part.
 5. **Cash buys one thing.** The unlock ($9.99) makes every feature in the
    tree and both endgame families yours, and doubles every pawn earned
-   (see [pawns](pawns.md) rule 11); not openings. It
+   (see [pawns](pawns.md) rule 11); not openings or personalities. It
    comes back to every profile from the App Store. Until it is bought (even
    with every item bought with pawns, as 2x pawns comes only with it),
    Playbook Pro is a line at the top of the Shop with its price key.

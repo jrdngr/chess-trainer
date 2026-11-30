@@ -12,5 +12,6 @@ public func runStart(_ prefs: RunPrefs, _ selection: Selection, _ state: AppStat
   opts.growth = GrowthOptions(minShare: growth.minShare, maxPly: growth.maxPly)
   opts.seen = Seen(at: state.score.seen, round: state.score.lineRounds)
   opts.seed = seed
+  opts.personality = state.settings.personality
   return opts
 }

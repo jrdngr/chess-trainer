@@ -48,6 +48,7 @@ struct ShopView: View {
         ScrollView {
           VStack(spacing: 16) {
             ShopTree(selected: selected, purchase: purchase, frames: $frames) { if purchase == nil { selected = $0 } }
+            OpponentsRow(selected: selected, purchase: purchase, frames: $frames) { if purchase == nil { selected = $0 } }
             ShopRestore()
           }
           .padding(.horizontal, 16).padding(.bottom, selected == nil ? 24 : sheetHeight + 30)
@@ -257,6 +258,34 @@ private struct ShopTree: View {
   private func related(_ id: String?) -> Set<String>? {
     guard let id, let item = shopItem(id) else { return nil }
     return Set([id] + item.needs + SHOP.filter { $0.needs.contains(id) }.map(\.id))
+  }
+}
+
+/// The personalities under the tree, in a row under their heading: none needs another.
+private struct OpponentsRow: View {
+  let selected: String?
+  let purchase: Purchase?
+  @Binding var frames: [String: CGRect]
+  let onTap: (String) -> Void
+  @Environment(AppStore.self) private var store
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 12) {
+      Text("Opponents").font(.system(size: 13, weight: .medium)).foregroundStyle(Theme.text2).padding(.leading, 8)
+      HStack(alignment: .top, spacing: 0) {
+        ForEach(OPPONENTS) { item in
+          ShopNode(item: item, status: store.state.status(item), selected: selected == item.id,
+            purchase: purchase?.id == item.id ? purchase : nil, balance: store.state.pawns, size: 48)
+            .frame(maxWidth: .infinity)
+            .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(ShopView.space)) } action: {
+              frames[item.id] = CGRect(x: $0.midX - 24, y: $0.minY, width: 48, height: 48)
+            }
+            .opacity(selected == nil || selected == item.id ? 1 : 0.28)
+            .onTapGesture { onTap(item.id) }
+        }
+      }
+    }
+    .animation(.easeOut(duration: 0.35), value: selected)
   }
 }
 
@@ -506,6 +535,21 @@ private struct ShopPreview: View {
         }
         .font(.system(size: 15, weight: .medium)).padding(3).frame(height: 42).background(field.fill(Theme.surface2))
       }
+    case "personalityAggressive", "personalityDefensive", "personalityPawnPusher":
+      // Home's opening row with the personality's button beside it.
+      HStack(spacing: 8) {
+        HStack {
+          Text("Any Opening").font(.system(size: 16, weight: .medium)).foregroundStyle(Theme.text)
+          Spacer()
+          Icon(name: "down", size: 17).foregroundStyle(Theme.text3)
+        }
+        .padding(.horizontal, 14).frame(height: 42).background(field.fill(Theme.surface2))
+        HStack(spacing: 6) {
+          Icon(name: shopIcon(item), size: 20).foregroundStyle(Theme.text)
+          Icon(name: "down", size: 14).foregroundStyle(Theme.text3)
+        }
+        .padding(.leading, 12).padding(.trailing, 10).frame(height: 42).background(field.fill(Theme.surface2))
+      }
     default:
       HStack(spacing: 10) {
         Icon(name: item.id == "middlegame" ? "middlegame" : item.id == "endgames" ? "flag" : shopIcon(item), size: 20)
@@ -572,6 +616,7 @@ func shopIcon(_ item: ShopItem) -> String {
   if item.feature.isLens { return "shop.lenses" }
   if item.feature.isLensUpgrade { return "shop.lensUpgrade" }
   if item.feature.endgameFamily != nil { return "shop.endgames" }
+  if let personality = Personality.allCases.first(where: { $0.feature == item.feature }) { return personalityIcon(personality) }
   return "shop.\(item.id)"
 }
 

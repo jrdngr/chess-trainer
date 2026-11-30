@@ -4,7 +4,8 @@ What the other side plays. Code: `beginRun`, `regionSource` and
 `opponentReply` (`OpeningRun.swift`), `bookReply` (`Run.swift`) and
 `Strength.swift`. Tests: the `docs/rules/opponent.md` suite in
 `Tests/SpecTests/Rules/OpponentRules.swift`. Freeform's opponent is in
-[freeform](freeform.md).
+[freeform](freeform.md). A personality leans these draws and replies (see
+[personalities](personalities.md)).
 
 1. **It follows a line of yours.** When the run starts, one of your lines
    that passes through the start position and reaches the run's opening is

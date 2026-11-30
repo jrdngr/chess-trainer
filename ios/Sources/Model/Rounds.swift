@@ -147,6 +147,7 @@ public func runOptions(_ round: AutoRound, _ state: AppState, _ tree: OpeningTre
   opts.aim = round.aim
   opts.free = round.free
   opts.due = round.due
+  opts.personality = state.settings.personality
   // The saved selection's mistakes.
   let evidence = evidenceIn(state, tree, state.settings.selection)
   opts.weakness = weaknessFromCards(state.cards, slips(evidence), round: state.score.lineRounds)

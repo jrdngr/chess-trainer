@@ -53,3 +53,26 @@ import Testing
     #expect(all(app.map(.b)).contains { $0.family == "najdorf" && $0.forSale })
   }
 }
+
+/// An opponent personality: bought in the Shop it becomes the opponent, Home's picker offers
+/// Default and the ones you own, and Play's runs go on as before.
+@MainActor @Test func buyingAndPickingAnOpponent() async throws {
+  try await headless(everything: false) { app in
+    onboard(app)
+    #expect(!app.report().contains("Opponent:"), "no picker before one is yours")
+    app.store.update { $0.pawns = 5_000 }
+    try app.buy("personalityPawnPusher")
+    #expect(app.state.pawns == 0)
+    #expect(app.report().contains("Opponent: Pawn Pusher"))
+    #expect(throws: HeadlessApp.Failure.self) { try app.select(personality: .aggressive) }
+    try app.select(personality: .standard)
+    #expect(app.report().contains("Opponent: Default"))
+    try app.select(personality: .pawnPusher)
+    await app.openPlay()
+    let run = try #require(app.run)
+    #expect(run.live && run.myTurn)
+    let before = run.run.played.count
+    try await app.move(try #require(run.prepNow.first))
+    #expect(app.run?.run.played.count == before + 2, "the opponent answers")
+  }
+}

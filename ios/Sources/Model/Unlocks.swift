@@ -20,6 +20,8 @@ public enum ShopFeature: String, Sendable, Codable, CaseIterable {
   case endgames
   /// Endgame families bought on their own, after Endgames.
   case endgamesPawn, endgamesRook
+  /// Opponent personalities, each bought on its own.
+  case personalityAggressive, personalityDefensive, personalityPawnPusher
 
   /// The Endgames family a feature adds, if any.
   public var endgameFamily: String? {
@@ -33,7 +35,7 @@ public enum ShopFeature: String, Sendable, Codable, CaseIterable {
 }
 
 /// The shelf an item sits on.
-public enum ShopShelf: String, Sendable, CaseIterable { case features, content }
+public enum ShopShelf: String, Sendable, CaseIterable { case features, content, opponents }
 
 /// One thing in the shop.
 public struct ShopItem: Equatable, Sendable, Identifiable {
@@ -80,7 +82,13 @@ public let SHOP: [ShopItem] = [
   ShopItem("endgames", "Endgames", .features, 5_000, feature: .endgames, about: "Practice the basic mates and endings from your games."),
   ShopItem("endgamesPawn", "King and pawn", .content, 2_500, needs: ["endgames"], feature: .endgamesPawn, about: "Key squares, the opposition, and the square rule."),
   ShopItem("endgamesRook", "Rook endings", .content, 2_500, needs: ["endgames"], feature: .endgamesRook, about: "The Lucena and Philidor positions."),
+  ShopItem("personalityAggressive", "Aggressive", .opponents, 5_000, feature: .personalityAggressive, about: "Plays for checks and attacks on your king."),
+  ShopItem("personalityDefensive", "Defensive", .opponents, 5_000, feature: .personalityDefensive, about: "Plays solid moves, trades, and retreats."),
+  ShopItem("personalityPawnPusher", "Pawn Pusher", .opponents, 5_000, feature: .personalityPawnPusher, about: "Pushes pawns early and grabs space."),
 ]
+
+/// The opponents' shelf: the personalities, in a row of their own.
+public var OPPONENTS: [ShopItem] { SHOP.filter { $0.shelf == .opponents } }
 
 /// The feature shelf: the tree of features.
 public var FEATURE_TREE: [ShopItem] { SHOP.filter { $0.shelf == .features } }
@@ -188,6 +196,8 @@ extension AppState {
     unlocked.insert(id)
     // The side picker starts on Either, so Black comes up straight away.
     if item.feature == .sidePicker { settings.selection.color = .either }
+    // A personality just bought is the one you play next.
+    if let personality = Personality.allCases.first(where: { $0.feature == item.feature }) { settings.personality = personality }
     syncEndgameFamilies()
     logEvent(AppEvent(kind: "buy", count: item.price, picked: id, text: "balance \(pawns)"))
     return true
@@ -207,10 +217,11 @@ extension AppState {
   }
 
   /// Home's choices held to the features you own: White without the side picker,
-  /// Any Opening without the opening picker, Drill without Freeform.
+  /// Any Opening without the opening picker, Drill without Freeform, Default without its personality.
   public mutating func holdToUnlocks() {
     if !owns(.sidePicker) { settings.selection.color = .w }
     if !owns(.freeform) { settings.start = .drill }
     if !owns(.openingPicker) { settings.selection.opening = ANY_OPENING }
+    if let feature = settings.personality.feature, !owns(feature) { settings.personality = .standard }
   }
 }

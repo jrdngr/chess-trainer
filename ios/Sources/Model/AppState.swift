@@ -31,6 +31,8 @@ public struct Settings: Equatable, Sendable, Codable {
   public var start = RunStart.drill
   /// How a run's header names its opening.
   public var openingNames = OpeningNames.family
+  /// The opponent's personality in Play and Middlegame.
+  public var personality = Personality.standard
   public init() {}
 
   enum CodingKeys: String, CodingKey {
@@ -40,6 +42,7 @@ public struct Settings: Equatable, Sendable, Codable {
     case middlegame
     case start
     case openingNames
+    case personality
   }
 
   /// A save missing a setting takes its default.
@@ -67,6 +70,7 @@ public struct Settings: Equatable, Sendable, Codable {
     middlegame = try c.decodeIfPresent(RunPrefs.self, forKey: .middlegame) ?? middlegame
     start = try c.decodeIfPresent(RunStart.self, forKey: .start) ?? start
     openingNames = try c.decodeIfPresent(OpeningNames.self, forKey: .openingNames) ?? openingNames
+    personality = (try? c.decodeIfPresent(Personality.self, forKey: .personality)) ?? personality
   }
 }
 

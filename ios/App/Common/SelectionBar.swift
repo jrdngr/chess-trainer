@@ -33,9 +33,9 @@ struct SelectionBar<Trailing: View>: View {
   private var pill: some View { RoundedRectangle(cornerRadius: 14).fill(Theme.surface) }
 }
 
-/// Which selection sheet is open: the side or the quick opening picker.
+/// Which selection sheet is open: the side, the quick opening picker or the opponent.
 enum SelectionPicking: String, Identifiable {
-  case color, quick
+  case color, quick, personality
   var id: String { rawValue }
 }
 
@@ -50,9 +50,10 @@ struct SelectionSheets: ViewModifier {
           switch which {
           case .color: ColorPickerSheet { picking = nil }
           case .quick: QuickPicker(onClose: { picking = nil })
+          case .personality: PersonalityPickerSheet { picking = nil }
           }
         }
-        .presentationDetents(which == .color ? [.height(300)] : [.large])
+        .presentationDetents(which == .color ? [.height(300)] : which == .personality ? [.height(356)] : [.large])
         .presentationBackground(Theme.background)
       }
   }
@@ -110,6 +111,44 @@ struct ColorPickerSheet: View {
       .background(RoundedRectangle(cornerRadius: 18).fill(Theme.surface))
     }
     .padding(20)
+  }
+}
+
+/// The opponent's personality: Default, then the ones you own.
+struct PersonalityPickerSheet: View {
+  @Environment(AppStore.self) private var store
+  let onClose: () -> Void
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 14) {
+      Text("Opponent").font(.system(size: 22, weight: .heavy)).foregroundStyle(Theme.text)
+      VStack(spacing: 0) {
+        ForEach(store.state.personalities, id: \.self) { personality in
+          Button {
+            store.update { $0.settings.personality = personality }
+            onClose()
+          } label: {
+            ChoiceRow(title: personality.name, meta: nil, selected: store.state.settings.personality == personality) {
+              Icon(name: personalityIcon(personality), size: 22).foregroundStyle(Theme.text)
+            }
+          }
+          .buttonStyle(.plain)
+        }
+      }
+      .background(RoundedRectangle(cornerRadius: 18).fill(Theme.surface))
+      Spacer(minLength: 0)
+    }
+    .padding(20)
+  }
+}
+
+/// A personality's icon.
+func personalityIcon(_ personality: Personality) -> String {
+  switch personality {
+  case .standard: "personality.default"
+  case .aggressive: "personality.aggressive"
+  case .defensive: "personality.defensive"
+  case .pawnPusher: "personality.pawnPusher"
   }
 }
 

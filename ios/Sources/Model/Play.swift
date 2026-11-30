@@ -112,8 +112,11 @@ public func levelMoves(_ lines: [EngineLine], _ level: Level) -> [LevelMove] {
 /// Which candidate line to play, the UCI move or nil: one of the good moves
 /// inside the level's window, so it plays a less ideal move but never one
 /// it sees losing more.
-public func chooseMove(_ lines: [EngineLine], _ level: Level, _ rand: () -> Double) -> String? {
-  let moves = levelMoves(lines, level)
+/// A personality leans the pick toward its kind of move (`fen` is the position searched).
+public func chooseMove(
+  _ lines: [EngineLine], _ level: Level, _ rand: () -> Double, personality: Personality = .standard, fen: String = ""
+) -> String? {
+  let moves = personality.leanEngine(fen, levelMoves(lines, level))
   guard !moves.isEmpty else { return lines.first { !$0.pv.isEmpty }?.pv[0] }
   var ticket = rand() * moves.reduce(0) { $0 + $1.weight }
   for move in moves {
