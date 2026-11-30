@@ -20,7 +20,7 @@ struct MiniBoard: View {
       for row in 0..<8 {
         for col in 0..<8 {
           let rect = CGRect(x: CGFloat(col) * cell, y: CGFloat(row) * cell, width: cell, height: cell)
-          context.fill(Path(rect), with: .color((row + col) % 2 == 0 ? look.theme.light : look.theme.dark))
+          context.fill(Path(rect), with: .color(SwiftUI.Color(hex: (row + col) % 2 == 0 ? look.art.light : look.art.dark)))
           let sq = square(col, row)
           if let last, last.from == sq || last.to == sq {
             context.fill(Path(rect), with: .color(SwiftUI.Color(red: 170 / 255, green: 160 / 255, blue: 1).opacity(0.55)))
@@ -28,6 +28,7 @@ struct MiniBoard: View {
         }
       }
     }
+    .overlay { BoardTexture(art: look.art, size: size) }
     .overlay(alignment: .topLeading) {
       ForEach(Array(pieces.keys), id: \.self) { sq in
         let (col, row) = position(sq)

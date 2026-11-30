@@ -44,6 +44,13 @@ extension Icon {
     "flip": IconSpec(strokeWidth: 2, parts: [
       IconPart(.path("M4 8h13a3 3 0 0 1 3 3v1M20 16H7a3 3 0 0 1-3-3v-1"), fill: .none, stroke: .current, opacity: (1, 1)),
       IconPart(.path("M7 5L4 8l3 3M17 13l3 3-3 3"), fill: .none, stroke: .current, opacity: (1, 1))]),
+    "dice": IconSpec(strokeWidth: 2, parts: [
+      IconPart(.rect(4, 4, 16, 16, 3.5), fill: .none, stroke: .current, opacity: (1, 1)),
+      IconPart(.circle(8.6, 8.6, 1.4), fill: .current, stroke: .none, opacity: (1, 1)),
+      IconPart(.circle(15.4, 8.6, 1.4), fill: .current, stroke: .none, opacity: (1, 1)),
+      IconPart(.circle(12, 12, 1.4), fill: .current, stroke: .none, opacity: (1, 1)),
+      IconPart(.circle(8.6, 15.4, 1.4), fill: .current, stroke: .none, opacity: (1, 1)),
+      IconPart(.circle(15.4, 15.4, 1.4), fill: .current, stroke: .none, opacity: (1, 1))]),
     "chevron": IconSpec(strokeWidth: 2, parts: [
       IconPart(.path("M9 5l7 7-7 7"), fill: .none, stroke: .current, opacity: (1, 1))]),
     "prev": IconSpec(strokeWidth: 2.4, parts: [

@@ -91,6 +91,20 @@ extension HeadlessApp {
         lines.append("  \(item.name): \(status)")
       }
     }
+    for kind in StyleKind.allCases {
+      let choice = state.styleChoice(kind)
+      lines.append("\(kind.name) (in use: \(state.style(kind).name)\(choice == RANDOM_STYLE ? ", Random" : "")):")
+      for item in styleItems(kind) {
+        let status: String
+        switch state.styleStatus(item) {
+        case .owned: status = "yours, `style \(kind.rawValue) \(item.id)`"
+        case .buyable: status = "\(item.price), `buy \(item.id)`"
+        case .short(let by): status = "\(item.price), \(by) short"
+        case .locked: status = "locked"
+        }
+        lines.append("  \(item.name): \(status)")
+      }
+    }
     return lines.joined(separator: "\n")
   }
 

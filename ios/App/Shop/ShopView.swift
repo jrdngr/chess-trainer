@@ -29,8 +29,21 @@ struct ShopView: View {
   @State private var proOpen = false
   /// Settings, opened from Pro's card to show the full card.
   @State private var settings = false
+  /// A style kind's page, open over the Shop.
+  @State private var stylePage: StyleKind?
 
   var body: some View {
+    ZStack {
+      shop
+      if let kind = stylePage {
+        StylePage(kind: kind) { withAnimation(.easeOut(duration: 0.25)) { stylePage = nil } }
+          .transition(.move(edge: .trailing))
+          .zIndex(1)
+      }
+    }
+  }
+
+  private var shop: some View {
     VStack(spacing: 0) {
       HStack {
         Text("Pawn Shop").font(.system(size: 30, weight: .heavy)).tracking(-0.9).foregroundStyle(Theme.text)
@@ -49,6 +62,12 @@ struct ShopView: View {
           VStack(spacing: 16) {
             ShopTree(selected: selected, purchase: purchase, frames: $frames) { if purchase == nil { selected = $0 } }
             OpponentsRow(selected: selected, purchase: purchase, frames: $frames) { if purchase == nil { selected = $0 } }
+            ShopStylesRow { kind in
+              guard purchase == nil else { return }
+              selected = nil
+              withAnimation(.easeOut(duration: 0.25)) { stylePage = kind }
+            }
+            .opacity(selected == nil ? 1 : 0.28)
             ShopRestore()
           }
           .padding(.horizontal, 16).padding(.bottom, selected == nil ? 24 : sheetHeight + 30)

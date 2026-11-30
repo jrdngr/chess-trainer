@@ -175,6 +175,8 @@ public final class RunModel {
     self.engine = engine
     self.growth = growth
     turnStartedAt = store.services.clock.now
+    // Every run draws its Random styles afresh.
+    store.state.drawStyles()
     picker = mulberry32(seed: (Env.random() * 2_147_483_648).rounded(.down))
     session = handoff != nil ? beginMiddlegame(begun) : beginSession(begun)
     ctx = RunContext(index: index, prefs: prefs, play: round != nil)

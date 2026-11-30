@@ -47,7 +47,8 @@ struct RootView: View {
     .sheet(isPresented: Binding(get: { !store.restoreOffer.isEmpty }, set: { if !$0 { store.restoreOffer = [] } })) {
       RestoreView(offered: store.restoreOffer).presentationBackground(Theme.background).interactiveDismissDisabled()
     }
-    .environment(\.boardLook, BoardLook(coordinates: store.state.settings.showCoordinates))
+    .environment(\.boardLook, BoardLook(art: store.state.boardArt, pieces: store.state.pieceArt, coordinates: store.state.settings.showCoordinates))
+    .environment(\.cardLook, CardLook(back: store.state.cardBackArt, icon: store.state.cardIconArt))
     .task(id: store.tree != nil) { debugSeed() }
   }
 

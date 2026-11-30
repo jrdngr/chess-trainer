@@ -98,6 +98,7 @@ public final class AppStore {
     saveBlocked = false
     autoHistory = AutoHistory()
     session = UUID()
+    defer { state.drawStyles() }
     guard storage.exists(file) else { return }
     if let data = try? storage.read(file) {
       decode(data)

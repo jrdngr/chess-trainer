@@ -56,6 +56,8 @@ struct RoundDeal: View {
   var tip: String? = nil
   var onTip: () -> Void = {}
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  /// The card back in use sets the face's rim.
+  @Environment(\.cardLook) private var cardLook
   /// How far the card has come from the deck, 0...1, small and face up at 1.
   @State private var dealt = 0.0
   @State private var grown = false
@@ -154,7 +156,7 @@ struct RoundDeal: View {
       .frame(width: size, height: size)
       .padding(inset)
       .background(RoundedRectangle(cornerRadius: grown ? 4 : 29 / scale).fill(Theme.surface.opacity(grown ? 0 : 1)))
-      .overlay(RoundedRectangle(cornerRadius: grown ? 4 : 29 / scale).strokeBorder(Theme.accent.opacity(grown ? 0 : 1), lineWidth: 1.5 / scale))
+      .overlay(RoundedRectangle(cornerRadius: grown ? 4 : 29 / scale).strokeBorder(SwiftUI.Color(hex: cardLook.back.faceRim).opacity(grown ? 0 : 1), lineWidth: 1.5 / scale))
       .shadow(color: .black.opacity(grown ? 0 : 0.55), radius: 17 / scale, y: 14 / scale)
   }
 

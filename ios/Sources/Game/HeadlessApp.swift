@@ -294,6 +294,7 @@ public final class HeadlessApp: SignalSink {
 
   /// Buy an item in the Pawn Shop.
   public func buy(_ id: String) throws {
+    if let style = styleItem(id) { return try buyStyle(style) }
     guard let item = shopItem(id) else { throw Failure.notHere("No item \"\(id)\" in the Pawn Shop") }
     switch state.status(item) {
     case .buyable: store.buy(id)
@@ -301,6 +302,25 @@ public final class HeadlessApp: SignalSink {
     case .short(let by): throw Failure.notHere("\(item.name) needs \(by) more pawn\(by == 1 ? "" : "s")")
     case .locked: throw Failure.notHere("\(item.name) needs \(item.needs.compactMap { shopItem($0)?.name }.joined(separator: " and ")) first")
     }
+  }
+
+  /// Buy a style on its kind's page: it goes into use.
+  private func buyStyle(_ style: StyleItem) throws {
+    switch state.styleStatus(style) {
+    case .buyable: store.buyStyle(style.id)
+    case .owned: throw Failure.notHere("\(style.name) is already yours")
+    case .short(let by): throw Failure.notHere("\(style.name) needs \(by) more pawn\(by == 1 ? "" : "s")")
+    case .locked: throw Failure.notHere("\(style.name) is locked")
+    }
+  }
+
+  /// A tap on a kind's page: a style of yours, or Random.
+  public func pick(style id: String, for kind: StyleKind) throws {
+    if id == RANDOM_STYLE, state.ownedStyles(kind).count < 2 {
+      throw Failure.notHere("Random needs two \(kind.name.lowercased()) of yours")
+    }
+    guard id == RANDOM_STYLE || state.ownsStyle(id) else { throw Failure.notHere("\(id) isn't yours: it is in the Pawn Shop") }
+    store.chooseStyle(kind, id)
   }
 
   /// Endgames, on its library.

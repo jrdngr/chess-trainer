@@ -78,3 +78,31 @@ import Testing
     #expect(app.run?.run.played.count == before + 2, "the opponent answers")
   }
 }
+
+/// Styles: bought in the Shop each goes into use, a tap picks one of yours, and Random draws
+/// another for each run.
+@MainActor @Test func buyingAndPickingStyles() async throws {
+  try await headless(everything: false) { app in
+    onboard(app)
+    #expect(app.shopReport().contains("Boards (in use: Slate):"))
+    #expect(throws: HeadlessApp.Failure.self) { try app.buy("board.marble") }
+    #expect(throws: HeadlessApp.Failure.self) { try app.pick(style: RANDOM_STYLE, for: .board) }
+    app.store.update { $0.pawns = 3_000 }
+    try app.buy("board.marble")
+    #expect(app.state.pawns == 1_000 && app.state.style(.board).name == "Marble")
+    #expect(app.shopReport().contains("Boards (in use: Marble):"))
+    try app.buy("board.ink")
+    #expect(app.state.pawns == 0 && app.state.style(.board).name == "Ink")
+    #expect(throws: HeadlessApp.Failure.self) { try app.pick(style: "board.oak", for: .board) }
+    try app.pick(style: RANDOM_STYLE, for: .board)
+    #expect(app.shopReport().contains(", Random):"))
+    var drawn: [String] = []
+    for _ in 0..<3 {
+      await app.openPlay()
+      #expect(app.run != nil)
+      drawn.append(app.state.style(.board).id)
+      await app.home()
+    }
+    #expect(zip(drawn, drawn.dropFirst()).allSatisfy { $0 != $1 }, "each run draws another of yours")
+  }
+}

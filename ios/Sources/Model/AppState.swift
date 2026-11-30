@@ -33,6 +33,8 @@ public struct Settings: Equatable, Sendable, Codable {
   public var openingNames = OpeningNames.family
   /// The opponent's personality in Play and Middlegame.
   public var personality = Personality.standard
+  /// The style picked for each kind, by kind: a style's id, or "random". A kind missing uses its free style.
+  public var styles: [String: String] = [:]
   public init() {}
 
   enum CodingKeys: String, CodingKey {
@@ -43,6 +45,7 @@ public struct Settings: Equatable, Sendable, Codable {
     case start
     case openingNames
     case personality
+    case styles
   }
 
   /// A save missing a setting takes its default.
@@ -71,6 +74,7 @@ public struct Settings: Equatable, Sendable, Codable {
     start = try c.decodeIfPresent(RunStart.self, forKey: .start) ?? start
     openingNames = try c.decodeIfPresent(OpeningNames.self, forKey: .openingNames) ?? openingNames
     personality = (try? c.decodeIfPresent(Personality.self, forKey: .personality)) ?? personality
+    styles = (try? c.decodeIfPresent([String: String].self, forKey: .styles)) ?? styles
   }
 }
 
@@ -81,9 +85,6 @@ public enum OpeningNames: String, Sendable, Codable, CaseIterable { case family,
 /// How Play's runs start. Freeform: every run from move one, the opponent steering
 /// toward what needs work. Drill: at the opening's position, deeper inside, or cold, by need.
 public enum RunStart: String, Sendable, Codable, CaseIterable { case freeform, drill }
-
-/// The board's colours.
-public enum BoardTheme: String, Sendable, Codable, CaseIterable { case slate, walnut, ocean }
 
 public struct AppState: Equatable, Sendable, Codable {
   public var playbooks: [String: Playbook] = [:]
@@ -130,6 +131,8 @@ public struct AppState: Equatable, Sendable, Codable {
   public var milestoneRecord = MilestoneRecord()
   /// The version the save was written at: one older than SAVE_VERSION is wiped on load.
   public var version = SAVE_VERSION
+  /// Each Random style's draw for the run under way, by kind. Not saved: a new run draws again.
+  public var drawnStyles: [String: String] = [:]
   public init() {}
 
   enum CodingKeys: String, CodingKey {

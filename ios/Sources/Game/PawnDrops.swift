@@ -139,6 +139,19 @@ extension AppStore {
     return bought
   }
 
+  /// Buy a style in the Pawn Shop: it goes into use. Returns whether it was bought.
+  @discardableResult
+  public func buyStyle(_ id: String) -> Bool {
+    var bought = false
+    update { bought = $0.buyStyle(id) }
+    return bought
+  }
+
+  /// Pick a style of yours, or Random, for its kind.
+  public func chooseStyle(_ kind: StyleKind, _ id: String) {
+    update { $0.chooseStyle(kind, id) }
+  }
+
   /// A feature's place showed it off: it is no longer new.
   public func shownUnlock(_ feature: ShopFeature) {
     if justUnlocked == feature { justUnlocked = nil }

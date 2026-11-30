@@ -42,6 +42,8 @@ public final class EndgameGame {
   public init(entry: EndgameEntry, store: AppStore) {
     self.entry = entry
     self.store = store
+    // Every ending draws its Random styles afresh.
+    store.state.drawStyles()
     engine = store.services.makeEngine()
     judgeEngine = store.services.makeEngine()
     start = endgameStart(entry, Env.random) { exactResult($0, for: $1) }

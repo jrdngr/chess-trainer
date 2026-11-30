@@ -150,21 +150,91 @@ private struct WelcomeCardFace: View {
   }
 }
 
-/// The back of a card: the book's blue, a dark rim line and a knight. Play's round deal uses it too.
+/// The back of a card, in the card back and icon in use: the book's blue, a dark rim line and a
+/// knight until others are bought. Play's round deal uses it too. Drawn on a 200-wide card, scaled.
 struct WelcomeCardBack: View {
   var radius: CGFloat
+  @Environment(\.cardLook) private var look
 
   var body: some View {
     GeometryReader { geo in
-      let inset = geo.size.width * 0.03
+      let u = geo.size.width / 200
+      let back = look.back
       ZStack {
-        RoundedRectangle(cornerRadius: radius).fill(Theme.book)
-        RoundedRectangle(cornerRadius: max(2, radius - inset)).strokeBorder(Theme.accentInk, lineWidth: max(1, geo.size.width * 0.0075))
-          .padding(inset)
-        SVGPath(d: PieceShapes.n).fill(Theme.accentInk)
-          .frame(width: geo.size.width * 0.46, height: geo.size.width * 0.46)
+        RoundedRectangle(cornerRadius: radius).fill(fill(back))
+        if let edge = back.edge {
+          RoundedRectangle(cornerRadius: radius).strokeBorder(SwiftUI.Color(hex: edge), lineWidth: 1.5 * u)
+        }
+        if let lattice = back.lattice {
+          let inset = back.inset * u
+          let shape = RoundedRectangle(cornerRadius: 9 * u)
+          shape.fill(SwiftUI.Color(hex: lattice.panel)).padding(inset)
+          Lattice(pitch: 24 * u).stroke(SwiftUI.Color(hex: lattice.lattice), lineWidth: 1.2 * u)
+            .clipShape(shape).padding(inset)
+          shape.strokeBorder(SwiftUI.Color(hex: lattice.line), lineWidth: back.lineWidth * u).padding(inset)
+        } else {
+          RoundedRectangle(cornerRadius: max(2, radius - back.inset * u)).strokeBorder(SwiftUI.Color(hex: back.line), lineWidth: max(1, back.lineWidth * u))
+            .padding(back.inset * u)
+        }
+        if let inner = back.innerLine {
+          RoundedRectangle(cornerRadius: max(2, radius - inner.inset * u))
+            .strokeBorder(SwiftUI.Color(hex: inner.color).opacity(inner.opacity), lineWidth: max(0.5, inner.width * u))
+            .padding(inner.inset * u)
+        }
+        if let shape = look.icon.shape {
+          SVGPath(d: shape.path).fill(SwiftUI.Color(hex: back.icon))
+            .frame(width: look.icon.width * u, height: look.icon.width * u)
+            .offset(y: look.icon.nudge * u)
+        }
       }
     }
     .shadow(color: .black.opacity(0.5), radius: 10, y: 8)
+  }
+
+  private func fill(_ back: CardBackArt) -> AnyShapeStyle {
+    guard back.fill.count > 1 else { return AnyShapeStyle(SwiftUI.Color(hex: back.fill[0])) }
+    return AnyShapeStyle(LinearGradient(colors: back.fill.map { SwiftUI.Color(hex: $0) }, startPoint: .top, endPoint: .bottom))
+  }
+}
+
+/// Diagonal lines both ways, `pitch` apart: a diamond lattice.
+private struct Lattice: Shape {
+  var pitch: CGFloat
+
+  func path(in rect: CGRect) -> Path {
+    var path = Path()
+    let span = rect.width + rect.height
+    var x = -rect.height
+    while x < span {
+      path.move(to: CGPoint(x: x, y: rect.maxY))
+      path.addLine(to: CGPoint(x: x + rect.height, y: rect.minY))
+      path.move(to: CGPoint(x: x, y: rect.minY))
+      path.addLine(to: CGPoint(x: x + rect.height, y: rect.maxY))
+      x += pitch
+    }
+    return path
+  }
+}
+
+/// The card back and icon in use, for the deck.
+struct CardLook {
+  var back = CARD_BACK_ART["blue"]!
+  var icon = CARD_ICON_ART["knight"]!
+}
+
+extension EnvironmentValues {
+  @Entry var cardLook = CardLook()
+}
+
+extension CardIconArt.Shape {
+  var path: String {
+    switch self {
+    case .knight: PieceShapes.n
+    case .bishop: PieceShapes.b
+    case .rook: PieceShapes.r
+    case .queen: PieceShapes.q
+    case .pawn: PieceShapes.p
+    case .cardKing: PieceShapes.cardKing
+    }
   }
 }

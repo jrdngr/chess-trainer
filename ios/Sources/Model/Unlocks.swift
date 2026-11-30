@@ -217,11 +217,13 @@ extension AppState {
   }
 
   /// Home's choices held to the features you own: White without the side picker,
-  /// Any Opening without the opening picker, Drill without Freeform, Default without its personality.
+  /// Any Opening without the opening picker, Drill without Freeform, Default without its personality,
+  /// and the free style for one no longer yours.
   public mutating func holdToUnlocks() {
     if !owns(.sidePicker) { settings.selection.color = .w }
     if !owns(.freeform) { settings.start = .drill }
     if !owns(.openingPicker) { settings.selection.opening = ANY_OPENING }
     if let feature = settings.personality.feature, !owns(feature) { settings.personality = .standard }
+    holdStylesToUnlocks()
   }
 }

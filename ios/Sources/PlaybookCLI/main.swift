@@ -18,7 +18,7 @@ let HELP = """
   Start:     recommend, choose WHITE E4 D4 (ids, e.g. `choose london caro slav`), openings, intro
   Home:      select [w|b|either] [drill|freeform] [opening id or moves, "any" for Any Opening]
              opponent default|aggressive|defensive|pawnPusher
-             play, tree [w|b], unlock OPENING (id or name), endgames, middlegame, shop, buy ID, purchase unlock
+             play, tree [w|b], unlock OPENING (id or name), endgames, middlegame, shop, buy ID, style KIND ID|random, purchase unlock
   Board:     <san> (or move <san> <san>...), think SECONDS
   Play:      end, continue, next, undo, done, grow, replay
   Endgames:  practice, ending ID, resign, next
@@ -99,6 +99,11 @@ func perform(_ app: HeadlessApp, _ words: [String]) async throws -> Bool {
   case "endgames": try app.openEndgames()
   case "middlegame": try await app.openMiddlegame()
   case "shop": print(app.shopReport())
+  case "style":
+    guard let kind = StyleKind(rawValue: rest.first ?? ""), rest.count > 1 else {
+      throw HeadlessApp.Failure.notHere("`style` takes board|pieces|cardBack|cardIcon and an id or random")
+    }
+    try app.pick(style: rest[1], for: kind)
   case "buy":
     guard let id = rest.first else { throw HeadlessApp.Failure.notHere("Buy what? `shop` lists the items") }
     try app.buy(id)

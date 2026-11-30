@@ -50,9 +50,9 @@ struct BoardView: View {
   @State private var tracker = PieceTracker()
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-  private var light: SwiftUI.Color { look.theme.light }
-  private var dark: SwiftUI.Color { look.theme.dark }
-  private static let lastTint = SwiftUI.Color(red: 1, green: 214 / 255, blue: 90 / 255).opacity(0.42)
+  private var light: SwiftUI.Color { SwiftUI.Color(hex: look.art.light) }
+  private var dark: SwiftUI.Color { SwiftUI.Color(hex: look.art.dark) }
+  private var lastTint: SwiftUI.Color { SwiftUI.Color(red: 1, green: 214 / 255, blue: 90 / 255).opacity(look.art.lastAlpha) }
   private static let selectedTint = SwiftUI.Color(red: 1, green: 214 / 255, blue: 90 / 255).opacity(0.55)
 
   var body: some View {
@@ -62,18 +62,28 @@ struct BoardView: View {
       let pieces = Dictionary(piecesFromFen(fen).map { ($0.square, $0) }, uniquingKeysWith: { a, _ in a })
       let targets = selected.map { from in playable.filter { $0.from == from }.map(\.to) } ?? []
       ZStack(alignment: .topLeading) {
+        // The squares, then the board's texture over them, under everything else.
+        Canvas { context, _ in
+          for i in 0..<64 {
+            let col = i % 8, row = i / 8
+            let rect = CGRect(x: CGFloat(col) * cell, y: CGFloat(row) * cell, width: cell, height: cell)
+            context.fill(Path(rect), with: .color((col + row) % 2 == 0 ? light : dark))
+          }
+        }
+        .frame(width: size, height: size)
+        BoardTexture(art: look.art, size: size)
         ForEach(0..<64, id: \.self) { i in
           let square = squareAt(i)
           let (col, row) = position(square)
           let isLight = (col + row) % 2 == 0
           ZStack {
-            Rectangle().fill(isLight ? light : dark)
+            Rectangle().fill(SwiftUI.Color.clear).contentShape(Rectangle())
             if let tint = highlights[square] {
               Rectangle().fill(tint.opacity(0.45))
             } else if square == selected {
               Rectangle().fill(Self.selectedTint)
             } else if let last = lastMove, last.from == square || last.to == square {
-              Rectangle().fill(Self.lastTint)
+              Rectangle().fill(lastTint)
             }
             if targets.contains(square) {
               Circle().fill(SwiftUI.Color.black.opacity(0.22)).frame(width: cell * 0.3, height: cell * 0.3)
@@ -187,9 +197,10 @@ struct BoardView: View {
     }
   }
 
-  /// Rank numbers down the left edge and file letters along the bottom, in the other square's color.
+  /// Rank numbers down the left edge and file letters along the bottom, in the other square's color
+  /// unless the board names its own.
   @ViewBuilder private func coordinateLabels(_ square: String, col: Int, row: Int, onLight: Bool, cell: CGFloat) -> some View {
-    let ink = onLight ? dark : light
+    let ink = SwiftUI.Color(hex: (onLight ? look.art.coordOnLight : look.art.coordOnDark) ?? (onLight ? look.art.dark : look.art.light))
     ZStack {
       if col == 0 {
         Text(String(square.last!)).font(.system(size: cell * 0.2, weight: .semibold)).foregroundStyle(ink)
@@ -269,7 +280,46 @@ struct PieceView: View {
     .p: PieceShapes.p, .n: PieceShapes.n, .b: PieceShapes.b, .r: PieceShapes.r, .q: PieceShapes.q, .k: PieceShapes.k,
   ]
 
+  @Environment(\.boardLook) private var look
+
   var body: some View {
+    Group {
+      if let parts = look.pieces?[piece.color.rawValue + piece.type.rawValue.uppercased()] {
+        art(parts)
+      } else {
+        classic
+      }
+    }
+    .frame(width: size, height: size)
+    .shadow(color: .black.opacity(0.42), radius: 1.5 * size / 45, y: size / 45)
+  }
+
+  /// A Shop piece set's piece: its parts in order, a lens's tint over the filled ones.
+  private func art(_ parts: [PiecePart]) -> some View {
+    let white = piece.color == .w
+    let edged = outlined && !white
+    return ZStack {
+      ForEach(Array(parts.enumerated()), id: \.offset) { _, part in
+        if let fill = part.fill { SVGPath(d: part.d).fill(SwiftUI.Color(hex: fill)) }
+        if let stroke = part.stroke {
+          SVGPath(d: part.d).stroke(
+            SwiftUI.Color(hex: stroke),
+            style: StrokeStyle(lineWidth: part.width * size / 45, lineCap: part.round ? .round : .butt, lineJoin: part.round ? .round : .miter))
+        }
+      }
+      if let tint {
+        ForEach(Array(parts.enumerated()).filter { $0.element.fill != nil }, id: \.offset) { _, part in
+          SVGPath(d: part.d).fill(tint.opacity(white ? 0.45 : 0.55))
+        }
+      }
+      if edged, let outline = parts.first {
+        SVGPath(d: outline.d).stroke(SwiftUI.Color(hex: 0xf2f4f8), style: StrokeStyle(lineWidth: 1.8 * size / 45, lineCap: .round, lineJoin: .round))
+      }
+    }
+  }
+
+  /// The app's own pieces.
+  private var classic: some View {
     let white = piece.color == .w
     let fill = SwiftUI.Color(hex: white ? 0xf6f8fb : 0x20262f)
     let stroke = SwiftUI.Color(hex: white ? 0x2b3441 : 0x05080c)
@@ -292,7 +342,6 @@ struct PieceView: View {
       }
     }
     .frame(width: size, height: size)
-    .shadow(color: .black.opacity(0.42), radius: 1.5 * size / 45, y: size / 45)
   }
 }
 
@@ -440,9 +489,11 @@ struct PopView: View {
   }
 }
 
-/// How boards look: the theme, and from the settings whether coordinates show.
+/// How boards look: the board and piece set in use, and from the settings whether coordinates show.
 struct BoardLook {
-  var theme = BoardTheme.slate
+  var art = BOARD_ART["slate"]!
+  /// A Shop piece set, or nil for the app's own pieces.
+  var pieces: [String: [PiecePart]]? = nil
   var coordinates = true
 }
 
@@ -450,19 +501,36 @@ extension EnvironmentValues {
   @Entry var boardLook = BoardLook()
 }
 
-extension BoardTheme {
-  var light: SwiftUI.Color {
-    switch self {
-    case .slate: SwiftUI.Color(hex: 0xe4e8ef)
-    case .walnut: SwiftUI.Color(hex: 0xf0d9b5)
-    case .ocean: SwiftUI.Color(hex: 0xd6e4f0)
+/// What a board style lays over its squares: its textures, then a rim or a hairline inside the edge.
+struct BoardTexture: View {
+  var art: BoardArt
+  var size: CGFloat
+
+  var body: some View {
+    ZStack {
+      ForEach(Array(art.layers.enumerated()), id: \.offset) { _, layer in
+        Image(layer.image).resizable().interpolation(.high)
+          .blendMode(layer.blend.mode)
+          .opacity(layer.opacity)
+      }
+      if let rim = art.rim {
+        Rectangle().strokeBorder(SwiftUI.Color(hex: rim.color), lineWidth: size * rim.width / 370)
+      }
+      if let hairline = art.hairline {
+        RoundedRectangle(cornerRadius: size * 0.03).strokeBorder(SwiftUI.Color.white.opacity(hairline), lineWidth: 1)
+      }
     }
+    .frame(width: size, height: size)
+    .allowsHitTesting(false)
   }
-  var dark: SwiftUI.Color {
+}
+
+extension BoardLayer.Blend {
+  var mode: BlendMode {
     switch self {
-    case .slate: SwiftUI.Color(hex: 0x8290a6)
-    case .walnut: SwiftUI.Color(hex: 0xb58863)
-    case .ocean: SwiftUI.Color(hex: 0x6d94b8)
+    case .normal: .normal
+    case .multiply: .multiply
+    case .softLight: .softLight
     }
   }
 }

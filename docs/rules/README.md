@@ -20,6 +20,7 @@ Play:
 - [Milestones](milestones.md): what each one counts.
 - [Form](form.md): each opening's form.
 - [The Pawn Shop](shop.md): what pawns buy, and what stays locked until then.
+- [Styles](styles.md): boards, pieces and the deck, bought and picked in the Shop.
 - [Tips](tips.md): what each tip waits for, and that it shows once.
 - [Scheduling](scheduling.md): cards, need, staleness and weakness, in runs.
 - [Play screen](play-screen.md): how a run is shown and ended.
