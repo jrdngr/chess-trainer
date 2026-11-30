@@ -42,6 +42,11 @@ public enum GameSignal: Equatable, Sendable {
   func emit(_ signal: GameSignal)
 }
 
+/// Where milestones go as achievements: Game Center in the app, while a player is signed in.
+@MainActor public protocol AchievementCenter: AnyObject {
+  func report(_ reports: [AchievementReport])
+}
+
 /// Everything the game needs from outside itself: the clock, an engine for each use,
 /// and somewhere to send signals. One per app; headless games each have their own.
 @MainActor public final class GameServices {
@@ -49,6 +54,8 @@ public enum GameSignal: Equatable, Sendable {
   /// A new engine, with its own memory of positions.
   public let makeEngine: @Sendable () -> ChessEngine
   public weak var sink: SignalSink?
+  /// Where achievements go: set only while a player is signed in to Game Center.
+  public weak var achievements: AchievementCenter?
   /// How long Play's deal holds before the board takes over.
   public var dealSeconds: Double
   /// Work started and not yet finished, for a headless game to wait on.

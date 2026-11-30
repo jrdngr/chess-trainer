@@ -6,6 +6,7 @@ import SwiftUI
 /// them in a sheet.
 struct MilestonesCard: View {
   @Environment(AppStore.self) private var store
+  @Environment(GameCenter.self) private var gameCenter
   @State private var open = false
 
   var body: some View {
@@ -34,6 +35,7 @@ struct MilestonesCard: View {
           LazyVGrid(columns: [GridItem(.adaptive(minimum: 72), spacing: 6)], spacing: 14) {
             ForEach(list, id: \.id) { MilestoneBadge(milestone: $0) }
           }
+          SheetButton("Game Center", style: .soft) { gameCenter.open() }
         }
         .padding(20)
       }

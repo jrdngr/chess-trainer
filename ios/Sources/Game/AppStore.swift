@@ -25,6 +25,8 @@ public final class AppStore {
   @ObservationIgnored var dropCount = 0
   /// The save exists but could not be read (locked, say): saving now would replace it with a fresh state.
   @ObservationIgnored private var saveBlocked = false
+  /// What Game Center has been told this launch.
+  @ObservationIgnored private var achievementLedger = AchievementLedger()
 
   /// The profiles on this device and the one in use.
   public internal(set) var profiles = ProfileList()
@@ -372,6 +374,15 @@ public final class AppStore {
       state.logEvent(AppEvent(kind: "settings", rows: changed))
     }
     save()
+  }
+
+  /// Tell Game Center the milestones further along since it last heard, when a player is
+  /// signed in. `fresh` forgets what was told before: a player just signed in hears everything.
+  public func reportAchievements(fresh: Bool = false) {
+    if fresh { achievementLedger = AchievementLedger() }
+    guard let center = services.achievements else { return }
+    let news = achievementLedger.news(milestones(state, tree))
+    if !news.isEmpty { center.report(news) }
   }
 
   /// One more event in the log, saved with the next change.

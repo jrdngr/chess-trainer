@@ -958,6 +958,7 @@ public final class RunModel {
         if let given { state.endgames.save(given) }
         state.countMilestones(milestone, tree)
       }
+      store.reportAchievements()
       settle(f)
       return
     }
@@ -972,6 +973,7 @@ public final class RunModel {
       if let given { state.endgames.save(given) }
       state.countMilestones(milestone, tree)
     }
+    store.reportAchievements()
     settle(f)
   }
 

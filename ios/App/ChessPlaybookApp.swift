@@ -7,6 +7,7 @@ struct ChessPlaybookApp: App {
   @State private var store = AppStore.live()
   @State private var toasts = Toasts()
   @State private var cash = CashStore()
+  @State private var gameCenter = GameCenter()
   @Environment(\.scenePhase) private var scenePhase
 
   var body: some Scene {
@@ -16,6 +17,7 @@ struct ChessPlaybookApp: App {
         .environment(store)
         .environment(toasts)
         .environment(cash)
+        .environment(gameCenter)
         .preferredColorScheme(.dark)
         .task {
           // A Release build ignores developer settings a Debug build left on the device.
@@ -26,10 +28,14 @@ struct ChessPlaybookApp: App {
             Env.travel.set(store.dev.daysAhead)
             store.restartScreens()
           }
+          gameCenter.start(store)
           await cash.start(store)
         }
-        // Another profile opened: the unlock, if owned, is its too.
-        .onChange(of: store.session) { Task { await cash.restore() } }
+        // Another profile opened: the unlock, if owned, is its too, and Game Center hears its milestones.
+        .onChange(of: store.session) {
+          store.reportAchievements()
+          Task { await cash.restore() }
+        }
         .onChange(of: scenePhase) { _, phase in
           if phase == .background { store.backUpNow() }
         }

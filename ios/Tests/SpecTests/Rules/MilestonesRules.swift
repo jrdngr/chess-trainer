@@ -177,4 +177,31 @@ private func earnedIds(_ state: AppState) -> Set<String> { Set(milestones(state,
     let old = try JSONDecoder().decode(AppState.self, from: JSONSerialization.data(withJSONObject: json))
     #expect(old.milestoneRecord.mates == 1, "the game Black lost isn't yours")
   }
+
+  /// Rule 11.
+  @Test func gameCenterHearsWhatMovedOn() {
+    var state = AppState()
+    state.milestoneRecord.punished = 1
+    state.milestoneRecord.moments = 10
+    state.milestoneRecord.offPrepBest = 29
+    var ledger = AchievementLedger()
+    let first = ledger.news(milestones(state, nil))
+    #expect(first.first { $0.id == "punishment" }?.percent == 100)
+    #expect(first.first { $0.id == "momentous" }?.percent == 40)
+    #expect(first.first { $0.id == "deep-run" }?.percent == 96)
+    #expect(first.first { $0.id == "marathon" }?.percent == 29)
+    #expect(!first.contains { $0.id == "first-mate" }, "nothing at 0")
+
+    state.milestoneRecord.moments = 11
+    #expect(ledger.news(milestones(state, nil)) == [AchievementReport(id: "momentous", percent: 44)], "only what moved on")
+    state.milestoneRecord.moments = 5
+    #expect(ledger.news(milestones(state, nil)).isEmpty, "nothing goes back")
+
+    state.milestoneRecord.offPrepBest = 1
+    state.milestoneRecord.earned = ["deep-run"]
+    #expect(achievementPercent(milestones(state, nil).first { $0.id == "deep-run" }!) == 100, "a kept milestone is 100")
+    var nearly = milestones(AppState(), nil).first { $0.id == "momentous" }!
+    nearly.value = 24.9
+    #expect(achievementPercent(nearly) == 99, "never 100 before it's earned")
+  }
 }

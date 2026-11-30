@@ -45,3 +45,10 @@ in the Game target, which counts each finished game. Tests: the
 10. **Older saves** start the counts at zero, except mates: each checkmate
     you gave in the game history counts toward First Mate and, where it
     was one, Smothered.
+11. **Game Center.** Each milestone is the achievement under its id. While
+    a player is signed in, every milestone further along than Game Center
+    last heard is reported as each game ends, in whole percents: 100 once
+    earned, never more than 99 before. One at 0 isn't reported. Signing in
+    reports them all again, earned ones included, so milestones from before
+    Game Center reach it too. Code: `Achievements.swift`, and
+    `reportAchievements` in `AppStore.swift`.

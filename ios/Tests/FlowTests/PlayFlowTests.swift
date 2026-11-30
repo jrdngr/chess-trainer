@@ -56,6 +56,29 @@ import Testing
   }
 }
 
+/// Game Center, while signed in, hears the milestones a finished round moved on, and only those.
+@MainActor @Test func aFinishedRoundReportsAchievements() async throws {
+  try await headless { app in
+    let center = RecordingCenter()
+    app.services.achievements = center
+    try await drillAsWhite(app)
+    app.store.reportAchievements(fresh: true)
+    let before = center.reports.count
+    try await playPrep(app)
+    await app.endRound()
+    let sent = center.reports.dropFirst(before)
+    #expect(sent.contains { $0.id == "consistency" && $0.percent == 10 }, "one clean prep of ten")
+    #expect(!sent.contains { $0.id == "first-mate" })
+    app.store.reportAchievements()
+    #expect(center.reports.count == before + sent.count, "nothing new, nothing sent")
+  }
+}
+
+@MainActor private final class RecordingCenter: AchievementCenter {
+  var reports: [AchievementReport] = []
+  func report(_ reports: [AchievementReport]) { self.reports += reports }
+}
+
 /// A round leaves a trail in the event log: its start, each move with its judgement, the
 /// pawns it paid and its end.
 @MainActor @Test func aRoundIsLogged() async throws {
