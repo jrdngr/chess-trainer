@@ -149,6 +149,11 @@ public struct RunSession {
   public var endgameMoves = 0
   /// Your worst score once the game reached endgame rules, from your side, for a held draw.
   public var endgameLow: Double?
+  /// For milestones: the opponent's blunders you punished, your moves past your prep with no
+  /// cap (a piece sent straight back doesn't count), and your worst score all game, from your side.
+  public var punished = 0
+  public var offPrep = 0
+  public var low: Double?
 }
 
 /// One of your judged moves: where it went, and the eval swing it closed on from your side (nil across a mate).
@@ -377,6 +382,7 @@ public func judgedMove(_ session: RunSession, _ ctx: RunContext, _ judged: Judge
     if expected.isEmpty && punished(run.color, lastScored: lastScored, before: judged.before, lost: judged.lost) {
       scored.extras.pawns += pawnsFor(.blunderPunished)
       effects.append(.pawns(PawnAward(.blunderPunished, at)))
+      s.punished += 1
     }
     if let moment = scored.earned.moment, moment.found { effects.append(.pawns(PawnAward(.moment, at))) }
     if let mission = scored.earned.mission, mission.result == .done { effects.append(.pawns(PawnAward(.mission, .goal))) }
@@ -389,6 +395,8 @@ public func judgedMove(_ session: RunSession, _ ctx: RunContext, _ judged: Judge
     // Every 5 of your moves past prep is a distance marker, until the endgame or the last marker;
     // a piece sent straight back where it came from doesn't count.
     let back = landed.map { goesBack(from: $0.from, to: $0.to, after: previous.map { ($0.from, $0.to) }) } ?? false
+    if expected.isEmpty && !back { s.offPrep += 1 }
+    s.low = ([s.low].compactMap { $0 } + [judged.before, judged.after].map { run.color == .w ? $0 : -$0 }).min()
     if expected.isEmpty && !back && countsTowardMarker(pastPrep: s.pastPrep, endgame: inEndgame) {
       s.pastPrep += 1
       if s.pastPrep % DISTANCE_EVERY == 0 {

@@ -9,7 +9,7 @@ struct MilestonesCard: View {
   @State private var open = false
 
   var body: some View {
-    let list = milestones(store.state.score, store.state.runRecord)
+    let list = milestones(store.state, store.tree)
     let today = store.state.streakNow()
     // The streak always leads; the three closest of the rest follow it.
     let rest = list.filter { $0.kind != .streak }
@@ -143,17 +143,27 @@ struct MilestoneBadge: View {
       Ring(share: won ? 0 : progress(milestone), tint: tint, solid: won) {
         glyph(won).foregroundStyle(won ? tint : Theme.text3)
       }
-      Text(milestone.label).font(.system(size: 11)).foregroundStyle(won ? Theme.text2 : Theme.text3).lineLimit(1)
+      Text(milestone.label).font(.system(size: 11)).foregroundStyle(won ? Theme.text2 : Theme.text3)
+        .lineLimit(2).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
     }
+    .accessibilityElement()
+    .accessibilityLabel("\(milestone.name), \(milestone.detail)\(won ? ", earned" : "")")
   }
 
   @ViewBuilder private func glyph(_ won: Bool) -> some View {
     switch milestone.kind {
     case .streak: Icon(name: "flame", size: 20, filled: won)
-    case .run: Text("\(Int(milestone.target))").font(.system(size: 13, weight: .heavy).monospacedDigit())
-    case .rounds:
-      Text(milestone.target >= 1000 ? "\(Int(milestone.target) / 1000)k" : "\(Int(milestone.target))")
-        .font(.system(size: 13, weight: .heavy).monospacedDigit())
+    case .count:
+      let n = Int(milestone.target)
+      Text(n >= 1000 && n % 1000 == 0 ? "\(n / 1000)k" : "\(n)").font(.system(size: 13, weight: .heavy).monospacedDigit())
+    case .once: Icon(name: milestoneIcons[milestone.id] ?? "star", size: 20, filled: won)
     }
   }
 }
+
+/// The glyph each milestone done once shows.
+private let milestoneIcons = [
+  "punishment": "bolt", "first-mate": "flag", "escape-artist": "undo", "comeback": "replay", "smothered": "star",
+  "bot-basher": "engine", "brilliant-bot-basher": "engine", "all-green": "check", "green-light": "check",
+  "perfect-form": "star", "level-up": "up", "deep-book": "book",
+]

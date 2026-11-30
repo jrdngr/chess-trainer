@@ -45,6 +45,17 @@ import Testing
   }
 }
 
+/// A finished round counts toward the milestones: a completed prep toward Consistency.
+@MainActor @Test func aFinishedRoundCountsTowardMilestones() async throws {
+  try await headless { app in
+    try await drillAsWhite(app)
+    try await playPrep(app)
+    await app.endRound()
+    #expect(app.state.milestoneRecord.cleanPrep == 1)
+    #expect(app.state.milestoneRecord.lastGame == app.state.games.first?.id)
+  }
+}
+
 /// A round leaves a trail in the event log: its start, each move with its judgement, the
 /// pawns it paid and its end.
 @MainActor @Test func aRoundIsLogged() async throws {

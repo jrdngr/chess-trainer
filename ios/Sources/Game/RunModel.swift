@@ -943,6 +943,7 @@ public final class RunModel {
     let given = endgameGivenAway(f.how, fen: f.ended.run.fen, name: openingName(tree, f.ended.run.openingId), at: Env.now())
     // Built before the update: reading the store inside its own update is an exclusivity crash.
     let record = game(f)
+    let milestone = milestoneGame(f)
     store.update { $0.recordGame(record) }
     if let handoff {
       // Counted against the openings your own line went through. No prep was asked, so no form or card moves.
@@ -950,6 +951,7 @@ public final class RunModel {
       store.update { state in
         if case .ended = f.how { state.endMiddlegameEarly(tree, yours) } else { state.endMiddlegame(tree, yours, counted) }
         if let given { state.endgames.save(given) }
+        state.countMilestones(milestone, tree)
       }
       settle(f)
       return
@@ -963,8 +965,18 @@ public final class RunModel {
       state.endRound(tree, runRound(f, tree, at: Env.now()))
       state.noteOpenLevels(tree)
       if let given { state.endgames.save(given) }
+      state.countMilestones(milestone, tree)
     }
     settle(f)
+  }
+
+  /// The run as the milestones count it.
+  private func milestoneGame(_ f: Finish) -> MilestoneGame {
+    let held = f.how == .draw && heldDraw(low: session.endgameLow)
+    return MilestoneGame(
+      id: f.ended.run.id, how: f.how, fen: f.ended.run.fen, color: f.ended.run.color, prep: handoff != nil ? nil : session.prepStatus,
+      punished: session.punished, moments: f.ended.extras.moments.found, offPrep: session.offPrep, low: session.low, heldDraw: held,
+      opponent: opponentLevel.rating)
   }
 
   /// The run as a game for the history, the move that lost included.

@@ -122,6 +122,8 @@ public struct AppState: Equatable, Sendable, Codable {
   public var playGamesPlayed = 0
   /// The growth levels that have opened: once open, a level stays open.
   public var levelsOpened: Set<Int> = []
+  /// What the milestones count, and those earned.
+  public var milestoneRecord = MilestoneRecord()
   /// The version the save was written at: one older than SAVE_VERSION is wiped on load.
   public var version = SAVE_VERSION
   public init() {}
@@ -129,6 +131,7 @@ public struct AppState: Equatable, Sendable, Codable {
   enum CodingKeys: String, CodingKey {
     case playbooks, playbookOrder, cards, score, runRecord, mistakes, log, events, settings, strength, endgames, middlegame
     case games, version, pawns, pawnStreak, form, unlocked, families, credited, cashUnlocked, paidUnlock, playGamesPlayed, levelsOpened, formAtMove
+    case milestoneRecord = "milestones"
   }
 
   /// A save from before a field existed takes its default.
@@ -159,6 +162,7 @@ public struct AppState: Equatable, Sendable, Codable {
     playGamesPlayed = try c.decodeIfPresent(Int.self, forKey: .playGamesPlayed) ?? games.filter { $0.mode == .play }.count
     levelsOpened = try c.decodeIfPresent(Set<Int>.self, forKey: .levelsOpened) ?? levelsOpened
     formAtMove = try c.decodeIfPresent(FormAtMove.self, forKey: .formAtMove) ?? FormAtMove(events)
+    milestoneRecord = try c.decodeIfPresent(MilestoneRecord.self, forKey: .milestoneRecord) ?? MilestoneRecord(games: games)
     version = try c.decodeIfPresent(Int.self, forKey: .version) ?? 0
   }
 
