@@ -92,6 +92,24 @@ private func state(pawns: Int, owning: [String] = []) -> AppState {
     #expect(!again && s.owns(.lensEvalHistory), "an unlock seen again still grants items added to the tree since")
   }
 
+  /// Rule 5: Playbook Pro's full card lists every item the unlock gives, once each.
+  @Test func proCardListsEveryUnlockItem() {
+    let listed = PRO_GROUPS.flatMap(\.items)
+    #expect(listed.sorted() == UNLOCK_ITEMS.map(\.id).sorted())
+    #expect(Set(listed).count == listed.count)
+  }
+
+  /// Rule 5: Pro is offered until it is bought, even once pawns have bought every item it gives.
+  @Test func proIsOfferedUntilBought() {
+    var s = AppState()
+    s.unlocked.formUnion(UNLOCK_ITEMS.map(\.id))
+    #expect(s.ownsUnlockItems && s.offersPro, "2x pawns still comes only with Pro")
+    s.credit(.unlock, transaction: "1")
+    #expect(!s.offersPro)
+    s.revoke(.unlock, transaction: "1")
+    #expect(s.offersPro, "a refund offers it again")
+  }
+
   /// Rule 5: the unlock starts the side picker on Either; a refund takes back only what the unlock gave.
   @Test func aRefundTakesBackTheUnlock() {
     var s = AppState()

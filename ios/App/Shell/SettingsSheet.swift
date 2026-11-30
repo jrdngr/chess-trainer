@@ -3,7 +3,7 @@ import Game
 import Model
 import SwiftUI
 
-/// Settings: the board, Play's extras, iCloud backup, Export, Acknowledgments, and in Debug builds the developer tools.
+/// Settings: Playbook Pro until it is bought, the board, Play's extras, iCloud backup, Export, Acknowledgments, and in Debug builds the developer tools.
 struct SettingsSheet: View {
   @Environment(AppStore.self) private var store
   @Environment(\.dismiss) private var dismiss
@@ -28,7 +28,8 @@ struct SettingsSheet: View {
       .padding(.horizontal, 20).padding(.top, 20).padding(.bottom, 4)
       ScrollView {
         VStack(alignment: .leading, spacing: 0) {
-          section("Board", first: true)
+          if store.state.offersPro { SettingsProCard().padding(.top, 16) }
+          section("Board", first: !store.state.offersPro)
           ListCard {
             ToggleRow(label: "Coordinates", on: settings.showCoordinates) { store.update { $0.settings.showCoordinates.toggle() } }
             ToggleRow(label: "Haptics", on: settings.hapticFeedback) { store.update { $0.settings.hapticFeedback.toggle() } }

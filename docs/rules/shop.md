@@ -42,11 +42,15 @@ suite in `Tests/SpecTests/Rules/ShopRules.swift`.
 5. **Cash buys one thing.** The unlock ($9.99) makes every feature in the
    tree and both endgame families yours, and doubles every pawn earned
    (see [pawns](pawns.md) rule 11); not openings. It
-   comes back to every profile from the App Store. Its card, Playbook Pro,
-   lists what it gives by group (Run customization, Lenses, Freeform,
-   Middlegame, and Endgame modes, 2x pawns) and sits at the bottom of the
-   Shop, under the tree, until all it gives is yours; "Restore purchases"
-   is always under it. For its owner a small raised "2x" in the accent
+   comes back to every profile from the App Store. Until it is bought (even
+   with every item bought with pawns, as 2x pawns comes only with it),
+   Playbook Pro is a line at the top of the Shop with its price key.
+   Tapping the line opens a short card over the Shop, which does not move:
+   what it gives by group (Run customization, Lenses, Freeform, Middlegame,
+   and Endgame modes, 2x pawns) and "All Pro features", which opens
+   Settings. Settings starts with the full card: every item it gives with
+   its Shop description, by group, with its price key. "Restore purchases"
+   is always under the tree and in the full card. For its owner a small raised "2x" in the accent
    follows every pawn balance: Home, the Shop, the Playbook and the
    counter in games. Each App Store
    transaction is credited once;

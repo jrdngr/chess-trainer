@@ -25,6 +25,10 @@ struct ShopView: View {
   /// A sheet's picture shown whole: the sheet grows to full height to hold it. A presentation
   /// of its own inside the sheet would keep the sheet from sizing to its content.
   @State private var fullScreen: String?
+  /// Playbook Pro's short card is open over the Shop.
+  @State private var proOpen = false
+  /// Settings, opened from Pro's card to show the full card.
+  @State private var settings = false
 
   var body: some View {
     VStack(spacing: 0) {
@@ -39,20 +43,39 @@ struct ShopView: View {
         .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.space)) } action: { frames["balance"] = $0 }
       }
       .padding(.horizontal, 20).padding(.top, 14).padding(.bottom, 10)
-      ScrollView {
-        VStack(spacing: 16) {
-          ShopTree(selected: selected, purchase: purchase, frames: $frames) { if purchase == nil { selected = $0 } }
-          ShopUnlock()
-        }
-        .padding(.horizontal, 16).padding(.bottom, selected == nil ? 24 : sheetHeight + 30)
-        // While a sheet is up, a tap behind it closes the sheet and reaches nothing else.
-        .overlay {
-          if selected != nil {
-            SwiftUI.Color.clear.contentShape(Rectangle())
-              .onTapGesture { if purchase == nil { selected = nil } }
+      VStack(spacing: 0) {
+        ShopProLine { withAnimation(.easeOut(duration: 0.2)) { proOpen = true } }
+        ScrollView {
+          VStack(spacing: 16) {
+            ShopTree(selected: selected, purchase: purchase, frames: $frames) { if purchase == nil { selected = $0 } }
+            ShopRestore()
+          }
+          .padding(.horizontal, 16).padding(.bottom, selected == nil ? 24 : sheetHeight + 30)
+          // While a sheet is up, a tap behind it closes the sheet and reaches nothing else.
+          .overlay {
+            if selected != nil {
+              SwiftUI.Color.clear.contentShape(Rectangle())
+                .onTapGesture { if purchase == nil { selected = nil } }
+            }
           }
         }
       }
+      // Pro's card opens over its line and the tree, which stay where they are.
+      .overlay(alignment: .top) {
+        if proOpen {
+          ZStack(alignment: .top) {
+            SwiftUI.Color.black.opacity(0.6).contentShape(Rectangle()).onTapGesture { closePro() }
+            ShopProCard(onClose: closePro) {
+              closePro()
+              settings = true
+            }
+            .padding(.horizontal, 16)
+          }
+          .transition(.opacity)
+        }
+      }
+      .onChange(of: store.state.offersPro) { if !store.state.offersPro { proOpen = false } }
+      .sheet(isPresented: $settings) { SettingsSheet().presentationBackground(Theme.background) }
     }
     .background(alignment: .top) {
       // The selected item's sheet, laid out unseen to size the sheet before it opens.
@@ -88,6 +111,8 @@ struct ShopView: View {
   }
 
   static let space = "shop"
+
+  private func closePro() { withAnimation(.easeOut(duration: 0.2)) { proOpen = false } }
 
   /// The purchase played out: the sheet closes, pawns fly, the ring fills, the counts run down; then it is yours.
   private func buy(_ item: ShopItem) {

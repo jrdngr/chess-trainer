@@ -78,7 +78,7 @@ public let SHOP: [ShopItem] = [
   ShopItem("lensPlan", "Plan", .features, 1_000, feature: .lensPlan, about: "Shows a plan for the position."),
   ShopItem("middlegame", "Middlegame", .features, 5_000, needs: ["freeform"], feature: .middlegame, about: "Play middlegames that start from your openings."),
   ShopItem("endgames", "Endgames", .features, 5_000, feature: .endgames, about: "Practice the basic mates and endings from your games."),
-  ShopItem("endgamesPawn", "King and pawn", .content, 2_500, needs: ["endgames"], feature: .endgamesPawn, about: "Key squares, the opposition and the square rule."),
+  ShopItem("endgamesPawn", "King and pawn", .content, 2_500, needs: ["endgames"], feature: .endgamesPawn, about: "Key squares, the opposition, and the square rule."),
   ShopItem("endgamesRook", "Rook endings", .content, 2_500, needs: ["endgames"], feature: .endgamesRook, about: "The Lucena and Philidor positions."),
 ]
 
@@ -89,6 +89,17 @@ public var FEATURE_TREE: [ShopItem] { SHOP.filter { $0.shelf == .features } }
 public var UNLOCK_ITEMS: [ShopItem] { SHOP.filter { $0.shelf == .features || $0.feature.endgameFamily != nil } }
 
 public func shopItem(_ id: String) -> ShopItem? { SHOP.first { $0.id == id } }
+
+/// Playbook Pro's full card, by group: each group's items in the order shown, every unlock item once.
+/// 2x pawns has no item; its group is the card's own line.
+public let PRO_GROUPS: [(title: String, items: [String])] = [
+  ("Modes", ["freeform", "middlegame", "endgames", "endgamesPawn", "endgamesRook"]),
+  ("Run customization", ["sidePicker", "openingPicker"]),
+  ("Lenses", [
+    "lensPawns", "lensStructure", "lensEndgamePawns", "lensPieces", "lensControl", "lensEndgamePieces",
+    "lensKings", "lensEndgameKings", "lensEval", "lensEvalHistory", "lensPlan",
+  ]),
+]
 
 /// Where an item stands for you.
 public enum ShopStatus: Equatable, Sendable {

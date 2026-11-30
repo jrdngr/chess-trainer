@@ -10,6 +10,10 @@ extension AppState {
   /// Whether every item the unlock gives is yours.
   public var ownsUnlockItems: Bool { UNLOCK_ITEMS.allSatisfy { unlocked.contains($0.id) } }
 
+  /// Whether Playbook Pro is offered: until the unlock is bought, even with every item bought with
+  /// pawns, since its 2x pawns comes only with the purchase.
+  public var offersPro: Bool { !paidUnlock }
+
   /// Pawns earned count this many times over: 2 with the App Store unlock, else 1.
   public var pawnRate: Int { paidUnlock ? 2 : 1 }
 

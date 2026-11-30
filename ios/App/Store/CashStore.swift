@@ -79,46 +79,149 @@ final class CashStore {
   }
 }
 
-/// The bottom of the Pawn Shop: Playbook Pro, the $10 unlock, until all it gives is yours, then Restore purchases.
-struct ShopUnlock: View {
+/// Playbook Pro's title row: the star, its name, and the key that buys it at the App Store's price.
+/// Tapping the name calls `onTitle`.
+private struct ProTitle: View {
+  let product: Product
+  var onTitle: (() -> Void)? = nil
+  @Environment(CashStore.self) private var cash
+
+  var body: some View {
+    HStack(spacing: 10) {
+      Icon(name: "star", size: 20).foregroundStyle(Theme.accent)
+      if let onTitle {
+        Button(action: onTitle) { title.contentShape(Rectangle()) }.buttonStyle(.plain)
+      } else {
+        title
+      }
+      Button { Task { await cash.buy(.unlock) } } label: { Text(product.displayPrice) }
+        .buttonStyle(PlayButtonStyle(kind: .accent, height: 40, inset: 14))
+        .disabled(cash.buying != nil)
+    }
+    .padding(.leading, 14).padding(.trailing, 9)
+  }
+
+  private var title: some View {
+    Text("Playbook Pro").font(.system(size: 17, weight: .bold)).foregroundStyle(Theme.text)
+      .frame(maxWidth: .infinity, minHeight: 58, alignment: .leading)
+  }
+}
+
+/// The top of the Pawn Shop until Playbook Pro is bought: one line; tapping it opens the short
+/// card over the Shop.
+struct ShopProLine: View {
+  let onOpen: () -> Void
   @Environment(Game.AppStore.self) private var store
+  @Environment(CashStore.self) private var cash
+
+  var body: some View {
+    Group {
+      if store.state.offersPro, let product = cash.products[.unlock] {
+        ProTitle(product: product, onTitle: onOpen)
+          .background(RoundedRectangle(cornerRadius: 16).fill(Theme.surface))
+          .padding(.horizontal, 16).padding(.bottom, 8)
+      }
+    }
+    .task { await cash.loadProducts() }
+  }
+}
+
+/// Playbook Pro's short card, over the Shop where its line sits: what it gives by group, and a
+/// link to the full card in Settings. Tapping its name closes it.
+struct ShopProCard: View {
+  let onClose: () -> Void
+  let onAll: () -> Void
   @Environment(CashStore.self) private var cash
   /// What Playbook Pro gives, by group.
   static let groups = ["Run customization", "Lenses", "Freeform, Middlegame, and Endgame modes", "2x pawns"]
 
   var body: some View {
-    VStack(spacing: 14) {
-      if let product = cash.products[.unlock], !store.state.ownsUnlockItems {
-        VStack(alignment: .leading, spacing: 10) {
-          HStack(spacing: 12) {
-            Icon(name: "star", size: 20).foregroundStyle(Theme.accent)
-            Text("Playbook Pro").font(.system(size: 17, weight: .bold)).foregroundStyle(Theme.text)
-            Spacer(minLength: 0)
-            Button { Task { await cash.buy(.unlock) } } label: { Text(product.displayPrice) }
-              .buttonStyle(PlayButtonStyle(kind: .accent, height: 40, inset: 14))
-              .disabled(cash.buying != nil)
+    if let product = cash.products[.unlock] {
+      VStack(alignment: .leading, spacing: 0) {
+        ProTitle(product: product, onTitle: onClose)
+        VStack(alignment: .leading, spacing: 4) {
+          ForEach(Self.groups, id: \.self) { group in
+            HStack(alignment: .firstTextBaseline, spacing: 10) {
+              Circle().fill(Theme.accent).frame(width: 5, height: 5).alignmentGuide(.firstTextBaseline) { $0[.bottom] + 1 }
+              Text(group).font(.system(size: 15)).foregroundStyle(Theme.text2)
+            }
           }
-          VStack(alignment: .leading, spacing: 4) {
-            ForEach(Self.groups, id: \.self) { group in
-              HStack(alignment: .firstTextBaseline, spacing: 10) {
-                Circle().fill(Theme.accent).frame(width: 5, height: 5).alignmentGuide(.firstTextBaseline) { $0[.bottom] + 1 }
-                Text(group).font(.system(size: 15)).foregroundStyle(Theme.text2)
+        }
+        .padding(.leading, 44).padding(.trailing, 16)
+        Button(action: onAll) {
+          HStack(spacing: 6) {
+            Text("All Pro features").font(.system(size: 15, weight: .semibold))
+            Icon(name: "chevron", size: 12)
+          }
+          .foregroundStyle(Theme.accent).frame(minHeight: 44).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .padding(.leading, 44).padding(.top, 4).padding(.bottom, 6)
+      }
+      .background(RoundedRectangle(cornerRadius: 16).fill(Theme.surface))
+      .shadow(color: .black.opacity(0.55), radius: 20, y: 18)
+    }
+  }
+}
+
+/// Playbook Pro's full card, at the top of Settings until it is bought: every item it gives,
+/// each with its Shop description, then Restore purchases.
+struct SettingsProCard: View {
+  @Environment(Game.AppStore.self) private var store
+  @Environment(CashStore.self) private var cash
+
+  var body: some View {
+    Group {
+      if store.state.offersPro, let product = cash.products[.unlock] {
+        VStack(alignment: .leading, spacing: 0) {
+          ProTitle(product: product)
+          VStack(alignment: .leading, spacing: 0) {
+            group("Pawns", first: true)
+            row("2x pawns", "Double every pawn you earn.", last: true)
+            ForEach(PRO_GROUPS, id: \.title) { g in
+              group(g.title)
+              let items = g.items.compactMap(shopItem)
+              ForEach(Array(items.enumerated()), id: \.element.id) { i, item in
+                row(item.name, item.about, last: i == items.count - 1)
               }
             }
           }
-          .padding(.leading, 30)
+          .padding(.leading, 44).padding(.trailing, 16).padding(.bottom, 6)
+          ShopRestore().frame(maxWidth: .infinity)
         }
-        .padding(14)
         .background(RoundedRectangle(cornerRadius: 16).fill(Theme.surface))
-      } else if cash.loading && !store.state.ownsUnlockItems {
-        ProgressView().frame(minHeight: 68)
       }
-      Button { Task { await cash.syncAndRestore() } } label: {
-        Text("Restore purchases").font(.system(size: 13, weight: .medium)).foregroundStyle(Theme.text3)
-          .frame(minHeight: 36)
-      }
-      .buttonStyle(.plain)
     }
     .task { await cash.loadProducts() }
+  }
+
+  private func group(_ title: String, first: Bool = false) -> some View {
+    Text(title).font(.system(size: 13, weight: .bold)).foregroundStyle(Theme.accent)
+      .padding(.top, first ? 6 : 14).padding(.bottom, 2)
+  }
+
+  private func row(_ name: String, _ about: String, last: Bool) -> some View {
+    VStack(alignment: .leading, spacing: 2) {
+      Text(name).font(.system(size: 15, weight: .semibold)).foregroundStyle(Theme.text)
+      Text(about).font(.system(size: 14)).foregroundStyle(Theme.text2).fixedSize(horizontal: false, vertical: true)
+    }
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .padding(.vertical, 8)
+    .overlay(alignment: .bottom) {
+      if !last { Rectangle().fill(.white.opacity(0.07)).frame(height: 1) }
+    }
+  }
+}
+
+/// Restore purchases: at the bottom of the Pawn Shop, and in Settings' Pro card.
+struct ShopRestore: View {
+  @Environment(CashStore.self) private var cash
+
+  var body: some View {
+    Button { Task { await cash.syncAndRestore() } } label: {
+      Text("Restore purchases").font(.system(size: 13, weight: .medium)).foregroundStyle(Theme.text3)
+        .frame(minHeight: 36)
+    }
+    .buttonStyle(.plain)
   }
 }
