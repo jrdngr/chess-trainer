@@ -325,7 +325,7 @@ struct PieceView: View {
     let stroke = SwiftUI.Color(hex: white ? 0x2b3441 : 0x05080c)
     let edged = outlined && !white
     let line = StrokeStyle(lineWidth: (edged ? 1.8 : 1.5) * size / 45, lineCap: .round, lineJoin: .round)
-    ZStack {
+    return ZStack {
       SVGPath(d: Self.shapes[piece.type]!).fill(fill)
       if let tint { SVGPath(d: Self.shapes[piece.type]!).fill(tint.opacity(white ? 0.6 : 0.7)) }
       SVGPath(d: Self.shapes[piece.type]!).stroke(edged ? SwiftUI.Color(hex: 0xf2f4f8) : stroke, style: line)
