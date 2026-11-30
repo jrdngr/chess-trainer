@@ -32,7 +32,7 @@ extension HeadlessApp {
   private func runLines() -> [String] {
     if let building = middlegame?.building { return ["Building the handoff: \(building.joined(separator: " › "))"] }
     guard let model = run else { return [play?.nothing == true ? "Nothing to practice yet: the Playbook has no lines in this selection." : "No round."] }
-    var lines = ["\(model.headerName), you play \(model.run.color == .w ? "White" : "Black"), \(model.session.state.extras.pawns) pawns this run, \(state.pawns) in all"]
+    var lines = ["\(model.headerName), you play \(model.run.color == .w ? "White" : "Black"), \(model.session.state.extras.pawns * state.pawnRate) pawns this run, \(state.pawns) in all"]
     lines.append(board(model.shownFen, model.run.color))
     lines.append("Moves: \(sansToMoveText(model.run.played))")
     if let label = model.label { lines.append("Prep: \(label.rawValue)") }

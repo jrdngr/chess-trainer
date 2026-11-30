@@ -112,6 +112,8 @@ public struct AppState: Equatable, Sendable, Codable {
   public var credited: Set<String> = []
   /// The feature items the App Store unlock gave, which a refund of it takes back.
   public var cashUnlocked: Set<String> = []
+  /// Whether the App Store unlock is yours: it doubles every pawn you earn.
+  public var paidUnlock = false
   /// The games you played here, newest first, at most GAMES_CAP.
   public var games: [GameRecord] = []
   /// The last answers to your move at each position, which the Playbook shows as form.
@@ -126,7 +128,7 @@ public struct AppState: Equatable, Sendable, Codable {
 
   enum CodingKeys: String, CodingKey {
     case playbooks, playbookOrder, cards, score, runRecord, mistakes, log, events, settings, strength, endgames, middlegame
-    case games, version, pawns, pawnStreak, form, unlocked, families, credited, cashUnlocked, playGamesPlayed, levelsOpened, formAtMove
+    case games, version, pawns, pawnStreak, form, unlocked, families, credited, cashUnlocked, paidUnlock, playGamesPlayed, levelsOpened, formAtMove
   }
 
   /// A save from before a field existed takes its default.
@@ -153,6 +155,7 @@ public struct AppState: Equatable, Sendable, Codable {
     families = try c.decodeIfPresent(FamilyRecord.self, forKey: .families) ?? families
     credited = try c.decodeIfPresent(Set<String>.self, forKey: .credited) ?? credited
     cashUnlocked = try c.decodeIfPresent(Set<String>.self, forKey: .cashUnlocked) ?? cashUnlocked
+    paidUnlock = try c.decodeIfPresent(Bool.self, forKey: .paidUnlock) ?? paidUnlock
     playGamesPlayed = try c.decodeIfPresent(Int.self, forKey: .playGamesPlayed) ?? games.filter { $0.mode == .play }.count
     levelsOpened = try c.decodeIfPresent(Set<Int>.self, forKey: .levelsOpened) ?? levelsOpened
     formAtMove = try c.decodeIfPresent(FormAtMove.self, forKey: .formAtMove) ?? FormAtMove(events)

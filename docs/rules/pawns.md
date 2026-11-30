@@ -69,3 +69,9 @@ target. Tests: the `docs/rules/pawns.md` suite in
 10. **Held the draw** pays 20, under the least a mate pays, when a game ends
    drawn and, once it reached endgame rules, you stood at −3 or worse (a
    lost ending). Other draws pay nothing extra.
+11. **The unlock doubles every pawn.** With the App Store unlock, each award
+   pays twice its count: the counter, the end screen and the streak ring
+   all show the doubled pawns. Buying every item with pawns doesn't double
+   them, and a refunded unlock stops it. The Shop's prices stay the same.
+   Tests: `theUnlockDoublesPawns`, and `theUnlockDoublesEveryPawn` in
+   `Tests/FlowTests/PlayFlowTests.swift`.

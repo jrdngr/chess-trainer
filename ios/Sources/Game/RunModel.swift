@@ -925,9 +925,10 @@ public final class RunModel {
     let withheld = heldPrepPawn?.count ?? 0
     dropHeldPrepPawn()
     stop()
-    // The end screen counts only the pawns paid: a pot the game's end drained isn't among them.
+    // The end screen counts only the pawns paid, at the pawn rate: a pot the game's end drained
+    // isn't among them.
     var f = f
-    f.ended.extras.pawns -= withheld
+    f.ended.extras.pawns = (f.ended.extras.pawns - withheld) * store.state.pawnRate
     finish = f
     log("game-end") { $0.text = "\(f.how)"; $0.count = f.ended.run.played.count; $0.line = f.ended.run.played.joined(separator: " ") }
     tip = nil

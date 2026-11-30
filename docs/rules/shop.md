@@ -40,8 +40,9 @@ suite in `Tests/SpecTests/Rules/ShopRules.swift`.
    key squares, the opposition and cut-off lines. The key under the board
    lists only what the lens draws. Analysis has every lens and every part.
 5. **Cash buys one thing.** The unlock ($9.99) makes every feature in the
-   tree and both endgame families yours; not openings. It
-   comes back to every profile from the App Store. "Unlock all features"
+   tree and both endgame families yours, and doubles every pawn earned
+   (see [pawns](pawns.md) rule 11); not openings. It
+   comes back to every profile from the App Store. "Unlock all features and 2x pawns"
    sits at the bottom of the Shop, under the tree, until all it gives is
    yours; "Restore purchases" is always under it. Each App Store transaction is credited once;
    an unlock seen again still grants items added to the tree since. The

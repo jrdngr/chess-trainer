@@ -279,16 +279,19 @@ extension AppState {
     pawns += max(0, count)
   }
 
-  /// A game finished: the day's first pays the streak. Returns what it paid.
+  /// A game finished: the day's first pays the streak, at the pawn rate. Returns what it paid.
   public mutating func finishedGame(now: Double = Env.now()) -> Int {
     let paid = streakDay(pawnStreak, today: dayKey(now), past: daysBefore(now))
     pawnStreak = paid.streak
-    earn(paid.pawns)
-    return paid.pawns
+    let pawns = paid.pawns * pawnRate
+    earn(pawns)
+    return pawns
   }
 
-  /// Where the streak stands today, for its ring.
+  /// Where the streak stands today, for its ring: its pawns at the pawn rate.
   public func streakNow(_ now: Double = Env.now()) -> StreakToday {
-    streakToday(pawnStreak, today: dayKey(now), past: daysBefore(now))
+    var today = streakToday(pawnStreak, today: dayKey(now), past: daysBefore(now))
+    today.pawns *= pawnRate
+    return today
   }
 }

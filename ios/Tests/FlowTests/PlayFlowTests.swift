@@ -100,6 +100,27 @@ import Testing
   }
 }
 
+/// With the App Store unlock, every award pays double: the counter, the end screen and the streak all
+/// show the doubled pawns, and the balance takes exactly them.
+@MainActor @Test func theUnlockDoublesEveryPawn() async throws {
+  try await headless { app in
+    app.store.credit(.unlock, transaction: "1")
+    try await drillAsWhite(app)
+    let before = app.state.pawns
+    _ = app.takeSignals()
+    try await playPrep(app)
+    let paid = app.signals.compactMap { if case .pawns(let award) = $0 { return award } else { return nil } }
+    let asked = try #require(app.run).session.prepTimes.count
+    #expect(paid.reduce(0) { $0 + $1.count } == 2 * asked, "two pawns for each prep move asked")
+    #expect(app.state.pawns == before + 2 * asked)
+
+    await app.endRound()
+    #expect(app.run?.finish?.ended.extras.pawns == 2 * asked, "the end screen counts the doubled pawns")
+    #expect(app.state.pawns == before + 2 * asked + 20, "the streak's 10 pays 20")
+    #expect(app.store.streakWaiting == 20)
+  }
+}
+
 /// Pawns paid in Play that take the balance to 50 point out the close button, the way to the Pawn Shop.
 @MainActor @Test func enoughPawnsPointToTheShop() async throws {
   try await headless { app in

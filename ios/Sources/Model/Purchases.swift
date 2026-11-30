@@ -10,14 +10,18 @@ extension AppState {
   /// Whether every item the unlock gives is yours.
   public var ownsUnlockItems: Bool { UNLOCK_ITEMS.allSatisfy { unlocked.contains($0.id) } }
 
+  /// Pawns earned count this many times over: 2 with the App Store unlock, else 1.
+  public var pawnRate: Int { paidUnlock ? 2 : 1 }
+
   /// A purchase from the App Store, credited once per transaction: the unlock makes the
-  /// feature tree and the endgame families yours (not openings).
+  /// feature tree and the endgame families yours (not openings), and doubles every pawn earned.
   /// An unlock seen again still grants every feature, so items added to the tree later come with
   /// it. The side picker starts on Either, as when bought with pawns. Returns whether it was credited.
   @discardableResult
   public mutating func credit(_ product: CashProduct, transaction: String) -> Bool {
     let fresh = credited.insert(transaction).inserted
     if product == .unlock {
+      paidUnlock = true
       for item in UNLOCK_ITEMS where unlocked.insert(item.id).inserted {
         cashUnlocked.insert(item.id)
         if item.feature == .sidePicker { settings.selection.color = .either }
@@ -29,12 +33,13 @@ extension AppState {
     return true
   }
 
-  /// The App Store took the unlock back (a refund): the features only it gave go. Features
-  /// bought with pawns stay.
+  /// The App Store took the unlock back (a refund): the features only it gave go, and so does
+  /// the 2x pawns. Features bought with pawns stay.
   /// Returns whether anything was taken back.
   @discardableResult
   public mutating func revoke(_ product: CashProduct, transaction: String) -> Bool {
-    guard product == .unlock, !cashUnlocked.isEmpty else { return false }
+    guard product == .unlock, paidUnlock || !cashUnlocked.isEmpty else { return false }
+    paidUnlock = false
     unlocked.subtract(cashUnlocked)
     cashUnlocked = []
     holdToUnlocks()

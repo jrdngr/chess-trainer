@@ -161,6 +161,19 @@ private func prepPlayed(_ times: [Double]) throws -> RunSession {
     #expect(state.pawnStreak.days == 1)
   }
 
+  /// Rule 11: the App Store unlock doubles the streak and the ring's promise; pawns alone don't, and a refund ends it.
+  @Test func theUnlockDoublesPawns() {
+    let noon = 1_790_000_000_000.0
+    var bought = AppState()
+    bought.unlockAll()
+    #expect(bought.pawnRate == 1, "every feature bought with pawns pays at the usual rate")
+    bought.credit(.unlock, transaction: "1")
+    #expect(bought.streakNow(noon).pawns == 20)
+    #expect(bought.finishedGame(now: noon) == 20 && bought.pawns == 20)
+    bought.revoke(.unlock, transaction: "1")
+    #expect(bought.finishedGame(now: noon + DAY) == 20, "after a refund the second day pays its usual 20")
+  }
+
   /// Rule 6: the run's score is what its events paid.
   @Test func theRunsScoreIsItsPawns() throws {
     let fast = prepRanOut(try prepPlayed([1, 1, 1]), bookIndex)

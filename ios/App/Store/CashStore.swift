@@ -89,7 +89,7 @@ struct ShopUnlock: View {
       if let product = cash.products[.unlock], !store.state.ownsUnlockItems {
         HStack(spacing: 12) {
           Icon(name: "star", size: 20).foregroundStyle(Theme.accent)
-          Text("Unlock all features").font(.system(size: 15, weight: .bold)).foregroundStyle(Theme.text)
+          Text("Unlock all features and 2x\u{00A0}pawns").font(.system(size: 15, weight: .bold)).foregroundStyle(Theme.text)
           Spacer(minLength: 0)
           Button { Task { await cash.buy(.unlock) } } label: { Text(product.displayPrice) }
             .buttonStyle(PlayButtonStyle(kind: .accent, height: 40, inset: 14))
