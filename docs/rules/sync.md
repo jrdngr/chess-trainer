@@ -1,0 +1,34 @@
+# Sync
+
+How a profile's progress follows the player across devices. Code:
+`SyncOps.swift`, `SyncLog.swift` (Model), `Sync.swift` (Game). Tests: rules 1 to 6
+in the `docs/rules/sync.md` suite in `Tests/SpecTests/Rules/SyncRules.swift`;
+rules 5 (the notice) and 6 to 8 on a device in `Tests/FlowTests/SyncFlowTests.swift`.
+
+1. **Every save is an event.** A save's change from the one before is kept as an
+   event on this device and never edited after. Replaying it on the save before
+   gives the save after.
+2. **Counts add up.** Pawns, games played, answers and runs counted on two
+   devices are added together. A best keeps the higher one.
+3. **Collections merge.** What each device adds to unlocks, tips seen, the
+   Playbook's lines, games, reviews and other logs is kept. Logs go in time order
+   and keep their newest entries up to their cap.
+4. **Anything else takes the later change.** A setting changed on two devices
+   ends up as the one changed last. A card takes its latest review.
+5. **The earlier spend wins.** Events replay in time order. A purchase that would
+   take the pawns below zero is undone whole: its unlocks go and its pawns come
+   back. The device that made it shows "Unlocks returned" once: "Your {device}
+   spent these pawns first. Returning {total} pawns.", then each item and its
+   price. `{device}` is the other device's model, or "other iPhone" when both are
+   the same model.
+6. **One start.** Every device builds on one start: the latest a player chose,
+   else the earliest with progress, else the earliest. A device's first start is
+   its save when sync first opened the profile. Events made on a fresh start (no
+   progress) go on top of the winning one; events on a start with progress that
+   lost are left out.
+7. **Two devices with progress ask once.** When this device's start has progress
+   and another device's wins, the player picks: keep this device's progress (it
+   becomes a chosen start every device follows) or take iCloud's (this device's
+   save is kept beside it as `playbook-before-sync-<time>.json`).
+8. **A reset reaches every device.** Starting a profile over makes a chosen,
+   fresh start.

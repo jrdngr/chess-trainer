@@ -24,7 +24,7 @@ public final class AppStore {
   public internal(set) var justUnlocked: ShopFeature?
   @ObservationIgnored var dropCount = 0
   /// The save exists but could not be read (locked, say): saving now would replace it with a fresh state.
-  @ObservationIgnored private var saveBlocked = false
+  @ObservationIgnored var saveBlocked = false
   /// What Game Center has been told this launch.
   @ObservationIgnored private var achievementLedger = AchievementLedger()
 
@@ -50,7 +50,7 @@ public final class AppStore {
   @ObservationIgnored let storage: SaveStorage
   @ObservationIgnored private let backup: BackupDrive?
   /// What this device is called in its backups.
-  @ObservationIgnored private let deviceName: String
+  @ObservationIgnored let deviceName: String
   @ObservationIgnored private var pendingBackup: Task<Void, Never>?
   /// The last iCloud write, so the next one waits its turn.
   @ObservationIgnored private var lastWrite: Task<Void, Never>?
@@ -58,6 +58,19 @@ public final class AppStore {
   @ObservationIgnored private var loaded = false
   /// The last write of the save failed.
   @ObservationIgnored private var lastSaveFailed = false
+
+  /// This device as sync knows it.
+  @ObservationIgnored var syncDevice = SyncDevice(id: "", name: "")
+  /// The active profile's sync record; nil while its save can't be read.
+  @ObservationIgnored var ledger: SyncLedger?
+  /// Every event the active profile has, from every device.
+  @ObservationIgnored var syncEvents: [SyncEvent] = []
+  /// The save as of the last event: the next save's change is found against it.
+  @ObservationIgnored var syncBase: SyncValue?
+  /// This device has its own progress and iCloud has another device's: the player picks one.
+  public internal(set) var syncChoice: SyncChoice?
+  /// Purchases another device's earlier spend undid, for the refund notice.
+  var refundSkips: [SyncSkip] = []
 
   private let deviceFile = "backup-device.json"
   private let profilesFile = "profiles.json"
@@ -80,6 +93,7 @@ public final class AppStore {
     }.value
     let fresh = !storage.exists(profilesFile) && !storage.exists(ProfileList.savePath(ProfileList.mainId))
     loadDevice()
+    loadSyncDevice()
     loadDev()
     if let data = try? storage.read(profilesFile), let list = try? JSONDecoder().decode(ProfileList.self, from: data) {
       profiles = list
@@ -94,20 +108,23 @@ public final class AppStore {
     if fresh && backup != nil { Task { restoreOffer = await deviceBackups() ?? [] } }
   }
 
-  /// Read the active profile's save into `state`; none yet is a fresh start.
-  func readState() {
+  /// Read the active profile's save into `state`; none yet is a fresh start. A `fresh` one
+  /// (a reset) starts over on every device it syncs to.
+  func readState(fresh: Bool = false) {
     state = AppState()
     saveBlocked = false
     autoHistory = AutoHistory()
     session = UUID()
     defer { state.drawStyles() }
-    guard storage.exists(file) else { return }
-    if let data = try? storage.read(file) {
-      decode(data)
-    } else {
-      print("load failed: \(file) could not be read")
-      saveBlocked = true
+    if storage.exists(file) {
+      if let data = try? storage.read(file) {
+        decode(data)
+      } else {
+        print("load failed: \(file) could not be read")
+        saveBlocked = true
+      }
     }
+    openLedger(chosen: fresh)
   }
 
   /// Screens start over on the state as it is.
@@ -186,10 +203,11 @@ public final class AppStore {
   }
 
   /// Wipe the profile in use: a fresh start under the same name.
+  /// Start the profile over, on every device it syncs to.
   public func resetProfile() {
     release(profiles.active)
     removeSave(profiles.active)
-    readState()
+    readState(fresh: true)
   }
 
   private func removeSave(_ id: String) {
@@ -199,7 +217,9 @@ public final class AppStore {
   public func save() {
     guard !saveBlocked else { return }
     do {
-      try storage.write(file, JSONEncoder().encode(state))
+      let data = try JSONEncoder().encode(state)
+      try storage.write(file, data)
+      recordSync(data)
       lastSaveFailed = false
       scheduleBackup()
     } catch {
@@ -436,7 +456,7 @@ private func folderOf(_ path: String) -> String {
 }
 
 /// A file named `name` beside `path`.
-private func sibling(_ path: String, _ name: String) -> String {
+func sibling(_ path: String, _ name: String) -> String {
   let folder = folderOf(path)
   return folder.isEmpty ? name : folder + "/" + name
 }

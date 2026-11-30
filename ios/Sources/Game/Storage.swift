@@ -7,6 +7,8 @@ public protocol SaveStorage: AnyObject {
   func read(_ path: String) throws -> Data
   /// Write a file, making its folders.
   func write(_ path: String, _ data: Data) throws
+  /// Add to the end of a file, making it if it isn't there.
+  func append(_ path: String, _ data: Data) throws
   /// Remove a file or a folder and everything in it.
   func remove(_ path: String)
 }
@@ -29,6 +31,15 @@ public final class FileStorage: SaveStorage {
     try data.write(to: file, options: .atomic)
   }
 
+  public func append(_ path: String, _ data: Data) throws {
+    let file = url(path)
+    guard FileManager.default.fileExists(atPath: file.path) else { return try write(path, data) }
+    let handle = try FileHandle(forWritingTo: file)
+    defer { try? handle.close() }
+    try handle.seekToEnd()
+    try handle.write(contentsOf: data)
+  }
+
   public func remove(_ path: String) { try? FileManager.default.removeItem(at: url(path)) }
 }
 
@@ -46,6 +57,8 @@ public final class MemoryStorage: SaveStorage {
   }
 
   public func write(_ path: String, _ data: Data) throws { files[path] = data }
+
+  public func append(_ path: String, _ data: Data) throws { files[path, default: Data()].append(data) }
 
   public func remove(_ path: String) {
     let folder = path.hasSuffix("/") ? path : path + "/"

@@ -1,0 +1,156 @@
+import ChessCore
+import Foundation
+@testable import Model
+import Testing
+
+/// Device `name`'s change from `before` to `after`, as its event number `seq` at `at`.
+private func event(_ name: String, _ seq: Int, at: Double, start: String = "s", _ before: AppState, _ after: AppState) throws -> SyncEvent {
+  let ops = syncDiff(try SyncValue.of(before), try SyncValue.of(after), SAVE_SCHEMA)
+  let spends = syncSpends(ops)
+  return SyncEvent(device: name, deviceName: "iPhone", seq: seq, at: at, start: start, ops: ops, spend: spends.isEmpty ? nil : spends)
+}
+
+private func start(_ state: AppState, id: String = "s", device: String = "a", at: Double = 0, chosen: Bool = false) throws -> SyncStart {
+  SyncStart(id: id, device: device, deviceName: "iPhone", at: at, chosen: chosen, fresh: !hasProgress(state), state: try SyncValue.of(state))
+}
+
+private func replayed(_ start: SyncStart, _ events: [SyncEvent], starts: [SyncStart]? = nil) throws -> (AppState, [SyncSkip]) {
+  let out = syncReplay(start, starts ?? [start], events)
+  return (try out.state.decoded(AppState.self), out.skipped)
+}
+
+@Suite("docs/rules/sync.md") struct SyncRules {
+  /// Rule 1: a save's change, replayed on the save before it, gives the save after it.
+  @Test func aChangeReplaysToTheSameSave() throws {
+    var before = AppState()
+    before.recommend(openingTree(bookIndex))
+    before.pawns = 600
+    var after = before
+    after.earn(40)
+    after.buy("sidePicker")
+    after.settings.showCoordinates = false
+    after.recordGame(GameRecord(id: "g1", mode: .play, at: 5, color: .w, picked: DEFAULT_SELECTION, opening: "x", moves: ["e4"], opened: 1, result: "1-0", termination: "mate"))
+    let (state, skipped) = try replayed(try start(before), [try event("a", 1, at: 1, before, after)])
+    #expect(skipped.isEmpty)
+    #expect(state == after)
+  }
+
+  /// Rule 2: pawns earned on two devices add up, and so do games played.
+  @Test func countsAddUp() throws {
+    var base = AppState()
+    base.pawns = 100
+    base.playGamesPlayed = 3
+    var phone = base, pad = base
+    phone.earn(20)
+    phone.playGamesPlayed += 1
+    pad.earn(30)
+    pad.playGamesPlayed += 2
+    let (state, _) = try replayed(try start(base), [try event("a", 1, at: 1, base, phone), try event("b", 1, at: 2, base, pad)])
+    #expect(state.pawns == 150)
+    #expect(state.playGamesPlayed == 6)
+  }
+
+  /// Rule 3: what each device adds to a set or a log stays: unlocks, tips seen and games played merge.
+  @Test func setsAndLogsMerge() throws {
+    let base = AppState()
+    var phone = base, pad = base
+    phone.unlocked.insert("lensPawns")
+    phone.settings.seenTips.insert(.tidy)
+    phone.recordGame(GameRecord(id: "p", mode: .play, at: 10, color: .w, picked: DEFAULT_SELECTION, opening: "x", moves: ["e4"], opened: 0, result: "*", termination: ""))
+    pad.unlocked.insert("lensPlan")
+    pad.recordGame(GameRecord(id: "q", mode: .play, at: 20, color: .b, picked: DEFAULT_SELECTION, opening: "y", moves: ["d4"], opened: 0, result: "*", termination: ""))
+    let (state, _) = try replayed(try start(base), [try event("a", 1, at: 30, base, phone), try event("b", 1, at: 31, base, pad)])
+    #expect(state.unlocked == ["lensPawns", "lensPlan"])
+    #expect(state.settings.seenTips.contains(.tidy))
+    #expect(state.games.map(\.id) == ["q", "p"])
+  }
+
+  /// Rule 3: lines added to the same Playbook on two devices are both kept.
+  @Test func playbookLinesMerge() throws {
+    var base = AppState()
+    let id = base.ensurePlaybook(.w)
+    var phone = base, pad = base
+    phone.addLine(id, ["e4", "e5", "Nf3"], .fixed(.manual))
+    pad.addLine(id, ["d4", "d5", "c4"], .fixed(.manual))
+    let (state, _) = try replayed(try start(base), [try event("a", 1, at: 1, base, phone), try event("b", 1, at: 2, base, pad)])
+    let sans = Set(state.playbooks[id]?.nodes.values.map(\.san) ?? [])
+    #expect(sans.isSuperset(of: ["e4", "e5", "Nf3", "d4", "d5", "c4"]))
+    #expect(state.playbooks[id]?.rootChildren.count == 2)
+  }
+
+  /// Rule 4: a setting changed on two devices takes the later change.
+  @Test func laterSettingWins() throws {
+    let base = AppState()
+    var phone = base, pad = base
+    phone.settings.lichessUsername = "phone"
+    pad.settings.lichessUsername = "pad"
+    let (state, _) = try replayed(try start(base), [try event("b", 1, at: 2, base, pad), try event("a", 1, at: 1, base, phone)])
+    #expect(state.settings.lichessUsername == "pad")
+  }
+
+  /// Rule 5: when two devices spend the same pawns, the earlier purchase stands and the later
+  /// one is undone whole: its unlock goes and its pawns come back.
+  @Test func earliestSpendWins() throws {
+    var base = AppState()
+    base.pawns = 600
+    var phone = base, pad = base
+    phone.buy("lensPlan")
+    pad.buy("lensPawns")
+    pad.buy("sidePicker")
+    let first = try event("a", 1, at: 1, base, phone)
+    let later = try event("b", 1, at: 2, base, pad)
+    #expect(later.spend == [SyncSpend(item: "lensPawns", price: 100), SyncSpend(item: "sidePicker", price: 50)])
+    let (state, skipped) = try replayed(try start(base), [later, first])
+    #expect(state.pawns == 100)
+    #expect(state.unlocked == ["lensPlan"])
+    #expect(skipped.map(\.event.id) == [later.id])
+    #expect(skipped.first?.first?.id == first.id)
+  }
+
+  /// Rule 5: a purchase the pawns cover stands, wherever it was made.
+  @Test func coveredSpendsBothStand() throws {
+    var base = AppState()
+    base.pawns = 1_000
+    var phone = base, pad = base
+    phone.buy("lensPawns")
+    pad.buy("lensPlan")
+    let (state, skipped) = try replayed(try start(base), [try event("a", 1, at: 1, base, phone), try event("b", 1, at: 2, base, pad)])
+    #expect(skipped.isEmpty)
+    #expect(state.pawns == 1_000 - 100 - 500)
+    #expect(state.unlocked == ["lensPawns", "lensPlan"])
+  }
+
+  /// Rule 6: every device follows one start: the latest one a player chose, else the earliest
+  /// with progress, else the earliest.
+  @Test func oneStartWins() throws {
+    var played = AppState()
+    played.pawns = 50
+    let freshEarly = try start(AppState(), id: "f", device: "a", at: 1)
+    let playedLate = try start(played, id: "p", device: "b", at: 2)
+    let playedLater = try start(played, id: "q", device: "c", at: 3)
+    #expect(winningStart([freshEarly, playedLater, playedLate])?.id == "p")
+    #expect(winningStart([freshEarly])?.id == "f")
+    let chosen = try start(AppState(), id: "c", device: "a", at: 4, chosen: true)
+    let chosenEarlier = try start(played, id: "d", device: "b", at: 0, chosen: true)
+    #expect(winningStart([playedLate, chosen, chosenEarlier])?.id == "c")
+  }
+
+  /// Rule 6: events made on a fresh start go on top of the winning one; events on a start with
+  /// progress that lost don't.
+  @Test func freshStartsJoin() throws {
+    var played = AppState()
+    played.pawns = 500
+    let winner = try start(played, id: "w", device: "a", at: 1)
+    let fresh = try start(AppState(), id: "f", device: "b", at: 2)
+    var other = played
+    other.pawns = 900
+    let lost = try start(other, id: "l", device: "c", at: 3)
+    var earned = AppState()
+    earned.earn(20)
+    var more = other
+    more.earn(70)
+    let events = [try event("b", 1, at: 5, start: "f", AppState(), earned), try event("c", 1, at: 6, start: "l", other, more)]
+    let (state, _) = try replayed(winner, events, starts: [winner, fresh, lost])
+    #expect(state.pawns == 500 + earned.pawns)
+  }
+}
