@@ -125,7 +125,7 @@ public func refundNotice(_ skips: [SyncSkip], device: String) -> RefundNotice? {
 }
 
 private func spendName(_ item: String) -> String {
-  shopItem(item)?.name ?? curatedOpening(item)?.name ?? item
+  shopItem(item)?.name ?? styleItem(item)?.name ?? curatedOpening(item)?.name ?? item
 }
 
 extension AppStore {
@@ -257,6 +257,8 @@ extension AppStore {
     let replay = syncReplay(winner, ledger.starts, syncEvents)
     guard var next = try? replay.state.decoded(AppState.self) else { return }
     next.holdToUnlocks()
+    // The run's Random styles were drawn here and aren't saved.
+    next.drawnStyles = state.drawnStyles
     if next != state {
       state = next
       if let data = try? JSONEncoder().encode(state) {

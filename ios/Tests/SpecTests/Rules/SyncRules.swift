@@ -155,4 +155,39 @@ private func replayed(_ start: SyncStart, _ events: [SyncEvent], starts: [SyncSt
     let (state, _) = try replayed(winner, events, starts: [winner, fresh, lost])
     #expect(state.pawns == 500 + earned.pawns)
   }
+
+  /// Rules 3 and 4: styles and opponents bought on two devices are both kept; the style and
+  /// personality picked take the later pick.
+  @Test func stylesAndOpponentsMerge() throws {
+    let style = try #require(STYLE_ITEMS.first { $0.price > 0 })
+    let opponent = try #require(shopItem("personalityAggressive"))
+    var base = AppState()
+    base.pawns = style.price + opponent.price
+    var phone = base, pad = base
+    phone.buyStyle(style.id)
+    pad.buy(opponent.id)
+    pad.settings.personality = .aggressive
+    let (state, skipped) = try replayed(try start(base), [try event("a", 1, at: 1, base, phone), try event("b", 1, at: 2, base, pad)])
+    #expect(skipped.isEmpty)
+    #expect(state.pawns == 0)
+    #expect(state.unlocked == [style.id, opponent.id])
+    #expect(state.settings.styles[style.kind.rawValue] == style.id)
+    #expect(state.settings.personality == .aggressive)
+  }
+
+  /// Rule 5: a style bought with pawns another device spent first is undone with its pick.
+  @Test func anOverdrawnStyleIsUndone() throws {
+    let style = try #require(STYLE_ITEMS.first { $0.price > 0 })
+    let opponent = try #require(shopItem("personalityAggressive"))
+    var base = AppState()
+    base.pawns = opponent.price
+    var phone = base, pad = base
+    phone.buy(opponent.id)
+    pad.buyStyle(style.id)
+    var (state, skipped) = try replayed(try start(base), [try event("a", 1, at: 1, base, phone), try event("b", 1, at: 2, base, pad)])
+    state.holdToUnlocks()
+    #expect(skipped.first?.event.spend?.map(\.item) == [style.id])
+    #expect(!state.unlocked.contains(style.id))
+    #expect(state.styleChoice(style.kind) != style.id)
+  }
 }
