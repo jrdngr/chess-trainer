@@ -204,4 +204,22 @@ private func earnedIds(_ state: AppState) -> Set<String> { Set(milestones(state,
     nearly.value = 24.9
     #expect(achievementPercent(nearly) == 99, "never 100 before it's earned")
   }
+
+  /// Rule 12.
+  @Test func groups() {
+    var byGroup: [String: [String]] = [:]
+    for m in milestones(AppState(), nil) { byGroup[milestoneGroup(m.id), default: []].append(m.id) }
+    #expect(byGroup == [
+      "tactics": ["punishment", "extended-punishment", "momentous"],
+      "checkmates": ["first-mate", "smothered"],
+      "fightbacks": ["escape-artist", "comeback"],
+      "bot-basher": ["bot-basher", "brilliant-bot-basher"],
+      "runs": ["deep-run", "deeper-run", "marathon"],
+      "streak": ["streak-7", "streak-30", "streak-60", "streak-90", "streak-100", "streak-180", "streak-365"],
+      "games": ["games-100", "games-1000", "games-10000"],
+      "collector": ["collector-5", "collector-10", "collector-all"],
+      "form": ["consistency", "all-green", "green-light", "perfect-form"],
+      "playbook": ["level-up", "growing-50", "growing-100", "growing-250", "deep-book"],
+    ])
+  }
 }

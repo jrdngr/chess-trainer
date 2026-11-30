@@ -8,27 +8,35 @@ struct Icon: View {
   var filled = false
 
   var body: some View {
-    let spec = Self.specs[name] ?? IconSpec(strokeWidth: 2, parts: [])
+    let spec = Self.specs[name] ?? Self.milestoneSpecs[name] ?? IconSpec(strokeWidth: 2, parts: [])
     Canvas { context, canvas in
       let k = canvas.width / 24
       context.scaleBy(x: k, y: k)
-      let ink = GraphicsContext.Shading.foreground
       let bg = GraphicsContext.Shading.color(Theme.background)
-      for part in spec.parts {
-        let path = part.shape.path
-        var layer = context
-        layer.opacity = filled ? part.opacity.filled : part.opacity.plain
-        switch part.fill {
-        case .current: layer.fill(path, with: ink)
-        case .whenFilled: if filled { layer.fill(path, with: ink) }
-        case .bgWhenFilled: if filled { layer.fill(path, with: bg) }
-        case .none: break
-        }
-        let style = StrokeStyle(lineWidth: spec.strokeWidth, lineCap: .round, lineJoin: .round)
-        switch part.stroke {
-        case .current: layer.stroke(path, with: ink, style: style)
-        case .bgWhenFilled: layer.stroke(path, with: filled ? bg : ink, style: style)
-        case .none, .whenFilled: break
+      // One layer, so cut-outs clear only the icon's own ink and show what is behind it.
+      context.drawLayer { context in
+        for part in spec.parts {
+          let path = part.shape.path
+          let ink = filled ? part.role.shading : .foreground
+          var layer = context
+          layer.opacity = filled ? part.opacity.filled : part.opacity.plain
+          var cut = layer
+          cut.blendMode = .destinationOut
+          switch part.fill {
+          case .current: layer.fill(path, with: ink)
+          case .whenFilled: if filled { layer.fill(path, with: ink) }
+          case .bgWhenFilled: if filled { layer.fill(path, with: bg) }
+          case .cutWhenFilled: if filled { cut.fill(path, with: .color(.black)) }
+          case .none: break
+          }
+          let style = StrokeStyle(lineWidth: spec.strokeWidth, lineCap: .round, lineJoin: .round)
+          switch part.stroke {
+          case .current: layer.stroke(path, with: ink, style: style)
+          case .bgWhenFilled: layer.stroke(path, with: filled ? bg : ink, style: style)
+          case .cutWhenFilled:
+            if filled { cut.stroke(path, with: .color(.black), style: style) } else { layer.stroke(path, with: ink, style: style) }
+          case .none, .whenFilled: break
+          }
         }
       }
     }
@@ -55,18 +63,36 @@ struct IconPart {
       }
     }
   }
-  enum Paint { case none, current, whenFilled, bgWhenFilled }
+  /// `bgWhenFilled` paints the app background when filled; `cutWhenFilled` cuts through the icon
+  /// instead, showing whatever is behind it. Unfilled, a stroke of either is drawn in the ink.
+  enum Paint { case none, current, whenFilled, bgWhenFilled, cutWhenFilled }
+  /// The color a part takes when filled. Unfilled icons draw every part in the foreground.
+  enum Role {
+    case tint, gold, green, red, ivory
+
+    var shading: GraphicsContext.Shading {
+      switch self {
+      case .tint: .foreground
+      case .gold: .color(Theme.pawn)
+      case .green: .color(Theme.good)
+      case .red: .color(Theme.bad)
+      case .ivory: .color(Theme.text)
+      }
+    }
+  }
 
   var shape: Shape
   var fill: Paint
   var stroke: Paint
   /// Plain, and when filled.
   var opacity: (plain: Double, filled: Double)
+  var role: Role
 
-  init(_ shape: Shape, fill: Paint, stroke: Paint, opacity: (Double, Double)) {
+  init(_ shape: Shape, fill: Paint, stroke: Paint, opacity: (Double, Double), role: Role = .tint) {
     self.shape = shape
     self.fill = fill
     self.stroke = stroke
     self.opacity = (opacity.0, opacity.1)
+    self.role = role
   }
 }

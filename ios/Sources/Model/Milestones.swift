@@ -266,6 +266,22 @@ public func milestones(_ state: AppState, _ tree: OpeningTree?) -> [Milestone] {
   return list
 }
 
+/// The group a milestone belongs to, which names its badge icon and its Game Center image.
+public func milestoneGroup(_ id: String) -> String {
+  switch id {
+  case "punishment", "extended-punishment", "momentous": "tactics"
+  case "first-mate", "smothered": "checkmates"
+  case "comeback", "escape-artist": "fightbacks"
+  case "bot-basher", "brilliant-bot-basher": "bot-basher"
+  case "deep-run", "deeper-run", "marathon": "runs"
+  case "consistency", "green-light", "perfect-form", "all-green": "form"
+  case _ where id.hasPrefix("streak-"): "streak"
+  case _ where id.hasPrefix("games-"): "games"
+  case _ where id.hasPrefix("collector-"): "collector"
+  default: "playbook"
+  }
+}
+
 public func earned(_ milestone: Milestone) -> Bool { milestone.kept || milestone.value >= milestone.target }
 
 /// How close an unearned milestone is, 0...1.

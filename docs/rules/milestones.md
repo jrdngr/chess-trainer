@@ -52,3 +52,11 @@ in the Game target, which counts each finished game. Tests: the
     reports them all again, earned ones included, so milestones from before
     Game Center reach it too. Code: `Achievements.swift`, and
     `reportAchievements` in `AppStore.swift`.
+12. **Groups.** Each milestone belongs to one of ten groups, which picks
+    its badge icon and its Game Center image: Tactics (Punishment, Extended
+    Punishment, Momentous), Checkmates (First Mate, Smothered), Fightbacks
+    (Comeback, Escape Artist), Bot Basher (both), Runs (Deep Run, Deeper
+    Run, Marathon), Streak, Games, Collector, Form (Consistency, Green
+    Light, Perfect Form, All Green) and Playbook (Level Up, Growing, Deep
+    Book). An earned badge shows its icon in color; one not yet earned
+    shows it as a gray outline.

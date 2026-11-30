@@ -152,20 +152,7 @@ struct MilestoneBadge: View {
     .accessibilityLabel("\(milestone.name), \(milestone.detail)\(won ? ", earned" : "")")
   }
 
-  @ViewBuilder private func glyph(_ won: Bool) -> some View {
-    switch milestone.kind {
-    case .streak: Icon(name: "flame", size: 20, filled: won)
-    case .count:
-      let n = Int(milestone.target)
-      Text(n >= 1000 && n % 1000 == 0 ? "\(n / 1000)k" : "\(n)").font(.system(size: 13, weight: .heavy).monospacedDigit())
-    case .once: Icon(name: milestoneIcons[milestone.id] ?? "star", size: 20, filled: won)
-    }
+  private func glyph(_ won: Bool) -> some View {
+    Icon(name: "ms-\(milestoneGroup(milestone.id))", size: 20, filled: won)
   }
 }
-
-/// The glyph each milestone done once shows.
-private let milestoneIcons = [
-  "punishment": "bolt", "first-mate": "flag", "escape-artist": "undo", "comeback": "replay", "smothered": "star",
-  "bot-basher": "engine", "brilliant-bot-basher": "engine", "all-green": "check", "green-light": "check",
-  "perfect-form": "star", "level-up": "up", "deep-book": "book",
-]
