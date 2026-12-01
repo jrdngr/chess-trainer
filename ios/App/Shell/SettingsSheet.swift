@@ -3,7 +3,7 @@ import Game
 import Model
 import SwiftUI
 
-/// Settings: Playbook Pro until it is bought, the board, Play's extras, iCloud sync, Export, Acknowledgments, and in Debug builds the developer tools.
+/// Settings: Playbook Pro, the board, Play's extras, iCloud sync, Export, Acknowledgments, and in Debug builds the developer tools.
 struct SettingsSheet: View {
   /// Pop up Playbook Pro's full card on opening.
   var proDetails = false
@@ -29,8 +29,8 @@ struct SettingsSheet: View {
       .padding(.horizontal, 20).padding(.top, 20).padding(.bottom, 4)
       ScrollView {
         VStack(alignment: .leading, spacing: 0) {
-          if store.state.offersPro { SettingsProCard(openDetails: proDetails).padding(.top, 16) }
-          section("Board", first: !store.state.offersPro)
+          SettingsProCard(openDetails: proDetails).padding(.top, 16)
+          section("Board")
           ListCard {
             ToggleRow(label: "Coordinates", on: settings.showCoordinates) { store.update { $0.settings.showCoordinates.toggle() } }
             ToggleRow(label: "Haptics", on: settings.hapticFeedback) { store.update { $0.settings.hapticFeedback.toggle() } }
@@ -108,9 +108,9 @@ struct SettingsSheet: View {
     .sheet(isPresented: $acknowledging) { AcknowledgmentsView().presentationBackground(Theme.background) }
   }
 
-  private func section(_ title: String, first: Bool = false) -> some View {
+  private func section(_ title: String) -> some View {
     Text(title).font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.text2)
-      .padding(.horizontal, 4).padding(.top, first ? 16 : 24).padding(.bottom, 8)
+      .padding(.horizontal, 4).padding(.top, 24).padding(.bottom, 8)
   }
 }
 

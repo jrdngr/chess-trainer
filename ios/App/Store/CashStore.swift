@@ -79,12 +79,15 @@ final class CashStore {
   }
 }
 
-/// Playbook Pro's title row: the star, its name, and the key that buys it at the App Store's price.
-/// Tapping the name calls `onTitle`. With `onDetails`, a "Details" link sits under the name.
+/// Playbook Pro's title row: the star, its name, and the key that buys it at the App Store's price,
+/// or a green check and "Owned" once it is bought. Tapping the name calls `onTitle`. With
+/// `onDetails`, a "Details" link sits under the name.
 private struct ProTitle: View {
-  let product: Product
+  /// The App Store's product; only needed while Pro is for sale.
+  let product: Product?
   var onTitle: (() -> Void)? = nil
   var onDetails: (() -> Void)? = nil
+  @Environment(Game.AppStore.self) private var store
   @Environment(CashStore.self) private var cash
 
   var body: some View {
@@ -110,9 +113,17 @@ private struct ProTitle: View {
       } else {
         title
       }
-      Button { Task { await cash.buy(.unlock) } } label: { Text(product.displayPrice) }
-        .buttonStyle(PlayButtonStyle(kind: .accent, height: 40, inset: 14))
-        .disabled(cash.buying != nil)
+      if !store.state.offersPro {
+        HStack(spacing: 6) {
+          Icon(name: "check", size: 15).foregroundStyle(Theme.good)
+          Text("Owned").font(.system(size: 15, weight: .semibold)).foregroundStyle(Theme.text2)
+        }
+        .padding(.trailing, 5)
+      } else if let product {
+        Button { Task { await cash.buy(.unlock) } } label: { Text(product.displayPrice) }
+          .buttonStyle(PlayButtonStyle(kind: .accent, height: 40, inset: 14))
+          .disabled(cash.buying != nil)
+      }
     }
     .padding(.leading, 14).padding(.trailing, 9)
   }
@@ -197,8 +208,9 @@ private struct ProLink: View {
   }
 }
 
-/// Playbook Pro's card at the top of Settings until it is bought: its title row with "Details"
-/// under the name, which opens the full card, and Restore purchases under the card.
+/// Playbook Pro's card at the top of Settings: its title row with "Details" under the name, which
+/// opens the full card. Until Pro is bought the row has its price key and Restore purchases sits
+/// under the card; once bought, the row says it is owned and nothing sits under it.
 struct SettingsProCard: View {
   /// Pop up the full card once Settings is up, as the Shop's "All Pro features" does.
   var openDetails = false
@@ -209,11 +221,13 @@ struct SettingsProCard: View {
 
   var body: some View {
     Group {
-      if store.state.offersPro, let product = cash.products[.unlock] {
+      // An owner's card needs no price, so it shows even when the App Store can't be reached.
+      let product = cash.products[.unlock]
+      if !store.state.offersPro || product != nil {
         VStack(spacing: 0) {
           ProTitle(product: product, onDetails: { details = true })
             .background(RoundedRectangle(cornerRadius: 16).fill(Theme.surface))
-          ShopRestore()
+          if store.state.offersPro { ShopRestore() }
         }
         .sheet(isPresented: $details) {
           ProDetailsCard(product: product)
@@ -229,14 +243,13 @@ struct SettingsProCard: View {
       try? await Task.sleep(for: .milliseconds(450))
       details = true
     }
-    .onChange(of: store.state.offersPro) { if !store.state.offersPro { details = false } }
   }
 }
 
 /// Playbook Pro's full card, opened from Settings: every item it gives, each with its Shop
 /// description, by group, under its title row.
 private struct ProDetailsCard: View {
-  let product: Product
+  let product: Product?
 
   var body: some View {
     ScrollView {

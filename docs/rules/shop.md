@@ -55,8 +55,9 @@ suite in `Tests/SpecTests/Rules/ShopRules.swift`.
    with "Details" under the name and "Restore purchases" under the card.
    "Details" pops up the
    full card: every item it gives with its Shop description, by group, with
-   its price key. "Restore purchases" is always under the tree and under
-   Settings' card. For its owner a small raised "2x" in the accent
+   its price key. Once bought, Settings keeps the card and the full card, with a
+   green check and "Owned" in place of the price key and nothing under the card.
+   "Restore purchases" is always under the tree. For its owner a small raised "2x" in the accent
    follows every pawn balance: Home, the Shop, the Playbook and the
    counter in games. Each App Store
    transaction is credited once;
