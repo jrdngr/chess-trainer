@@ -220,26 +220,31 @@ extension AppStore {
     syncChanged?()
   }
 
-  /// The starts and other devices' events a replay works from.
+  /// The replay rules, the starts and other devices' events a replay works from. A change to
+  /// the rules bumps the first number, so every save is replayed once under the new ones.
   private func replayKey(_ ledger: SyncLedger) -> String {
-    "\(ledger.starts.count)/\(syncEvents.count { $0.device != syncDevice.id })"
+    "2/\(ledger.starts.count)/\(syncEvents.count { $0.device != syncDevice.id })"
   }
 
-  /// Follow the winning start and replay every event on it. This device's own start, with
-  /// progress, gives way to another device's only when the player says so.
+  /// Follow the winning start and replay every event on it. While this device is on its own
+  /// start and has progress there, another device's start takes over only when the player says so.
   func resolveSync() {
     guard var ledger, let winner = winningStart(ledger.starts) else { return }
     if winner.id != ledger.current {
       let current = ledger.starts.first { $0.id == ledger.current }
-      if let current, current.device == syncDevice.id, !current.fresh, !winner.chosen {
+      if let current, current.device == syncDevice.id, hasProgress(state), !winner.chosen {
         syncChoice = SyncChoice(device: syncDevice.name, other: winner.deviceName)
         return
       }
       ledger.current = winner.id
     }
     syncChoice = nil
-    let replay = syncReplay(winner, ledger.starts, syncEvents)
+    let replay = syncReplay(winner, syncEvents)
     guard var next = try? replay.state.decoded(AppState.self) else { return }
+    // The App Store unlock belongs to the player's Apple ID, not to a save: it stays.
+    if state.paidUnlock && !next.paidUnlock {
+      next.credit(.unlock, transaction: state.credited.subtracting(next.credited).sorted().first ?? "sync")
+    }
     next.holdToUnlocks()
     // The run's Random styles were drawn here and aren't saved.
     next.drawnStyles = state.drawnStyles

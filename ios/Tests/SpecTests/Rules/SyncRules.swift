@@ -14,8 +14,8 @@ private func start(_ state: AppState, id: String = "s", device: String = "a", at
   SyncStart(id: id, device: device, deviceName: "iPhone", at: at, chosen: chosen, fresh: !hasProgress(state), state: try SyncValue.of(state))
 }
 
-private func replayed(_ start: SyncStart, _ events: [SyncEvent], starts: [SyncStart]? = nil) throws -> (AppState, [SyncSkip]) {
-  let out = syncReplay(start, starts ?? [start], events)
+private func replayed(_ start: SyncStart, _ events: [SyncEvent]) throws -> (AppState, [SyncSkip]) {
+  let out = syncReplay(start, events)
   return (try out.state.decoded(AppState.self), out.skipped)
 }
 
@@ -137,23 +137,18 @@ private func replayed(_ start: SyncStart, _ events: [SyncEvent], starts: [SyncSt
     #expect(winningStart([playedLate, chosen, chosenEarlier])?.id == "c")
   }
 
-  /// Rule 6: events made on a fresh start go on top of the winning one; events on a start with
-  /// progress that lost don't.
-  @Test func freshStartsJoin() throws {
+  /// Rule 6: only events made on the winning start count; a fresh start's are left out too.
+  @Test func onlyTheWinnersEventsCount() throws {
     var played = AppState()
     played.pawns = 500
     let winner = try start(played, id: "w", device: "a", at: 1)
-    let fresh = try start(AppState(), id: "f", device: "b", at: 2)
-    var other = played
-    other.pawns = 900
-    let lost = try start(other, id: "l", device: "c", at: 3)
     var earned = AppState()
     earned.earn(20)
-    var more = other
+    var more = played
     more.earn(70)
-    let events = [try event("b", 1, at: 5, start: "f", AppState(), earned), try event("c", 1, at: 6, start: "l", other, more)]
-    let (state, _) = try replayed(winner, events, starts: [winner, fresh, lost])
-    #expect(state.pawns == 500 + earned.pawns)
+    let events = [try event("b", 1, at: 5, start: "f", AppState(), earned), try event("a", 1, at: 6, start: "w", played, more)]
+    let (state, _) = try replayed(winner, events)
+    #expect(state.pawns == more.pawns)
   }
 
   /// Rules 3 and 4: styles and opponents bought on two devices are both kept; the style and

@@ -23,11 +23,14 @@ rules 5 (the notice) and 6 to 9 on a device in `Tests/FlowTests/SyncFlowTests.sw
    the same model.
 6. **One start.** Every device builds on one start: the latest a player chose,
    else the earliest with progress, else the earliest. A device's first start is
-   its save when sync first opened it. Events made on a fresh start (no
-   progress) go on top of the winning one; events on a start with progress that
-   lost are left out.
-7. **Two devices with progress ask once.** When this device's start has progress
-   and another device's wins, the player picks: keep this device's progress (it
+   its save when sync first opened it. Only events made on the winning start
+   count: what a device did on a start that lost is left out, so a new device
+   can't add its own Welcome picks or pawns on top of another device's save.
+   The App Store unlock isn't progress and is never left out: it comes with
+   the player's Apple ID.
+7. **A device that has played asks once.** When this device is on its own start,
+   has progress there (even if the start was fresh), and another device's start
+   wins, the player picks: keep this device's progress (it
    becomes a chosen start every device follows) or take iCloud's (this device's
    save is kept beside it as `playbook-before-sync-<time>.json`).
 8. **A reset reaches every device.** Starting the save over makes a chosen,

@@ -65,9 +65,10 @@ public let SAVE_SCHEMA: SyncSchema = {
   return SyncSchema(rules)
 }()
 
-/// Whether a save has anything worth keeping: a fresh install's doesn't.
+/// Whether a save has anything worth keeping: a fresh install's doesn't, even with the App
+/// Store unlock credited, since that comes back on any save.
 public func hasProgress(_ state: AppState) -> Bool {
-  state.pawns != 0 || !state.games.isEmpty || !state.playbooks.isEmpty || !state.unlocked.isEmpty
+  state.pawns != 0 || !state.games.isEmpty || !state.playbooks.isEmpty || !state.unlocked.subtracting(state.cashUnlocked).isEmpty
     || state.playGamesPlayed > 0
 }
 
@@ -80,7 +81,7 @@ public struct SyncStart: Equatable, Sendable, Codable {
   public var at: Double
   /// The player picked this device's save over the one in iCloud.
   public var chosen: Bool
-  /// The save had no progress: its events go on top of any other start.
+  /// The save had no progress: any start with progress wins over it.
   public var fresh: Bool
   public var state: SyncValue
 
@@ -174,12 +175,11 @@ public struct SyncReplay: Equatable, Sendable {
   public var skipped: [SyncSkip]
 }
 
-/// The save the events make from `start`, in time order. Events made on another start count
-/// only if that start was fresh. A purchase that would take the pawns below zero is undone
-/// whole: the earlier spend keeps the pawns.
-public func syncReplay(_ start: SyncStart, _ starts: [SyncStart], _ events: [SyncEvent], _ schema: SyncSchema = SAVE_SCHEMA) -> SyncReplay {
-  let fresh = Set(starts.filter(\.fresh).map(\.id))
-  let kept = events.filter { $0.start == start.id || fresh.contains($0.start) }.sorted(by: syncOrder)
+/// The save the events made on `start` make from it, in time order; events made on any other
+/// start don't count. A purchase that would take the pawns below zero is undone whole: the
+/// earlier spend keeps the pawns.
+public func syncReplay(_ start: SyncStart, _ events: [SyncEvent], _ schema: SyncSchema = SAVE_SCHEMA) -> SyncReplay {
+  let kept = events.filter { $0.start == start.id }.sorted(by: syncOrder)
   var state = start.state
   var skipped: [SyncSkip] = []
   var spends: [SyncEvent] = []

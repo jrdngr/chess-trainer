@@ -49,6 +49,20 @@ import Testing
   #expect(pad.state.pawns == 750)
 }
 
+/// A new device with only the App Store unlock credited has nothing of its own to keep: it
+/// takes the save without asking, and keeps the unlock.
+@MainActor @Test func theUnlockAloneIsNoProgress() async throws {
+  let cloud = Cloud()
+  let phone = try await device("iPhone", pawns: 700)
+  let pad = try await device("iPad")
+  #expect(pad.credit(.unlock, transaction: "1", bought: false))
+  cloud.sync(phone)
+  cloud.sync(pad)
+  #expect(pad.syncChoice == nil)
+  #expect(pad.state.pawns == 700)
+  #expect(pad.state.paidUnlock)
+}
+
 /// Two devices spend the same pawns: the later purchase is undone and refunded, and that
 /// device gets the notice naming the device that spent first.
 @MainActor @Test func theLaterSpendIsRefundedWithANotice() async throws {
@@ -149,8 +163,8 @@ import Testing
   #expect(phone.state.playGamesPlayed == 0)
 }
 
-/// A phone whose save moved in from an older version's profile starts sync over: a fresh
-/// device takes the phone's save, along with what that device did before.
+/// A phone whose save moved in from an older version's profile starts sync over. A new device
+/// that has earned something of its own asks; taking the phone's save leaves its own out.
 @MainActor @Test func aMovedSaveReachesAFreshDevice() async throws {
   let cloud = Cloud()
   let storage = MemoryStorage()
@@ -166,7 +180,8 @@ import Testing
   #expect(phone.syncRestart)
   cloud.sync(phone)
   cloud.sync(pad)
-  #expect(pad.syncChoice == nil)
-  #expect(pad.state.pawns == 920)
-  #expect(phone.state.pawns == 920)
+  #expect(pad.syncChoice != nil)
+  pad.chooseSync(keepThisDevice: false)
+  #expect(pad.state.pawns == 900)
+  #expect(phone.state.pawns == 900)
 }
