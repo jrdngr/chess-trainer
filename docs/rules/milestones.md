@@ -1,7 +1,7 @@
 # Milestones
 
 Goals reached once and kept, shown on Home's Milestones card and in its
-sheet. Each one is also a Game Center achievement, under its id. Code:
+sheet. Each one is also a Game Center achievement (rule 11). Code:
 `Milestones.swift`, the counts in `RunController.swift`, and `RunModel.swift`
 in the Game target, which counts each finished game. Tests: the
 `docs/rules/milestones.md` suite in `Tests/SpecTests/Rules/MilestonesRules.swift`.
@@ -45,7 +45,8 @@ in the Game target, which counts each finished game. Tests: the
 10. **Older saves** start the counts at zero, except mates: each checkmate
     you gave in the game history counts toward First Mate and, where it
     was one, Smothered.
-11. **Game Center.** Each milestone is the achievement under its id. While
+11. **Game Center.** Each milestone is the achievement under its id with
+    underscores for hyphens (`deep_run`), as App Store Connect allows. While
     a player is signed in, every milestone further along than Game Center
     last heard is reported as each game ends, in whole percents: 100 once
     earned, never more than 99 before. One at 0 isn't reported. Signing in

@@ -1,6 +1,6 @@
 import Foundation
 
-/// A milestone as Game Center hears it: the achievement under the milestone's id, and how far
+/// A milestone as Game Center hears it: the achievement under `achievementID`, and how far
 /// along it is in whole percents.
 public struct AchievementReport: Equatable, Sendable {
   public var id: String
@@ -9,6 +9,12 @@ public struct AchievementReport: Equatable, Sendable {
     self.id = id
     self.percent = percent
   }
+}
+
+/// The milestone's Game Center id: its id with underscores for hyphens, since App Store
+/// Connect takes only letters, digits, underscores and periods.
+public func achievementID(_ milestoneID: String) -> String {
+  milestoneID.replacingOccurrences(of: "-", with: "_")
 }
 
 /// A milestone's progress in whole percents: 100 only once earned.
@@ -30,7 +36,7 @@ public struct AchievementLedger: Equatable, Sendable {
       let percent = achievementPercent(milestone)
       guard percent > (told[milestone.id] ?? 0) else { continue }
       told[milestone.id] = percent
-      reports.append(AchievementReport(id: milestone.id, percent: percent))
+      reports.append(AchievementReport(id: achievementID(milestone.id), percent: percent))
     }
     return reports
   }
