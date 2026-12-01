@@ -122,6 +122,43 @@ private func replayed(_ start: SyncStart, _ events: [SyncEvent]) throws -> (AppS
     #expect(state.unlocked == ["lensPawns", "lensPlan"])
   }
 
+  /// Rule 5: something bought on two devices before they synced is paid for once: the later
+  /// purchase is undone and its pawns come back.
+  @Test func theSameItemIsBoughtOnce() throws {
+    let plan = try #require(shopItem("lensPlan")).price
+    var base = AppState()
+    base.pawns = plan * 3
+    var phone = base, pad = base
+    phone.buy("lensPlan")
+    pad.buy("lensPlan")
+    let later = try event("b", 1, at: 2, base, pad)
+    let (state, skipped) = try replayed(try start(base), [try event("a", 1, at: 1, base, phone), later])
+    #expect(state.pawns == plan * 2)
+    #expect(state.unlocked == ["lensPlan"])
+    #expect(skipped.map(\.event.id) == [later.id])
+  }
+
+  /// Rule 5: two openings bought on one side on two devices before they synced both paid the
+  /// first step of the ladder: the later one is undone, so the next costs the second step.
+  @Test func openingsPayTheLadder() throws {
+    let tree = openingTree(bookIndex)
+    let white = OPENING_LIST.filter { $0.color == .w }
+    let (first, second) = (white[0], white[1])
+    var base = AppState()
+    base.pawns = 5_000
+    var phone = base, pad = base
+    let phoneBought = phone.buyFamily(first.id, tree)
+    let padBought = pad.buyFamily(second.id, tree)
+    #expect(phoneBought && padBought)
+    let later = try event("b", 1, at: 2, base, pad)
+    let (state, skipped) = try replayed(try start(base), [try event("a", 1, at: 1, base, phone), later])
+    #expect(skipped.map(\.event.id) == [later.id])
+    #expect(state.pawns == 5_000 - FAMILY_FIRST_PRICE)
+    #expect(state.ownsFamily(first.id))
+    #expect(!state.ownsFamily(second.id))
+    #expect(state.families.price(.w) == FAMILY_FIRST_PRICE * 2)
+  }
+
   /// Rule 6: every device follows one start: the latest one a player chose, else the earliest
   /// with progress, else the earliest.
   @Test func oneStartWins() throws {

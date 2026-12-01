@@ -158,7 +158,7 @@ public func winningStart(_ starts: [SyncStart]) -> SyncStart? {
   return byTime.last(where: \.chosen) ?? byTime.first { !$0.fresh } ?? byTime.first
 }
 
-/// A purchase undone in a replay: another device spent the pawns first.
+/// A purchase undone in a replay: another device spent the pawns, or bought it, first.
 public struct SyncSkip: Equatable, Sendable {
   public var event: SyncEvent
   /// The spend that came first: the last one before it from another device.
@@ -175,16 +175,41 @@ public struct SyncReplay: Equatable, Sendable {
   public var skipped: [SyncSkip]
 }
 
+/// Whether a purchase still stands on the save as it is when it replays: nothing in it is owned
+/// already, and no opening pays less than its side's price then. Two devices that bought before they
+/// synced would otherwise both pay the same step of the ladder, or pay twice for one thing.
+func spendsStand(_ spends: [SyncSpend], on state: SyncValue) -> Bool {
+  var owned = Set((state["unlocked"]?.array ?? []).compactMap { value -> String? in
+    if case .string(let id) = value { return id }
+    return nil
+  })
+  var bought: [String: Int64] = [:]
+  for spend in spends {
+    if let opening = curatedOpening(spend.item) {
+      let side = opening.color.rawValue
+      let count = bought[side] ?? state["families"]?["bought"]?[side]?.int ?? 0
+      // Paying less than the ladder asks now means another opening on this side came first.
+      // A later version that raises the ladder has to keep earlier purchases standing here.
+      guard Int64(spend.price) >= Int64(FAMILY_FIRST_PRICE) * (count + 1) else { return false }
+      bought[side] = count + 1
+    } else {
+      guard owned.insert(spend.item).inserted else { return false }
+    }
+  }
+  return true
+}
+
 /// The save the events made on `start` make from it, in time order; events made on any other
-/// start don't count. A purchase that would take the pawns below zero is undone whole: the
-/// earlier spend keeps the pawns.
+/// start don't count. A purchase is undone whole when it would take the pawns below zero, buys
+/// something already owned, or pays an opening's price from before another purchase: the
+/// earlier spend stands.
 public func syncReplay(_ start: SyncStart, _ events: [SyncEvent], _ schema: SyncSchema = SAVE_SCHEMA) -> SyncReplay {
   let kept = events.filter { $0.start == start.id }.sorted(by: syncOrder)
   var state = start.state
   var skipped: [SyncSkip] = []
   var spends: [SyncEvent] = []
   for event in kept {
-    if event.spend != nil, (state["pawns"]?.int ?? 0) + event.pawns < 0 {
+    if let spend = event.spend, (state["pawns"]?.int ?? 0) + event.pawns < 0 || !spendsStand(spend, on: state) {
       skipped.append(SyncSkip(event: event, first: spends.last { $0.device != event.device }))
       continue
     }
