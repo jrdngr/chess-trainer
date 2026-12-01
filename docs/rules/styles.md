@@ -18,8 +18,10 @@ sets. Tests: the `docs/rules/styles.md` suite in
    kind, each showing the same style whatever is yours: the Oak board, a
    Tournament knight, the Lattice back and the rook icon. A tile opens its
    kind's page: Random first, then the plain styles, then the dearer ones
-   under Textured or Weird. A style of yours shows a check and is picked by
-   a tap; one not yours shows its price and opens its Buy sheet. Buying
+   under Textured or Weird. A piece set's tile shows Black's king and
+   White's knight, and its Buy sheet shows all six pieces of each color.
+   A style of yours shows a check and is picked by a tap; one not yours
+   shows its price and opens its Buy sheet. Buying
    takes the price off your pawns and puts the style in use. The style in
    use is outlined.
 3. **Random** draws one of your styles of that kind for every run: each

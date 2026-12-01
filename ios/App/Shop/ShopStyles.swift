@@ -36,7 +36,7 @@ struct ShopStylesRow: View {
   }
 }
 
-/// A style as a small picture: a corner of the board, a knight of the set, a card back,
+/// A style as a small picture: a corner of the board, a king and knight of the set, a card back,
 /// or an icon on the card back in use.
 struct StyleThumb: View {
   let item: StyleItem
@@ -65,10 +65,30 @@ struct StyleThumb: View {
       .frame(width: size, height: size, alignment: .topLeading)
       .clipShape(shape)
     case .pieces:
-      PieceView(piece: BoardPiece(square: "a1", type: .n, color: .w), size: size * 0.82)
-        .environment(\.boardLook, BoardLook(art: BOARD_ART["slate"]!, pieces: PieceArt.sets[item.key]))
+      if shopTile {
+        PieceView(piece: BoardPiece(square: "a1", type: .n, color: .w), size: size * 0.82)
+          .environment(\.boardLook, BoardLook(art: BOARD_ART["slate"]!, pieces: PieceArt.sets[item.key]))
+          .frame(width: size, height: size)
+          .background(shape.fill(SwiftUI.Color(hex: BOARD_ART["slate"]!.dark)))
+      } else {
+        // Black's king on a light half and White's knight on a dark one.
+        let slate = BOARD_ART["slate"]!
+        HStack(spacing: 0) {
+          SwiftUI.Color(hex: slate.light)
+          SwiftUI.Color(hex: slate.dark)
+        }
+        .overlay(alignment: .topLeading) {
+          ZStack(alignment: .topLeading) {
+            PieceView(piece: BoardPiece(square: "a1", type: .k, color: .b), size: size * 0.56)
+              .offset(x: size * 0.02, y: size * 0.22)
+            PieceView(piece: BoardPiece(square: "a1", type: .n, color: .w), size: size * 0.56)
+              .offset(x: size * 0.42, y: size * 0.22)
+          }
+        }
+        .environment(\.boardLook, BoardLook(art: slate, pieces: PieceArt.sets[item.key]))
         .frame(width: size, height: size)
-        .background(shape.fill(SwiftUI.Color(hex: BOARD_ART["slate"]!.dark)))
+        .clipShape(shape)
+      }
     case .cardBack:
       WelcomeCardBack(radius: size * 0.12)
         .environment(\.cardLook, CardLook(back: CARD_BACK_ART[item.key]!, icon: shopTile ? CARD_ICON_ART["none"]! : cardLook.icon))
@@ -129,7 +149,7 @@ struct StylePage: View {
       } onClose: {
         buying = nil
       }
-      .presentationDetents([.height(item.kind == .board || item.kind == .pieces ? 380 : 400)])
+      .presentationDetents([.height(item.kind == .pieces ? 320 : item.kind == .board ? 380 : 400)])
       .presentationBackground(SwiftUI.Color(hex: 0x131317))
     }
   }
@@ -182,7 +202,7 @@ struct StylePage: View {
   }
 }
 
-/// A style's Buy sheet: its picture and name, and Buy or what it costs.
+/// A style's Buy sheet: its picture and name, and Buy or what it costs. A piece set shows all of its pieces.
 private struct StyleBuySheet: View {
   let item: StyleItem
   let onBuy: () -> Void
@@ -203,7 +223,11 @@ private struct StyleBuySheet: View {
         }
       }
       .frame(height: 56)
-      StyleThumb(item: item, size: 180)
+      if item.kind == .pieces {
+        PieceSetStrip(item: item)
+      } else {
+        StyleThumb(item: item, size: 180)
+      }
       if store.state.styleStatus(item) == .buyable {
         Button(action: onBuy) {
           HStack(spacing: 7) {
@@ -223,5 +247,33 @@ private struct StyleBuySheet: View {
     }
     .padding(.horizontal, 20).padding(.top, 10)
     .frame(maxHeight: .infinity, alignment: .top)
+  }
+}
+
+/// A piece set whole: Black's six pieces over White's on two rows of the Slate board.
+private struct PieceSetStrip: View {
+  let item: StyleItem
+
+  private static let order: [PieceType] = [.k, .q, .r, .b, .n, .p]
+
+  var body: some View {
+    let slate = BOARD_ART["slate"]!
+    GeometryReader { geo in
+      let cell = geo.size.width / 6
+      VStack(spacing: 0) {
+        ForEach([ChessCore.Color.b, .w], id: \.self) { color in
+          HStack(spacing: 0) {
+            ForEach(Array(Self.order.enumerated()), id: \.offset) { i, type in
+              PieceView(piece: BoardPiece(square: "a1", type: type, color: color), size: cell * 0.82)
+                .frame(width: cell, height: cell)
+                .background(SwiftUI.Color(hex: (i + (color == .b ? 0 : 1)) % 2 == 0 ? slate.light : slate.dark))
+            }
+          }
+        }
+      }
+    }
+    .aspectRatio(3, contentMode: .fit)
+    .environment(\.boardLook, BoardLook(art: slate, pieces: PieceArt.sets[item.key]))
+    .clipShape(RoundedRectangle(cornerRadius: 18))
   }
 }
