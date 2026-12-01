@@ -12,7 +12,7 @@ struct ChessPlaybookApp: App {
 
   var body: some Scene {
     WindowGroup {
-      // A new session (another profile, or a reset) starts every screen over.
+      // A new session (a reset, say) starts every screen over.
       RootView().id(store.session)
         .environment(store)
         .environment(toasts)
@@ -32,7 +32,7 @@ struct ChessPlaybookApp: App {
           gameCenter.start(store)
           await cash.start(store)
         }
-        // Another profile opened: the unlock, if owned, is its too, and Game Center hears its milestones.
+        // A new session: the unlock, if owned, is credited again, and Game Center hears the milestones.
         .onChange(of: store.session) {
           store.reportAchievements()
           Task { await cash.restore() }

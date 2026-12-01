@@ -45,7 +45,7 @@ suite in `Tests/SpecTests/Rules/ShopRules.swift`.
 5. **Cash buys one thing.** The unlock ($9.99) makes every feature in the
    tree and both endgame families yours, and doubles every pawn earned
    (see [pawns](pawns.md) rule 11); not openings, personalities or styles. It
-   comes back to every profile from the App Store. Until it is bought (even
+   comes back from the App Store. Until it is bought (even
    with every item bought with pawns, as 2x pawns comes only with it),
    Playbook Pro is a line at the top of the Shop with its price key.
    Tapping the line opens a short card over the Shop, which does not move:

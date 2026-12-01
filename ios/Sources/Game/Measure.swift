@@ -126,7 +126,7 @@ final class MeasureBot {
 }
 
 extension HeadlessApp {
-  /// Play `options.runs` runs with a bot on your side and count each. The profile owns every
+  /// Play `options.runs` runs with a bot on your side and count each. The save owns every
   /// feature, so every strategy can run; `onRun` sees each run as it ends.
   public func measure(_ options: MeasureOptions, seed: UInt32, onRun: (MeasuredRun) -> Void = { _ in }) async throws -> [MeasuredRun] {
     if !state.settings.seenIntro {

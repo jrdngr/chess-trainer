@@ -1,3 +1,4 @@
+import Foundation
 import Game
 import Model
 import Testing
@@ -19,19 +20,41 @@ import Testing
   }
 }
 
-/// Profiles keep their own saves: a new one starts fresh, and switching back finds the first as it was.
-@MainActor @Test func profilesKeepTheirOwnSaves() async throws {
-  try await headless { app in
-    onboard(app)
-    let first = app.store.profiles.active
-    let playbooks = app.state.playbooks
-    app.store.createProfile("Second")
-    #expect(app.screen == .welcome)
-    #expect(app.state.playbookList.isEmpty)
-    app.store.switchProfile(first)
-    #expect(app.screen == .home)
-    #expect(app.state.playbooks == playbooks)
-  }
+/// Saves rule 3: an older version's profile in use becomes the save; the main save it replaces
+/// is kept beside it, and sync starts over.
+@MainActor @Test func theProfileInUseBecomesTheSave() async throws {
+  let storage = MemoryStorage()
+  var main = AppState()
+  main.pawns = 100
+  var mine = AppState()
+  mine.pawns = 900
+  mine.playGamesPlayed = 12
+  try storage.write(SavePaths.save, JSONEncoder().encode(main))
+  try storage.write(SavePaths.folder("mine") + "/playbook.json", JSONEncoder().encode(mine))
+  try storage.write("profiles.json", Data(#"{"profiles":[{"id":"main","name":"Main"},{"id":"mine","name":"Mine"}],"active":"mine"}"#.utf8))
+  let store = AppStore(storage: storage)
+  await store.load(book: nil)
+  #expect(store.state.pawns == 900)
+  #expect(store.state.playGamesPlayed == 12)
+  #expect(store.syncRestart)
+  #expect(!storage.exists("profiles.json"))
+  let kept = storage.files.keys.filter { $0.hasPrefix(SavePaths.folder(SavePaths.mainId) + "/playbook-before-profiles-") }
+  #expect(kept.count == 1)
+  let old = try JSONDecoder().decode(AppState.self, from: storage.read(try #require(kept.first)))
+  #expect(old.pawns == 100)
+}
+
+/// Saves rule 3: on the main profile already, the save stays as it was.
+@MainActor @Test func theMainProfileStaysTheSave() async throws {
+  let storage = MemoryStorage()
+  var main = AppState()
+  main.pawns = 100
+  try storage.write(SavePaths.save, JSONEncoder().encode(main))
+  try storage.write("profiles.json", Data(#"{"profiles":[{"id":"main","name":"Main"},{"id":"mine","name":"Mine"}],"active":"main"}"#.utf8))
+  let store = AppStore(storage: storage)
+  await store.load(book: nil)
+  #expect(store.state.pawns == 100)
+  #expect(!store.syncRestart)
 }
 
 /// The same seed plays the same game: a headless run replays exactly.

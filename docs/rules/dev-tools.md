@@ -2,7 +2,7 @@
 
 What the Developer screen changes, for testing on a phone. Debug builds, run
 from Xcode, show it as the last row of Settings; Release builds (TestFlight and
-the App Store) don't, so a player has one profile. Code: `DevTools.swift` in
+the App Store) don't. Code: `DevTools.swift` in
 Model and in the Game target, and `DeveloperView` in the app, which also checks
 the build. Tests: the `docs/rules/dev-tools.md` suite in
 `Tests/SpecTests/Rules/DevToolsRules.swift`, and
@@ -31,16 +31,16 @@ the build. Tests: the `docs/rules/dev-tools.md` suite in
    An opening's form is set green, middle, red or empty, or every opening
    green.
 8. **The clock** runs whole days ahead. It belongs to the device, kept over
-   relaunches and every profile; Home shows "+N days" while it runs ahead.
+   relaunches and a reset; Home shows "+N days" while it runs ahead.
    A pinned clock (tests, replays) doesn't move. A Release build ignores
    the clock and every other developer setting the device kept.
 9. **The App Store unlock** can be ignored on the device: one the App Store
    hands back as owned isn't credited, so the unlock shows and can be bought
    again, and buying it credits it. Forgetting credited purchases lets any
    transaction credit once more.
-10. **Profiles** live here. A new one opens on Welcome. Duplicate copies the
-   profile in use to a new one, which opens; the original stays as it was.
+10. **Reset save** starts the save over on Welcome, on every device it syncs
+   to.
 11. **The save** goes out as JSON and comes back in by paste, replacing the
-   profile in use. A paste that isn't a save at this version changes nothing.
-12. **Replay Welcome** opens Welcome again on the profile in use. Its
+   save. A paste that isn't a save at this version changes nothing.
+12. **Replay Welcome** opens Welcome again on the save. Its
    Playbook stays, and the openings picked go in beside it.

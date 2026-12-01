@@ -3,7 +3,7 @@ import Model
 import SwiftUI
 import UIKit
 
-/// Export: this profile whole, its games with their events, or its Playbook, each sent
+/// Export: the save whole, its games with their events, or its Playbook, each sent
 /// through the share sheet as a file.
 struct ExportView: View {
   @Environment(AppStore.self) private var store
@@ -78,7 +78,7 @@ struct ExportView: View {
   private var stamp: String { ISO8601DateFormatter().string(from: Date()) }
 
   private func everything() -> Data? {
-    try? exportJson(ProfileExport(exportedAt: stamp, profile: store.profiles.activeProfile.name, state: store.state))
+    try? exportJson(ProfileExport(exportedAt: stamp, profile: "Main", state: store.state))
   }
 
   private func playbook() -> Data? {

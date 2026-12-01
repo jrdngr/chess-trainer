@@ -3,7 +3,7 @@ import Game
 import Model
 import SwiftUI
 
-/// The first screen a new profile sees: the app's name, then a deck of opening
+/// The first screen a new save sees: the app's name, then a deck of opening
 /// cards dealt into a fan once, then Recommend some openings or Choose my openings.
 struct WelcomeView: View {
   let onRecommend: () -> Void

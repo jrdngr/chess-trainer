@@ -1,6 +1,6 @@
 # Sync
 
-How a profile's progress follows the player across devices. Code:
+How the save follows the player across devices. Code:
 `SyncOps.swift`, `SyncLog.swift` (Model), `Sync.swift` (Game). Tests: rules 1 to 6
 in the `docs/rules/sync.md` suite in `Tests/SpecTests/Rules/SyncRules.swift`;
 rules 5 (the notice) and 6 to 9 on a device in `Tests/FlowTests/SyncFlowTests.swift`.
@@ -23,19 +23,20 @@ rules 5 (the notice) and 6 to 9 on a device in `Tests/FlowTests/SyncFlowTests.sw
    the same model.
 6. **One start.** Every device builds on one start: the latest a player chose,
    else the earliest with progress, else the earliest. A device's first start is
-   its save when sync first opened the profile. Events made on a fresh start (no
+   its save when sync first opened it. Events made on a fresh start (no
    progress) go on top of the winning one; events on a start with progress that
    lost are left out.
 7. **Two devices with progress ask once.** When this device's start has progress
    and another device's wins, the player picks: keep this device's progress (it
    becomes a chosen start every device follows) or take iCloud's (this device's
    save is kept beside it as `playbook-before-sync-<time>.json`).
-8. **A reset reaches every device.** Starting a profile over makes a chosen,
+8. **A reset reaches every device.** Starting the save over makes a chosen,
    fresh start.
-9. **Profiles follow too.** A profile made, renamed or deleted on one device is
-   made, renamed or deleted on the others; the latest change wins. Each
-   profile syncs on its own.
+9. **One save.** A device syncs its one save. Records an older version made
+   for its other profiles are passed over. When a device's save moves in from
+   one of those profiles (saves rule 3), sync starts over there: the save is a
+   new start, and everything in iCloud is read again.
 
-iCloud keeps every start, event and profile change as its own record in
+iCloud keeps every start and event as its own record in
 CloudKit's private database, written once and never changed
 (`App/Store/CloudSync.swift`).

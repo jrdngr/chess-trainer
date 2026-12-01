@@ -41,12 +41,12 @@ import Testing
   #expect(store.dev.daysAhead == 0 && !store.dev.ignoreStoreUnlock)
 }
 
-/// Rule 8: the clock's days ahead belong to the device: kept over a relaunch and on every profile.
+/// Rule 8: the clock's days ahead belong to the device: kept over a reset and a relaunch.
 @MainActor @Test func theClockBelongsToTheDevice() async throws {
   let storage = MemoryStorage()
   try await HeadlessApp.run(book: BOOK, storage: storage) { app in
     app.store.travel(days: 3)
-    app.store.createProfile("Second")
+    app.store.resetSave()
     #expect(app.store.dev.daysAhead == 3)
   }
   try await HeadlessApp.run(book: BOOK, storage: storage) { app in
@@ -73,29 +73,23 @@ import Testing
   }
 }
 
-/// Rule 10: a new profile opens on Welcome; Duplicate copies the profile in use to a new one,
-/// which opens, and the original stays as it was.
-@MainActor @Test func duplicateCopiesTheProfile() async throws {
-  try await headless(everything: false) { app in
+/// Rule 10: Reset save starts over on Welcome, and the next launch finds it fresh too.
+@MainActor @Test func resetStartsTheSaveOver() async throws {
+  let storage = MemoryStorage()
+  try await HeadlessApp.run(book: BOOK, storage: storage) { app in
     onboard(app)
     app.store.devUpdate { $0.devAddPawns(500) }
-    let first = app.store.profiles.active
-    let before = app.state
-    app.store.duplicateProfile()
-    #expect(app.store.profiles.active != first)
-    #expect(app.store.profiles.activeProfile.name == "Main copy")
-    #expect(app.state == before)
-
-    app.store.devUpdate { $0.devAddPawns(100) }
-    app.store.switchProfile(first)
-    #expect(app.state.pawns == 500)
-
-    app.store.createProfile("")
+    app.store.resetSave()
     #expect(app.screen == .welcome)
+    #expect(app.state.pawns == 0)
+  }
+  try await HeadlessApp.run(book: BOOK, storage: storage) { app in
+    #expect(app.screen == .welcome)
+    #expect(app.state.pawns == 0)
   }
 }
 
-/// Rule 11: a save exported and pasted into another profile reads back the same; a paste that
+/// Rule 11: a save exported and pasted back in after a reset reads back the same; a paste that
 /// isn't a save at this version changes nothing.
 @MainActor @Test func aSaveGoesOutAndBackIn() async throws {
   try await headless(everything: false) { app in
@@ -103,7 +97,7 @@ import Testing
     app.store.devUpdate { $0.devAddPawns(1_234) }
     let saved = try #require(app.store.exportSave())
     let before = app.state
-    app.store.createProfile("Fresh")
+    app.store.resetSave()
     #expect(app.store.importSave(saved))
     #expect(app.state == before)
     #expect(app.screen == .home)

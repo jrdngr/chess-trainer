@@ -22,7 +22,7 @@ import Testing
     var state = AppState()
     state.pawns = pawns
     state.playGamesPlayed = 4
-    try storage.write(ProfileList.savePath(ProfileList.mainId), JSONEncoder().encode(state))
+    try storage.write(SavePaths.save, JSONEncoder().encode(state))
   }
   let store = AppStore(storage: storage, deviceName: name)
   await store.load(book: nil)
@@ -135,45 +135,38 @@ import Testing
   #expect(phone.state.pawns == 300)
 }
 
-/// Starting a profile over starts it over on every device.
+/// Starting the save over starts it over on every device.
 @MainActor @Test func aResetReachesEveryDevice() async throws {
   let cloud = Cloud()
   let phone = try await device("iPhone", pawns: 700)
   let pad = try await device("iPad")
   cloud.sync(phone)
   cloud.sync(pad)
-  pad.resetProfile()
+  pad.resetSave()
   cloud.sync(pad)
   cloud.sync(phone)
   #expect(phone.state.pawns == 0)
   #expect(phone.state.playGamesPlayed == 0)
 }
 
-/// A profile made on one device shows up on the other with its progress; a rename and a
-/// delete follow it.
-@MainActor @Test func profilesFollowTheirChanges() async throws {
+/// A phone whose save moved in from an older version's profile starts sync over: a fresh
+/// device takes the phone's save, along with what that device did before.
+@MainActor @Test func aMovedSaveReachesAFreshDevice() async throws {
   let cloud = Cloud()
-  let phone = try await device("iPhone", pawns: 100)
+  let storage = MemoryStorage()
+  var mine = AppState()
+  mine.pawns = 900
+  mine.playGamesPlayed = 12
+  try storage.write(SavePaths.folder("mine") + "/playbook.json", JSONEncoder().encode(mine))
+  try storage.write("profiles.json", Data(#"{"active":"mine"}"#.utf8))
   let pad = try await device("iPad")
+  pad.update { $0.earn(20) }
+  cloud.sync(pad)
+  let phone = try await device("iPhone", storage: storage)
+  #expect(phone.syncRestart)
   cloud.sync(phone)
   cloud.sync(pad)
-  phone.createProfile("Kid")
-  let kid = phone.profiles.active
-  phone.update { $0.earn(40) }
-  cloud.sync(phone)
-  cloud.sync(pad)
-  #expect(pad.profiles.profiles.map(\.name) == ["Main", "Kid"])
-  pad.switchProfile(kid)
-  #expect(pad.state.pawns == 40)
-
-  pad.renameProfile(kid, "Sam")
-  cloud.sync(pad)
-  cloud.sync(phone)
-  #expect(phone.profiles.profiles.map(\.name) == ["Main", "Sam"])
-
-  phone.deleteProfile(kid)
-  cloud.sync(phone)
-  cloud.sync(pad)
-  #expect(pad.profiles.profiles.map(\.id) == [ProfileList.mainId])
-  #expect(pad.state.pawns == 100)
+  #expect(pad.syncChoice == nil)
+  #expect(pad.state.pawns == 920)
+  #expect(phone.state.pawns == 920)
 }

@@ -7,7 +7,7 @@ public struct SyncDevice: Equatable, Sendable, Codable {
   public var name: String
 }
 
-/// A profile's sync record on this device: the starts it knows, every event (its own and
+/// The save's sync record on this device: the starts it knows, every event (its own and
 /// other devices'), and what has gone up to iCloud.
 struct SyncLedger: Codable {
   /// The start this device's new events build on.
@@ -53,50 +53,26 @@ public enum SyncStatus: String, Sendable {
   case off = "Off for this app"
 }
 
-/// A profile as iCloud keeps it: its name, or that it was deleted, as of `at`.
-public struct SyncProfile: Equatable, Sendable, Codable {
-  public var id: String
-  public var name: String
-  public var at: Double
-  public var deleted: Bool
-
-  public init(id: String, name: String, at: Double, deleted: Bool = false) {
-    self.id = id
-    self.name = name
-    self.at = at
-    self.deleted = deleted
-  }
-}
-
-/// One thing iCloud keeps: a profile's latest change, or a start or an event of one. Each is
-/// written once: a profile's next change is a new record.
+/// One thing iCloud keeps: a start or an event. Each is written once. Names carry the save's
+/// folder id; records under any other id came from older versions' profiles and are passed over.
 public enum SyncRecord: Equatable, Sendable {
-  case profile(SyncProfile)
-  case start(profile: String, SyncStart)
-  case event(profile: String, SyncEvent)
+  case start(SyncStart)
+  case event(SyncEvent)
 
   /// Its name in iCloud.
   public var id: String {
     switch self {
-    case .profile(let p): "profile.\(p.id).\(Int64(p.at))"
-    case .start(let profile, let start): "start.\(profile).\(start.id)"
-    case .event(let profile, let event): "event.\(profile).\(event.id)"
+    case .start(let start): "start.\(SavePaths.mainId).\(start.id)"
+    case .event(let event): "event.\(SavePaths.mainId).\(event.id)"
     }
   }
 
-  /// The record a name belongs to: its kind, its profile, and its own id.
-  static func parse(_ id: String) -> (kind: String, profile: String, item: String)? {
+  /// The start's or event's own id, for a record of the save.
+  static func item(_ id: String) -> String? {
     let parts = id.split(separator: ".", maxSplits: 2).map(String.init)
-    guard parts.count == 3 else { return nil }
-    return (parts[0], parts[1], parts[2])
+    guard parts.count == 3, parts[0] != "profile", parts[1] == SavePaths.mainId else { return nil }
+    return parts[2]
   }
-}
-
-/// The profiles iCloud knows of, kept beside the profile list: each one's latest change, and
-/// which of them iCloud has.
-struct SyncProfiles: Codable {
-  var known: [String: SyncProfile] = [:]
-  var sent: Set<String> = []
 }
 
 /// Purchases undone because another device spent the pawns first.
@@ -131,9 +107,8 @@ private func spendName(_ item: String) -> String {
 }
 
 extension AppStore {
-  private func ledgerFile(_ profile: String) -> String { sibling(ProfileList.savePath(profile), "sync.json") }
-  private func eventsFile(_ profile: String) -> String { sibling(ProfileList.savePath(profile), "sync-events.jsonl") }
-  private var syncProfilesFile: String { "sync-profiles.json" }
+  private var ledgerFile: String { sibling(SavePaths.save, "sync.json") }
+  private var eventsFile: String { sibling(SavePaths.save, "sync-events.jsonl") }
 
   /// This device's id and model for sync, made up on first launch.
   func loadSyncDevice() {
@@ -151,11 +126,11 @@ extension AppStore {
   /// The refund notice, seen.
   public func dismissRefundNotice() { refundSkips = [] }
 
-  // MARK: The active profile
+  // MARK: The save
 
-  /// Open the active profile's sync record and replay what came in while it was closed. A
-  /// profile seen for the first time starts from its save; a reset one starts fresh on every
-  /// device (`chosen`).
+  /// Open the save's sync record and replay what came in while the app was closed. A save seen
+  /// by sync for the first time becomes a start; a reset one starts fresh on every device
+  /// (`chosen`).
   func openLedger(chosen: Bool = false) {
     ledger = nil
     syncEvents = []
@@ -164,18 +139,16 @@ extension AppStore {
     refundSkips = []
     guard !saveBlocked, !syncHeld, let base = try? SyncValue.of(state) else { return }
     syncBase = base
-    let profile = profiles.active
-    if !chosen, let saved = storedLedger(profile) {
+    if !chosen, let saved = storedLedger() {
       ledger = saved
-      syncEvents = storedEvents(profile)
-      // A profile that came from another device has no start of this device's yet: the save
-      // it has here, if any, becomes one.
+      syncEvents = storedEvents()
+      // A record with no start of this device's yet: the save it has here, if any, becomes one.
       if saved.current.isEmpty && hasProgress(state) { addStart(chosen: false) }
       // The save already holds every event replayed last time and this device's own since.
       if saved.replayed != replayKey(saved) || winningStart(saved.starts)?.id != saved.current { resolveSync() }
       return
     }
-    storage.remove(eventsFile(profile))
+    storage.remove(eventsFile)
     ledger = SyncLedger(current: "")
     addStart(chosen: chosen)
     resolveSync()
@@ -194,27 +167,30 @@ extension AppStore {
     syncChanged?()
   }
 
-  private func storedLedger(_ profile: String) -> SyncLedger? {
-    guard let data = try? storage.read(ledgerFile(profile)) else { return nil }
+  private func storedLedger() -> SyncLedger? {
+    guard let data = try? storage.read(ledgerFile) else { return nil }
     return try? JSONDecoder().decode(SyncLedger.self, from: data)
   }
 
-  private func storedEvents(_ profile: String) -> [SyncEvent] {
-    guard let data = try? storage.read(eventsFile(profile)) else { return [] }
+  private func storedEvents() -> [SyncEvent] {
+    guard let data = try? storage.read(eventsFile) else { return [] }
     return data.split(separator: UInt8(ascii: "\n")).compactMap { try? JSONDecoder().decode(SyncEvent.self, from: Data($0)) }
   }
 
   private func writeLedger() {
     guard let ledger else { return }
-    write(ledger, profiles.active)
+    try? storage.write(ledgerFile, JSONEncoder().encode(ledger))
   }
 
-  private func write(_ ledger: SyncLedger, _ profile: String) {
-    try? storage.write(ledgerFile(profile), JSONEncoder().encode(ledger))
+  /// Sync starts over here: the save's record goes, and the next opening makes the save a new start.
+  func forgetSync() {
+    storage.remove(ledgerFile)
+    storage.remove(eventsFile)
+    syncRestart = true
   }
 
-  /// Events added to a profile's file, and to the active profile's list.
-  private func keep(_ events: [SyncEvent], _ profile: String) {
+  /// Events added to the file and the list.
+  private func keep(_ events: [SyncEvent]) {
     guard !events.isEmpty else { return }
     var lines = Data()
     for event in events {
@@ -222,8 +198,8 @@ extension AppStore {
       lines.append(line)
       lines.append(UInt8(ascii: "\n"))
     }
-    try? storage.append(eventsFile(profile), lines)
-    if profile == profiles.active { syncEvents += events }
+    try? storage.append(eventsFile, lines)
+    syncEvents += events
   }
 
   /// The change a save made, as this device's next event.
@@ -239,7 +215,7 @@ extension AppStore {
       device: syncDevice.id, deviceName: syncDevice.name, seq: ledger.seq, at: ledger.latest, start: ledger.current,
       ops: ops, spend: spends.isEmpty ? nil : spends)
     self.ledger = ledger
-    keep([event], profiles.active)
+    keep([event])
     writeLedger()
     syncChanged?()
   }
@@ -270,7 +246,7 @@ extension AppStore {
     if next != state {
       state = next
       if let data = try? JSONEncoder().encode(state) {
-        try? storage.write(ProfileList.savePath(profiles.active), data)
+        try? storage.write(SavePaths.save, data)
         syncBase = try? SyncValue(json: data)
       }
     }
@@ -292,7 +268,7 @@ extension AppStore {
     } else {
       if let data = try? JSONEncoder().encode(state) {
         let stamp = Int(Env.now() / 1000)
-        try? storage.write(sibling(ProfileList.savePath(profiles.active), "playbook-before-sync-\(stamp).json"), data)
+        try? storage.write(sibling(SavePaths.save, "playbook-before-sync-\(stamp).json"), data)
       }
       ledger.current = winner.id
       self.ledger = ledger
@@ -301,142 +277,52 @@ extension AppStore {
     resolveSync()
   }
 
-  // MARK: Profiles
-
-  /// The profile list as iCloud should know it: every profile here, as of no time at all, so
-  /// any rename or delete from another device wins over it.
-  func loadSyncProfiles() {
-    var saved = (try? storage.read(syncProfilesFile)).flatMap { try? JSONDecoder().decode(SyncProfiles.self, from: $0) } ?? SyncProfiles()
-    for profile in profiles.profiles where saved.known[profile.id] == nil {
-      saved.known[profile.id] = SyncProfile(id: profile.id, name: profile.name, at: 0)
-    }
-    syncProfiles = saved
-    writeSyncProfiles()
-  }
-
-  private func writeSyncProfiles() {
-    try? storage.write(syncProfilesFile, JSONEncoder().encode(syncProfiles))
-  }
-
-  /// A profile made, renamed or deleted here.
-  func profileChanged(_ id: String, deleted: Bool = false) {
-    let name = profiles.profiles.first { $0.id == id }?.name ?? syncProfiles.known[id]?.name ?? ""
-    syncProfiles.known[id] = SyncProfile(id: id, name: name, at: Env.now(), deleted: deleted)
-    writeSyncProfiles()
-    syncChanged?()
-  }
-
-  /// A profile from iCloud: the latest change to it wins.
-  private func receive(_ profile: SyncProfile) {
-    if let known = syncProfiles.known[profile.id], known.at >= profile.at { return }
-    syncProfiles.known[profile.id] = profile
-    let here = profiles.profiles.contains { $0.id == profile.id }
-    if profile.deleted {
-      guard here else { return }
-      let wasActive = profile.id == profiles.active
-      guard profiles.remove(profile.id) else { return }
-      saveProfiles()
-      removeSave(profile.id)
-      if wasActive { readState() }
-    } else if here {
-      profiles.rename(profile.id, profile.name)
-      saveProfiles()
-    } else {
-      let active = profiles.active
-      profiles.add(profile.name, id: profile.id)
-      profiles.activate(active)
-      saveProfiles()
-    }
-  }
-
   // MARK: iCloud
 
-  /// What iCloud doesn't have yet: profile changes, and this device's starts and events in
-  /// every profile, or only the one in use.
-  public func syncPending(activeOnly: Bool = false) -> [SyncRecord] {
-    var out = syncProfiles.known.values.sorted { $0.id < $1.id }.map(SyncRecord.profile)
-      .filter { !syncProfiles.sent.contains($0.id) }
-    for profile in profiles.profiles.map(\.id) where !activeOnly || profile == profiles.active {
-      let active = profile == profiles.active
-      guard let ledger = active ? ledger : storedLedger(profile) else { continue }
-      let events = active ? syncEvents : storedEvents(profile)
-      out += ledger.starts.filter { $0.device == syncDevice.id && !ledger.sent.contains($0.id) }.map { .start(profile: profile, $0) }
-      out += events.filter { $0.device == syncDevice.id && !ledger.sent.contains($0.id) }.map { .event(profile: profile, $0) }
-    }
-    return out
+  /// What iCloud doesn't have yet: this device's starts and events.
+  public func syncPending() -> [SyncRecord] {
+    guard let ledger else { return [] }
+    return ledger.starts.filter { $0.device == syncDevice.id && !ledger.sent.contains($0.id) }.map(SyncRecord.start)
+      + syncEvents.filter { $0.device == syncDevice.id && !ledger.sent.contains($0.id) }.map(SyncRecord.event)
   }
 
   /// iCloud lost everything (another account, its data cleared, or another environment): all of it goes up again.
   public func syncForgetSent() {
-    syncProfiles.sent = []
-    writeSyncProfiles()
-    for profile in profiles.profiles.map(\.id) {
-      if profile == profiles.active {
-        ledger?.sent = []
-        writeLedger()
-      } else if var stored = storedLedger(profile) {
-        stored.sent = []
-        write(stored, profile)
-      }
-    }
+    ledger?.sent = []
+    writeLedger()
   }
 
   /// iCloud has these now.
   public func syncSent(_ ids: [String]) {
-    var byProfile: [String: [String]] = [:]
-    for id in ids {
-      guard let parsed = SyncRecord.parse(id) else { continue }
-      if parsed.kind == "profile" {
-        syncProfiles.sent.insert(id)
-      } else {
-        byProfile[parsed.profile, default: []].append(parsed.item)
-      }
-    }
-    writeSyncProfiles()
-    for (profile, items) in byProfile {
-      if profile == profiles.active {
-        ledger?.sent.formUnion(items)
-        writeLedger()
-      } else if var stored = storedLedger(profile) {
-        stored.sent.formUnion(items)
-        write(stored, profile)
-      }
-    }
+    ledger?.sent.formUnion(ids.compactMap(SyncRecord.item))
+    writeLedger()
   }
 
-  /// Records from iCloud, made on other devices: profiles come and go, and each profile's save
-  /// becomes what every device's events make together.
+  /// Records from iCloud, made on other devices: the save becomes what every device's events
+  /// make together.
   public func syncReceive(_ records: [SyncRecord]) {
-    var starts: [String: [SyncStart]] = [:]
-    var events: [String: [SyncEvent]] = [:]
+    guard var ledger else { return }
+    var knownStarts = Set(ledger.starts.map(\.id))
+    var known = Set(syncEvents.map(\.id))
+    var newStarts: [SyncStart] = []
+    var new: [SyncEvent] = []
     for record in records {
       switch record {
-      case .profile(let profile):
-        receive(profile)
-        syncProfiles.sent.insert(record.id)
-      case .start(let profile, let start):
-        starts[profile, default: []].append(start)
-      case .event(let profile, let event):
-        events[profile, default: []].append(event)
+      case .start(let start) where start.device != syncDevice.id && knownStarts.insert(start.id).inserted:
+        newStarts.append(start)
+      case .event(let event) where event.device != syncDevice.id && known.insert(event.id).inserted:
+        new.append(event)
+      default:
+        break
       }
     }
-    writeSyncProfiles()
-    for profile in Set(starts.keys).union(events.keys) where profiles.profiles.contains(where: { $0.id == profile }) {
-      let active = profile == profiles.active
-      if active && ledger == nil { continue }
-      var stored = (active ? ledger : storedLedger(profile)) ?? SyncLedger(current: "")
-      let knownStarts = Set(stored.starts.map(\.id))
-      let newStarts = (starts[profile] ?? []).filter { !knownStarts.contains($0.id) && $0.device != syncDevice.id }
-      let known = Set((active ? syncEvents : storedEvents(profile)).map(\.id))
-      let new = (events[profile] ?? []).filter { !known.contains($0.id) && $0.device != syncDevice.id }
-      guard !newStarts.isEmpty || !new.isEmpty else { continue }
-      stored.starts += newStarts
-      stored.latest = max(stored.latest, new.map(\.at).max() ?? 0)
-      stored.sent.formUnion(newStarts.map(\.id) + new.map(\.id))
-      if active { ledger = stored }
-      write(stored, profile)
-      keep(new, profile)
-      if active { resolveSync() }
-    }
+    guard !newStarts.isEmpty || !new.isEmpty else { return }
+    ledger.starts += newStarts
+    ledger.latest = max(ledger.latest, new.map(\.at).max() ?? 0)
+    ledger.sent.formUnion(newStarts.map(\.id) + new.map(\.id))
+    self.ledger = ledger
+    writeLedger()
+    keep(new)
+    resolveSync()
   }
 }

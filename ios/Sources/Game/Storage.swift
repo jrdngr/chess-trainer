@@ -1,7 +1,7 @@
 import Foundation
 
-/// Where the app keeps its files, by path under one folder: the profile list,
-/// each profile's save, and this device's backup record.
+/// Where the app keeps its files, by path under one folder: the save, its sync record, and
+/// this device's own settings.
 public protocol SaveStorage: AnyObject {
   func exists(_ path: String) -> Bool
   func read(_ path: String) throws -> Data

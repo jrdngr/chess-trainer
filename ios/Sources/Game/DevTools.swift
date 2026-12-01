@@ -1,7 +1,7 @@
 import Foundation
 import Model
 
-/// The developer tools on the store: changes to the save that log nothing, profiles, the clock,
+/// The developer tools on the store: changes to the save that log nothing, a reset, the clock,
 /// and the save itself in and out. Only Debug builds show them.
 extension AppStore {
   static let devFile = "dev.json"
@@ -41,19 +41,6 @@ extension AppStore {
     devUpdate { $0.devSetOpening(id, owned: owned, tree) }
   }
 
-  /// The profile in use copied to a new one, which opens.
-  public func duplicateProfile() {
-    save()
-    guard let data = try? JSONEncoder().encode(state) else { return }
-    let name = profiles.cleanName("\(profiles.activeProfile.name) copy")
-    let id = UUID().uuidString.lowercased()
-    try? storage.write(ProfileList.savePath(id), data)
-    profiles.add(name, id: id)
-    saveProfiles()
-    profileChanged(id)
-    readState()
-  }
-
   /// The save as JSON, as it is written to disk.
   public func exportSave() -> Data? {
     let encoder = JSONEncoder()
@@ -61,7 +48,7 @@ extension AppStore {
     return try? encoder.encode(state)
   }
 
-  /// A save pasted in replaces the profile in use. One this version can't read, or from an older
+  /// A save pasted in replaces the one in use. One this version can't read, or from an older
   /// version, changes nothing. Returns whether it was taken.
   @discardableResult
   public func importSave(_ data: Data) -> Bool {

@@ -28,21 +28,17 @@ public final class AppStore {
   /// What Game Center has been told this launch.
   @ObservationIgnored private var achievementLedger = AchievementLedger()
 
-  /// The profiles on this device and the one in use.
-  public internal(set) var profiles = ProfileList()
-  /// Changes whenever the state is swapped out (a switch or a reset), so screens start over.
+  /// Changes whenever the state is swapped out (a reset, say), so screens start over.
   public private(set) var session = UUID()
   /// The developer tools' settings for this device.
   public internal(set) var dev = DevSettings()
   /// Whether this build may use the developer settings: Release builds don't, whatever the device kept.
   public var devAllowed = true
-  /// Settings was open when the session changed under it: Home opens it again.
-  @ObservationIgnored private var settingsHeld = false
 
   /// Whether this device's progress is reaching iCloud, as the app last heard.
   public var syncStatus = SyncStatus.on
-  /// Profiles whose save failed to load here: they opened on a fresh start, which isn't synced
-  /// until the profile is reset.
+  /// Saves that failed to load here, by folder id: the app opened on a fresh start, which isn't
+  /// synced until the save is reset.
   public private(set) var held: [String] = []
   /// The clock, the engines and where signals go.
   @ObservationIgnored public let services: GameServices
@@ -54,9 +50,9 @@ public final class AppStore {
 
   /// This device as sync knows it.
   @ObservationIgnored var syncDevice = SyncDevice(id: "", name: "")
-  /// The active profile's sync record; nil while its save can't be read.
+  /// The save's sync record; nil while the save can't be read.
   @ObservationIgnored var ledger: SyncLedger?
-  /// Every event the active profile has, from every device.
+  /// Every event the save has, from every device.
   @ObservationIgnored var syncEvents: [SyncEvent] = []
   /// The save as of the last event: the next save's change is found against it.
   @ObservationIgnored var syncBase: SyncValue?
@@ -64,14 +60,14 @@ public final class AppStore {
   public internal(set) var syncChoice: SyncChoice?
   /// Purchases another device's earlier spend undid, for the refund notice.
   var refundSkips: [SyncSkip] = []
-  /// The profile list as iCloud knows it.
-  @ObservationIgnored var syncProfiles = SyncProfiles()
+  /// Sync started over on this device: the app reads iCloud again from the beginning.
+  @ObservationIgnored public var syncRestart = false
   /// Something new for iCloud: the app sends it.
   @ObservationIgnored public var syncChanged: (() -> Void)?
 
   private let heldFile = "held.json"
   private let profilesFile = "profiles.json"
-  private var file: String { ProfileList.savePath(profiles.active) }
+  private var file: String { SavePaths.save }
 
   /// `storage` holds the saves; `deviceName` is this device's model.
   public init(storage: SaveStorage, services: GameServices = GameServices(), deviceName: String = "Device") {
@@ -90,19 +86,16 @@ public final class AppStore {
     loadHeld()
     loadSyncDevice()
     loadDev()
-    if let data = try? storage.read(profilesFile), let list = try? JSONDecoder().decode(ProfileList.self, from: data) {
-      profiles = list
-    }
+    takeProfileInUse()
     if let built {
       index = built.0
       tree = built.1
       catalog = pickerCatalog(built.1)
     }
-    loadSyncProfiles()
     readState()
   }
 
-  /// Read the active profile's save into `state`; none yet is a fresh start. A `fresh` one
+  /// Read the save into `state`; none yet is a fresh start. A `fresh` one
   /// (a reset) starts over on every device it syncs to.
   func readState(fresh: Bool = false) {
     state = AppState()
@@ -131,7 +124,7 @@ public final class AppStore {
       // The next save would overwrite it with a fresh state: keep the unreadable one beside it.
       print("load failed: \(error)")
       keepUnreadable(data)
-      hold(profiles.active)
+      hold(SavePaths.mainId)
     }
   }
 
@@ -141,71 +134,40 @@ public final class AppStore {
     try? storage.write(sibling(file, "playbook-unreadable-\(stamp).json"), data)
   }
 
-  func saveProfiles() {
-    do {
-      try storage.write(profilesFile, JSONEncoder().encode(profiles))
-    } catch {
-      print("save failed: \(error)")
+  /// An older version's profiles: the one the player was on becomes the save. The main save it
+  /// replaces is kept beside it, and every other profile's folder stays as it was. The moved
+  /// save starts sync over as this device's own, so iCloud is read again from the beginning.
+  private func takeProfileInUse() {
+    guard let data = try? storage.read(profilesFile) else { return }
+    let active = (try? JSONDecoder().decode(OldProfileList.self, from: data))?.active ?? SavePaths.mainId
+    if active != SavePaths.mainId {
+      let moved = SavePaths.folder(active) + "/playbook.json"
+      if let main = try? storage.read(file) {
+        try? storage.write(sibling(file, "playbook-before-profiles-\(Int(Date().timeIntervalSince1970)).json"), main)
+      }
+      if let save = try? storage.read(moved) {
+        try? storage.write(file, save)
+      } else {
+        storage.remove(file)
+      }
+      forgetSync()
+      let wasHeld = held.contains(active)
+      held = wasHeld ? [SavePaths.mainId] : []
+      try? storage.write(heldFile, JSONEncoder().encode(held))
     }
+    storage.remove(profilesFile)
+    storage.remove("sync-profiles.json")
   }
 
-  /// Save this profile and open another.
-  public func switchProfile(_ id: String) {
-    guard id != profiles.active else { return }
-    save()
-    profiles.activate(id)
-    saveProfiles()
-    readState()
-  }
-
-  /// A new profile, opened on a fresh start.
-  public func createProfile(_ name: String) {
-    save()
-    let id = UUID().uuidString.lowercased()
-    profiles.add(name, id: id)
-    saveProfiles()
-    profileChanged(id)
-    readState()
-  }
-
-  public func renameProfile(_ id: String, _ name: String) {
-    profiles.rename(id, name)
-    saveProfiles()
-    profileChanged(id)
-  }
-
-  /// Delete a profile and its save. Deleting the one in use opens the next,
-  /// and Settings opens again over its Home.
-  public func deleteProfile(_ id: String) {
-    let wasActive = id == profiles.active
-    if !wasActive { save() }
-    guard profiles.remove(id) else { return }
-    saveProfiles()
-    removeSave(id)
-    release(id)
-    profileChanged(id, deleted: true)
-    guard wasActive else { return }
-    readState()
-    // Home opens Settings again; a profile still on its welcome has no Home yet.
-    settingsHeld = state.settings.seenIntro && state.settings.onboarded
-  }
-
-  /// Whether Settings should open again on the new session, asked once.
-  public func takeSettingsHeld() -> Bool {
-    defer { settingsHeld = false }
-    return settingsHeld
-  }
-
-  /// Wipe the profile in use: a fresh start under the same name.
-  /// Start the profile over, on every device it syncs to.
-  public func resetProfile() {
-    release(profiles.active)
-    removeSave(profiles.active)
+  /// Start the save over, on every device it syncs to.
+  public func resetSave() {
+    release(SavePaths.mainId)
+    removeSave()
     readState(fresh: true)
   }
 
-  func removeSave(_ id: String) {
-    storage.remove(folderOf(ProfileList.savePath(id)))
+  func removeSave() {
+    storage.remove(SavePaths.folder(SavePaths.mainId))
   }
 
   public func save() {
@@ -221,7 +183,7 @@ public final class AppStore {
     }
   }
 
-  // MARK: Held profiles
+  // MARK: Held saves
 
   private func loadHeld() {
     if let data = try? storage.read(heldFile), let saved = try? JSONDecoder().decode([String].self, from: data) {
@@ -235,8 +197,8 @@ public final class AppStore {
 
   private struct OldBackupDevice: Decodable { var held: [String]? }
 
-  /// The profile in use isn't synced: its save failed to load, so it opened on a fresh start.
-  public var syncHeld: Bool { held.contains(profiles.active) }
+  /// The save isn't synced: it failed to load, so the app opened on a fresh start.
+  public var syncHeld: Bool { held.contains(SavePaths.mainId) }
 
   private func hold(_ id: String) {
     guard !held.contains(id) else { return }

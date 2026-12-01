@@ -49,8 +49,8 @@ questions in `Recommendations.swift`; the first step is in
    next 3 runs are on the selection itself. Freeform runs never count as
    steered.
 10. **The session remembers its runs.** The focuses and steered flags of
-    rules 7 and 9 are kept in memory only, from when the app loads a profile
-    until it is closed or the profile changes.
+    rules 7 and 9 are kept in memory only, from when the app loads the save
+    until it is closed or the save is reset.
 11. **On Either, the recommendation picks the side.** On White or Black, the
     side is the picked one.
 12. **Play always plays.** A selection with nothing of yours to play in it,

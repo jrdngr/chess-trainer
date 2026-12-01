@@ -26,11 +26,13 @@ final class CloudSync {
   func start(_ store: AppStore) {
     guard engine == nil else { return }
     self.store = store
-    // Another environment's database has none of what was sent to this one: all of it goes up again.
+    // Another environment's database has none of what was sent to this one, and a save whose sync
+    // started over has to read iCloud again: everything is fetched and sent from the beginning.
     let last = (try? String(contentsOf: environmentFile, encoding: .utf8)) ?? Self.environment
-    if last != Self.environment {
+    if last != Self.environment || store.syncRestart {
       try? FileManager.default.removeItem(at: stateFile)
       store.syncForgetSent()
+      store.syncRestart = false
     }
     try? Self.environment.write(to: environmentFile, atomically: true, encoding: .utf8)
     let saved = (try? Data(contentsOf: stateFile)).flatMap { try? JSONDecoder().decode(CKSyncEngine.State.Serialization.self, from: $0) }
@@ -38,21 +40,21 @@ final class CloudSync {
       CKSyncEngine.Configuration(database: container.privateCloudDatabase, stateSerialization: saved, delegate: delegate))
     self.engine = engine
     if saved == nil { engine.state.add(pendingDatabaseChanges: [.saveZone(CKRecordZone(zoneID: Self.zone))]) }
-    store.syncChanged = { [weak self] in self?.queue(activeOnly: true) }
-    queue(activeOnly: false)
+    store.syncChanged = { [weak self] in self?.queue() }
+    queue()
     UIApplication.shared.registerForRemoteNotifications()
     // The app became active before the engine was made, so the fetch on becoming active missed it.
     fetchNow()
   }
 
   /// Hand CloudKit whatever iCloud doesn't have yet.
-  private func queue(activeOnly: Bool) {
+  private func queue() {
     guard let engine, let store else { return }
     let waiting = Set(engine.state.pendingRecordZoneChanges.compactMap { change -> String? in
       if case .saveRecord(let id) = change { return id.recordName }
       return nil
     })
-    let new = store.syncPending(activeOnly: activeOnly).map(\.id).filter { !waiting.contains($0) }
+    let new = store.syncPending().map(\.id).filter { !waiting.contains($0) }
     guard !new.isEmpty else { return }
     engine.state.add(pendingRecordZoneChanges: new.map { .saveRecord(CKRecord.ID(recordName: $0, zoneID: Self.zone)) })
   }
@@ -60,7 +62,7 @@ final class CloudSync {
   /// The records still to send, by name. Ones iCloud has already are dropped from the engine's list.
   func pendingRecords() -> [String: SyncRecord] {
     guard let engine, let store else { return [:] }
-    let pending = Dictionary(store.syncPending(activeOnly: false).map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+    let pending = Dictionary(store.syncPending().map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
     let stale = engine.state.pendingRecordZoneChanges.filter { change in
       if case .saveRecord(let id) = change { return pending[id.recordName] == nil }
       return false
@@ -101,7 +103,7 @@ final class CloudSync {
     case .accountChange(let change):
       if case .signIn = change.changeType {
         store.syncForgetSent()
-        queue(activeOnly: false)
+        queue()
       }
       await refreshStatus()
     case .fetchedDatabaseChanges(let changes):
@@ -109,7 +111,7 @@ final class CloudSync {
       if changes.deletions.contains(where: { $0.zoneID == Self.zone }) {
         engine.state.add(pendingDatabaseChanges: [.saveZone(CKRecordZone(zoneID: Self.zone))])
         store.syncForgetSent()
-        queue(activeOnly: false)
+        queue()
       }
     case .fetchedRecordZoneChanges(let changes):
       store.syncReceive(changes.modifications.compactMap { Self.syncRecord($0.record) })
@@ -142,16 +144,13 @@ final class CloudSync {
     let out = CKRecord(recordType: "SyncItem", recordID: CKRecord.ID(recordName: record.id, zoneID: zone))
     let data: Data?
     switch record {
-    case .profile(let profile):
-      out["kind"] = "profile"
-      data = try? JSONEncoder().encode(profile)
-    case .start(let profile, let start):
+    case .start(let start):
       out["kind"] = "start"
-      out["profile"] = profile
+      out["profile"] = SavePaths.mainId
       data = try? JSONEncoder().encode(start)
-    case .event(let profile, let event):
+    case .event(let event):
       out["kind"] = "event"
-      out["profile"] = profile
+      out["profile"] = SavePaths.mainId
       data = try? JSONEncoder().encode(event)
     }
     guard let data else { return nil }
@@ -166,15 +165,14 @@ final class CloudSync {
   }
 
   nonisolated static func syncRecord(_ record: CKRecord) -> SyncRecord? {
-    guard let kind = record["kind"] as? String else { return nil }
-    let profile = record["profile"] as? String ?? ""
+    // Records of an older version's other profiles are passed over.
+    guard let kind = record["kind"] as? String, record["profile"] as? String == SavePaths.mainId else { return nil }
     let data = (record["payload"] as? Data) ?? (record["asset"] as? CKAsset)?.fileURL.flatMap { try? Data(contentsOf: $0) }
     guard let data else { return nil }
     let decoder = JSONDecoder()
     switch kind {
-    case "profile": return (try? decoder.decode(SyncProfile.self, from: data)).map(SyncRecord.profile)
-    case "start": return (try? decoder.decode(SyncStart.self, from: data)).map { .start(profile: profile, $0) }
-    case "event": return (try? decoder.decode(SyncEvent.self, from: data)).map { .event(profile: profile, $0) }
+    case "start": return (try? decoder.decode(SyncStart.self, from: data)).map(SyncRecord.start)
+    case "event": return (try? decoder.decode(SyncEvent.self, from: data)).map(SyncRecord.event)
     default: return nil
     }
   }

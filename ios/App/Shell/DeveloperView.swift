@@ -13,19 +13,15 @@ enum DevAccess {
   #endif
 }
 
-/// The developer tools: profiles, the clock, and every part of the save a test needs set by hand.
+/// The developer tools: the save, the clock, and every part of the save a test needs set by hand.
 /// Changes here log nothing and earn nothing.
 struct DeveloperView: View {
   @Environment(Game.AppStore.self) private var store
   @Environment(Toasts.self) private var toasts
   @Environment(\.dismiss) private var dismiss
-  @State private var naming: Naming?
-  @State private var typed = ""
-  @State private var removing: Profile?
+  @State private var resetting = false
   /// The clock when the screen opened, so screens start over on the new day when it closes.
   @State private var daysAtOpen: Int?
-
-  enum Naming: Equatable { case new, rename(Profile) }
 
   var body: some View {
     let state = store.state
@@ -43,7 +39,10 @@ struct DeveloperView: View {
       .padding(.horizontal, 20).padding(.top, 20).padding(.bottom, 4)
       ScrollView {
         VStack(alignment: .leading, spacing: 0) {
-          profiles
+          section("Save", first: true)
+          ListCard {
+            iconRow("undo", "Reset save") { resetting = true }
+          }
           section("Clock")
           ListCard {
             CountRow(label: "Days ahead", value: store.dev.daysAhead) { n in
@@ -134,36 +133,18 @@ struct DeveloperView: View {
     .onDisappear {
       if daysAtOpen != store.dev.daysAhead { store.restartScreens() }
     }
-    .alert(naming == .new ? "New profile" : "Rename profile", isPresented: Binding(get: { naming != nil }, set: { if !$0 { naming = nil } })) {
-      TextField("Name", text: $typed)
-      Button(naming == .new ? "Create" : "Rename") { finishNaming() }
-      Button("Cancel", role: .cancel) { naming = nil }
-    }
-    .alert(removeTitle, isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } })) {
-      Button(lastProfile ? "Reset" : "Delete", role: .destructive) { finishRemoving() }
-      Button("Cancel", role: .cancel) { removing = nil }
+    .alert("Reset save?", isPresented: $resetting) {
+      Button("Reset", role: .destructive) {
+        dismiss()
+        store.resetSave()
+      }
+      Button("Cancel", role: .cancel) {}
     } message: {
       Text("This can't be undone.")
     }
   }
 
   /* ── sections ── */
-
-  @ViewBuilder private var profiles: some View {
-    section("Profiles", first: true)
-    ListCard {
-      ForEach(store.profiles.profiles) { profile in profileRow(profile) }
-    }
-    // Making a profile is its own card, apart from the profiles themselves.
-    ListCard {
-      iconRow("plus", "New profile") {
-        typed = ""
-        naming = .new
-      }
-      iconRow("cards", "Duplicate \(store.profiles.activeProfile.name)") { store.duplicateProfile() }
-    }
-    .padding(.top, 10)
-  }
 
   @ViewBuilder private var openings: some View {
     let state = store.state
@@ -319,64 +300,6 @@ struct DeveloperView: View {
     let scores = form.scores(id, color)
     guard !scores.isEmpty else { return .none }
     return DevForm.allCases.first { $0.answers == scores } ?? (isGreen(form, id, color) ? .green : .middle)
-  }
-
-  /* ── profiles ── */
-
-  private var lastProfile: Bool { store.profiles.profiles.count == 1 }
-
-  private var removeTitle: String {
-    guard let removing else { return "" }
-    return "\(lastProfile ? "Reset" : "Delete") \(removing.name)?"
-  }
-
-  /// A profile: tap to switch to it, long-press to rename or delete it.
-  private func profileRow(_ profile: Profile) -> some View {
-    let active = profile.id == store.profiles.active
-    return Button {
-      guard !active else { return }
-      dismiss()
-      store.switchProfile(profile.id)
-    } label: {
-      HStack {
-        Text(profile.name).font(.system(size: 15, weight: .semibold)).foregroundStyle(Theme.text)
-        Spacer()
-        if active { Icon(name: "check", size: 16).foregroundStyle(Theme.good) }
-      }
-      .padding(.horizontal, 16).frame(minHeight: 54).contentShape(Rectangle())
-    }
-    .buttonStyle(.plain)
-    .contextMenu {
-      Button("Rename") {
-        typed = profile.name
-        naming = .rename(profile)
-      }
-      Button(lastProfile ? "Reset" : "Delete", role: .destructive) { removing = profile }
-    }
-  }
-
-  private func finishNaming() {
-    switch naming {
-    case .new:
-      dismiss()
-      store.createProfile(typed)
-    case .rename(let profile):
-      store.renameProfile(profile.id, typed)
-    case nil:
-      break
-    }
-    naming = nil
-  }
-
-  private func finishRemoving() {
-    guard let profile = removing else { return }
-    removing = nil
-    if lastProfile {
-      dismiss()
-      store.resetProfile()
-    } else {
-      store.deleteProfile(profile.id)
-    }
   }
 }
 

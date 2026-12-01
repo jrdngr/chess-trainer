@@ -49,7 +49,7 @@ final class CashStore {
     return await handle(result, bought: true)
   }
 
-  /// The unlock, when the App Store says it is owned: credited to the profile open now.
+  /// The unlock, when the App Store says it is owned: credited to the save.
   func restore() async {
     for await result in StoreKit.Transaction.currentEntitlements { await handle(result, bought: false) }
   }
