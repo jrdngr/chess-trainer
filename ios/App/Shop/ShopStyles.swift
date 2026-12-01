@@ -103,7 +103,7 @@ struct StylePage: View {
           .padding(.horizontal, 14).frame(height: 42)
           .background(RoundedRectangle(cornerRadius: 14).fill(Theme.surface))
       }
-      .padding(.horizontal, 16).padding(.top, 14).padding(.bottom, 10)
+      .padding(.horizontal, 16).padding(.top, 14).padding(.bottom, 6)
       ScrollView {
         VStack(alignment: .leading, spacing: 18) {
           LazyVGrid(columns: columns, spacing: 16) {
@@ -117,7 +117,8 @@ struct StylePage: View {
             }
           }
         }
-        .padding(.horizontal, 16).padding(.bottom, 24)
+        // Room for the picked tile's ring, which reaches past its edge.
+        .padding(.horizontal, 16).padding(.top, 4).padding(.bottom, 24)
       }
     }
     .background(Theme.background.ignoresSafeArea())

@@ -48,6 +48,12 @@ final class GameCenter: AchievementCenter {
       GKAccessPoint.shared.trigger(state: .achievements) {}
     } else if let login, let top = Self.topController() {
       top.present(login, animated: true)
+    } else if let top = Self.topController() {
+      // iOS has stopped offering its sign-in screen here (Game Center is off, or it was turned
+      // away before): the player signs in from Settings.
+      let alert = UIAlertController(title: "Game Center", message: "Sign in to Game Center in Settings to see achievements.", preferredStyle: .alert)
+      alert.addAction(UIAlertAction(title: "OK", style: .default))
+      top.present(alert, animated: true)
     }
   }
 
