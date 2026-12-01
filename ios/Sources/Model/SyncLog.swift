@@ -37,7 +37,14 @@ public let SAVE_SCHEMA: SyncSchema = {
     (["cards", "*"], .replace),
     (["endgames", "cards", "*"], .replace),
     (["pawnStreak"], .replace),
+    (["milestones", "earned"], .set),
+    (["milestones", "beaten"], .max),
+    (["milestones", "cleanPrepBest"], .max),
+    (["milestones", "offPrepBest"], .max),
   ]
+  for count in ["punished", "moments", "mates", "heldDraws", "comebacks", "smothered"] {
+    rules.append((["milestones", count], .counter))
+  }
   for stats in [["score", "global"], ["score", "nodes", "*"]] {
     rules += [
       (stats + ["answered"], .counter), (stats + ["correct"], .counter), (stats + ["bestRun"], .max),

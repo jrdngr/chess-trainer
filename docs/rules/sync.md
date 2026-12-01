@@ -8,7 +8,7 @@ rules 5 (the notice) and 6 to 9 on a device in `Tests/FlowTests/SyncFlowTests.sw
 1. **Every save is an event.** A save's change from the one before is kept as an
    event on this device and never edited after. Replaying it on the save before
    gives the save after.
-2. **Counts add up.** Pawns, games played, answers and runs counted on two
+2. **Counts add up.** Pawns, games played, answers, runs and milestone counts on two
    devices are added together. A best keeps the higher one.
 3. **Collections merge.** What each device adds to unlocks, tips seen, the
    Playbook's lines, games, reviews and other logs is kept. Logs go in time order

@@ -190,4 +190,27 @@ private func replayed(_ start: SyncStart, _ events: [SyncEvent], starts: [SyncSt
     #expect(!state.unlocked.contains(style.id))
     #expect(state.styleChoice(style.kind) != style.id)
   }
+
+  /// Rules 2 and 3: milestone counts add up, bests keep the higher, and milestones earned stay.
+  @Test func milestonesMerge() throws {
+    var base = AppState()
+    base.milestoneRecord.mates = 2
+    var phone = base, pad = base
+    phone.milestoneRecord.mates += 1
+    phone.milestoneRecord.beaten = 1400
+    phone.milestoneRecord.earned.insert("a")
+    pad.milestoneRecord.mates += 2
+    pad.milestoneRecord.beaten = 1200
+    pad.milestoneRecord.earned.insert("b")
+    let (state, _) = try replayed(try start(base), [try event("a", 1, at: 1, base, phone), try event("b", 1, at: 2, base, pad)])
+    #expect(state.milestoneRecord.mates == 5)
+    #expect(state.milestoneRecord.beaten == 1400)
+    #expect(state.milestoneRecord.earned == ["a", "b"])
+  }
+
+  /// Every merge rule names a field the save has: a renamed field can't fall back to "later wins" unnoticed.
+  @Test func mergeRulesNameSavedFields() throws {
+    let saved = try #require(try SyncValue.of(AppState()).object)
+    for (path, _) in SAVE_SCHEMA.rules { #expect(saved[path[0]] != nil, "\(path)") }
+  }
 }
