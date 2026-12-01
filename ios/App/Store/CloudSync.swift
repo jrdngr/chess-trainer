@@ -41,7 +41,8 @@ final class CloudSync {
     store.syncChanged = { [weak self] in self?.queue(activeOnly: true) }
     queue(activeOnly: false)
     UIApplication.shared.registerForRemoteNotifications()
-    Task { await refreshStatus() }
+    // The app became active before the engine was made, so the fetch on becoming active missed it.
+    fetchNow()
   }
 
   /// Hand CloudKit whatever iCloud doesn't have yet.
