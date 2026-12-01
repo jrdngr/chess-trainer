@@ -27,7 +27,7 @@ struct ShopView: View {
   @State private var fullScreen: String?
   /// Playbook Pro's short card is open over the Shop.
   @State private var proOpen = false
-  /// Settings, opened from Pro's card to show the full card.
+  /// Settings, opened from Pro's card with the full card popped up.
   @State private var settings = false
   /// A style kind's page, open over the Shop.
   @State private var stylePage: StyleKind?
@@ -95,7 +95,7 @@ struct ShopView: View {
         }
       }
       .onChange(of: store.state.offersPro) { if !store.state.offersPro { proOpen = false } }
-      .sheet(isPresented: $settings) { SettingsSheet().presentationBackground(Theme.background) }
+      .sheet(isPresented: $settings) { SettingsSheet(proDetails: true).presentationBackground(Theme.background) }
     }
     .background(alignment: .top) {
       // The selected item's sheet, laid out unseen to size the sheet before it opens.

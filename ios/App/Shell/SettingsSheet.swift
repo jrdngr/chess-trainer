@@ -5,6 +5,8 @@ import SwiftUI
 
 /// Settings: Playbook Pro until it is bought, the board, Play's extras, iCloud sync, Export, Acknowledgments, and in Debug builds the developer tools.
 struct SettingsSheet: View {
+  /// Pop up Playbook Pro's full card on opening.
+  var proDetails = false
   @Environment(AppStore.self) private var store
   @Environment(\.dismiss) private var dismiss
   @State private var exporting = false
@@ -27,7 +29,7 @@ struct SettingsSheet: View {
       .padding(.horizontal, 20).padding(.top, 20).padding(.bottom, 4)
       ScrollView {
         VStack(alignment: .leading, spacing: 0) {
-          if store.state.offersPro { SettingsProCard().padding(.top, 16) }
+          if store.state.offersPro { SettingsProCard(openDetails: proDetails).padding(.top, 16) }
           section("Board", first: !store.state.offersPro)
           ListCard {
             ToggleRow(label: "Coordinates", on: settings.showCoordinates) { store.update { $0.settings.showCoordinates.toggle() } }

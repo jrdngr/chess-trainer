@@ -98,7 +98,7 @@ private func state(pawns: Int, owning: [String] = []) -> AppState {
     #expect(!again && s.owns(.lensEvalHistory), "an unlock seen again still grants items added to the tree since")
   }
 
-  /// Rule 5: Playbook Pro's full card lists every item the unlock gives, once each.
+  /// Rule 5: Playbook Pro's full card (Details in Settings) lists every item the unlock gives, once each.
   @Test func proCardListsEveryUnlockItem() {
     let listed = PRO_GROUPS.flatMap(\.items)
     #expect(listed.sorted() == UNLOCK_ITEMS.map(\.id).sorted())

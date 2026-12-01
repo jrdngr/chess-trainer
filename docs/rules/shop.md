@@ -51,9 +51,12 @@ suite in `Tests/SpecTests/Rules/ShopRules.swift`.
    Tapping the line opens a short card over the Shop, which does not move:
    what it gives by group (Run customization, Lenses, Freeform, Middlegame,
    and Endgame modes, 2x pawns) and "All Pro features", which opens
-   Settings. Settings starts with the full card: every item it gives with
-   its Shop description, by group, with its price key. "Restore purchases"
-   is always under the tree and in the full card. For its owner a small raised "2x" in the accent
+   Settings with the full card popped up. Settings starts with Pro's title row and price key,
+   with "Details" under the name and "Restore purchases" under the card.
+   "Details" pops up the
+   full card: every item it gives with its Shop description, by group, with
+   its price key. "Restore purchases" is always under the tree and under
+   Settings' card. For its owner a small raised "2x" in the accent
    follows every pawn balance: Home, the Shop, the Playbook and the
    counter in games. Each App Store
    transaction is credited once;

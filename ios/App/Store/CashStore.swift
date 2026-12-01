@@ -80,16 +80,32 @@ final class CashStore {
 }
 
 /// Playbook Pro's title row: the star, its name, and the key that buys it at the App Store's price.
-/// Tapping the name calls `onTitle`.
+/// Tapping the name calls `onTitle`. With `onDetails`, a "Details" link sits under the name.
 private struct ProTitle: View {
   let product: Product
   var onTitle: (() -> Void)? = nil
+  var onDetails: (() -> Void)? = nil
   @Environment(CashStore.self) private var cash
 
   var body: some View {
     HStack(spacing: 10) {
       Icon(name: "star", size: 20).foregroundStyle(Theme.accent)
-      if let onTitle {
+      if let onDetails {
+        // The name and the link are one tap target, so it is as tall as the row.
+        Button(action: onDetails) {
+          VStack(alignment: .leading, spacing: 2) {
+            Text("Playbook Pro").font(.system(size: 17, weight: .bold)).foregroundStyle(Theme.text)
+            HStack(spacing: 4) {
+              Text("Details").font(.system(size: 14, weight: .semibold))
+              Icon(name: "chevron", size: 10)
+            }
+            .foregroundStyle(Theme.accent)
+          }
+          .frame(maxWidth: .infinity, minHeight: 64, alignment: .leading)
+          .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+      } else if let onTitle {
         Button(action: onTitle) { title.contentShape(Rectangle()) }.buttonStyle(.plain)
       } else {
         title
@@ -132,31 +148,13 @@ struct ShopProCard: View {
   let onClose: () -> Void
   let onAll: () -> Void
   @Environment(CashStore.self) private var cash
-  /// What Playbook Pro gives, by group.
-  static let groups = ["Run customization", "Lenses", "Freeform, Middlegame, and Endgame modes", "2x pawns"]
 
   var body: some View {
     if let product = cash.products[.unlock] {
       VStack(alignment: .leading, spacing: 0) {
         ProTitle(product: product, onTitle: onClose)
-        VStack(alignment: .leading, spacing: 4) {
-          ForEach(Self.groups, id: \.self) { group in
-            HStack(alignment: .firstTextBaseline, spacing: 10) {
-              Circle().fill(Theme.accent).frame(width: 5, height: 5).alignmentGuide(.firstTextBaseline) { $0[.bottom] + 1 }
-              Text(group).font(.system(size: 15)).foregroundStyle(Theme.text2)
-            }
-          }
-        }
-        .padding(.leading, 44).padding(.trailing, 16)
-        Button(action: onAll) {
-          HStack(spacing: 6) {
-            Text("All Pro features").font(.system(size: 15, weight: .semibold))
-            Icon(name: "chevron", size: 12)
-          }
-          .foregroundStyle(Theme.accent).frame(minHeight: 44).contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .padding(.leading, 44).padding(.top, 4).padding(.bottom, 6)
+        ProGroups()
+        ProLink(label: "All Pro features", action: onAll)
       }
       .background(RoundedRectangle(cornerRadius: 16).fill(Theme.surface))
       .shadow(color: .black.opacity(0.55), radius: 20, y: 18)
@@ -164,35 +162,102 @@ struct ShopProCard: View {
   }
 }
 
-/// Playbook Pro's full card, at the top of Settings until it is bought: every item it gives,
-/// each with its Shop description, then Restore purchases.
+/// What Playbook Pro gives, by group, as bullets under its title row on the Shop's card.
+private struct ProGroups: View {
+  static let groups = ["Run customization", "Lenses", "Freeform, Middlegame, and Endgame modes", "2x pawns"]
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 4) {
+      ForEach(Self.groups, id: \.self) { group in
+        HStack(alignment: .firstTextBaseline, spacing: 10) {
+          Circle().fill(Theme.accent).frame(width: 5, height: 5).alignmentGuide(.firstTextBaseline) { $0[.bottom] + 1 }
+          Text(group).font(.system(size: 15)).foregroundStyle(Theme.text2)
+        }
+      }
+    }
+    .padding(.leading, 44).padding(.trailing, 16)
+  }
+}
+
+/// An accent link with a chevron under the Shop's Pro card bullets.
+private struct ProLink: View {
+  let label: String
+  let action: () -> Void
+
+  var body: some View {
+    Button(action: action) {
+      HStack(spacing: 6) {
+        Text(label).font(.system(size: 15, weight: .semibold))
+        Icon(name: "chevron", size: 12)
+      }
+      .foregroundStyle(Theme.accent).frame(minHeight: 44).contentShape(Rectangle())
+    }
+    .buttonStyle(.plain)
+    .padding(.leading, 44).padding(.top, 4).padding(.bottom, 6)
+  }
+}
+
+/// Playbook Pro's card at the top of Settings until it is bought: its title row with "Details"
+/// under the name, which opens the full card, and Restore purchases under the card.
 struct SettingsProCard: View {
+  /// Pop up the full card once Settings is up, as the Shop's "All Pro features" does.
+  var openDetails = false
   @Environment(Game.AppStore.self) private var store
   @Environment(CashStore.self) private var cash
+  @State private var details = false
+  @State private var openedDetails = false
 
   var body: some View {
     Group {
       if store.state.offersPro, let product = cash.products[.unlock] {
-        VStack(alignment: .leading, spacing: 0) {
-          ProTitle(product: product)
-          VStack(alignment: .leading, spacing: 0) {
-            group("Pawns", first: true)
-            row("2x pawns", "Double every pawn you earn.", last: true)
-            ForEach(PRO_GROUPS, id: \.title) { g in
-              group(g.title)
-              let items = g.items.compactMap(shopItem)
-              ForEach(Array(items.enumerated()), id: \.element.id) { i, item in
-                row(item.name, item.about, last: i == items.count - 1)
-              }
-            }
-          }
-          .padding(.leading, 44).padding(.trailing, 16).padding(.bottom, 6)
-          ShopRestore().frame(maxWidth: .infinity)
+        VStack(spacing: 0) {
+          ProTitle(product: product, onDetails: { details = true })
+            .background(RoundedRectangle(cornerRadius: 16).fill(Theme.surface))
+          ShopRestore()
         }
-        .background(RoundedRectangle(cornerRadius: 16).fill(Theme.surface))
+        .sheet(isPresented: $details) {
+          ProDetailsCard(product: product)
+            .presentationDetents([.medium, .large]).presentationBackground(Theme.background)
+        }
       }
     }
-    .task { await cash.loadProducts() }
+    .task {
+      await cash.loadProducts()
+      guard openDetails, !openedDetails else { return }
+      openedDetails = true
+      // Settings itself is still sliding up; a sheet presented during that is dropped.
+      try? await Task.sleep(for: .milliseconds(450))
+      details = true
+    }
+    .onChange(of: store.state.offersPro) { if !store.state.offersPro { details = false } }
+  }
+}
+
+/// Playbook Pro's full card, opened from Settings: every item it gives, each with its Shop
+/// description, by group, under its title row.
+private struct ProDetailsCard: View {
+  let product: Product
+
+  var body: some View {
+    ScrollView {
+      VStack(alignment: .leading, spacing: 0) {
+        ProTitle(product: product).padding(.top, 12).padding(.trailing, 7)
+        VStack(alignment: .leading, spacing: 0) {
+          group("Pawns", first: true)
+          row("2x pawns", "Double every pawn you earn.", last: true)
+          ForEach(PRO_GROUPS, id: \.title) { g in
+            group(g.title)
+            let items = g.items.compactMap(shopItem)
+            ForEach(Array(items.enumerated()), id: \.element.id) { i, item in
+              row(item.name, item.about, last: i == items.count - 1)
+            }
+          }
+        }
+        .padding(.leading, 44).padding(.trailing, 16).padding(.bottom, 16)
+      }
+    }
+    // At the medium height the list would otherwise draw past the sheet's bottom edge.
+    .clipped()
   }
 
   private func group(_ title: String, first: Bool = false) -> some View {
@@ -213,7 +278,7 @@ struct SettingsProCard: View {
   }
 }
 
-/// Restore purchases: at the bottom of the Pawn Shop, and in Settings' Pro card.
+/// Restore purchases: at the bottom of the Pawn Shop, and under Settings' Pro card.
 struct ShopRestore: View {
   @Environment(CashStore.self) private var cash
 
