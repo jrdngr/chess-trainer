@@ -57,9 +57,10 @@ suite in `Tests/SpecTests/Rules/ShopRules.swift`.
    full card: every item it gives with its Shop description, by group, with
    its price key. Once bought, Settings keeps the card and the full card, with a
    green check and "Owned" in place of the price key and nothing under the card,
-   except in a test build (TestFlight or Xcode, by its install and by StoreKit's
-   environment), where "Request a refund" sits under it and opens Apple's
-   refund sheet; an approved refund takes Pro off as any refund does.
+   except in an Xcode build (by its install and by StoreKit's environment),
+   where "Request a refund" sits under it and opens Apple's refund sheet; an
+   approved refund takes Pro off as any refund does. TestFlight builds don't
+   show it, as Apple's refund sheet can't connect there.
    "Restore purchases" is always under the tree. For its owner a small raised "2x" in the accent
    follows every pawn balance: Home, the Shop, the Playbook and the
    counter in games. Each App Store

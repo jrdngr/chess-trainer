@@ -1,0 +1,39 @@
+{
+  "identifier" : "6C1F3A2E-5B7D-4E8A-9C21-7F0D3B6A9E41",
+  "nonRenewingSubscriptions" : [
+
+  ],
+  "products" : [
+    {
+      "displayPrice" : "9.99",
+      "familyShareable" : false,
+      "internalID" : "6756000001",
+      "localizations" : [
+        {
+          "description" : "Every feature in the Pawn Shop tree, both endgame families, and 2x pawns.",
+          "displayName" : "Playbook Pro",
+          "locale" : "en_US"
+        }
+      ],
+      "productID" : "com.jordangrace.chessplaybook.unlock",
+      "referenceName" : "Playbook Pro",
+      "type" : "NonConsumable"
+    }
+  ],
+  "settings" : {
+    "_developerTeamID" : "94BFKA4Q2U",
+    "_failTransactionsEnabled" : false,
+    "_locale" : "en_US",
+    "_storefront" : "USA",
+    "_storeKitErrors" : [
+
+    ]
+  },
+  "subscriptionGroups" : [
+
+  ],
+  "version" : {
+    "major" : 3,
+    "minor" : 0
+  }
+}

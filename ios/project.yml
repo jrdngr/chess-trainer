@@ -20,6 +20,9 @@ targets:
       # The privacy manifest: no tracking, no data collected, and Fathom's fstat on the bundled tablebases.
       - path: Support/PrivacyInfo.xcprivacy
         buildPhase: resources
+      # The local store the StoreKit scheme runs against; never bundled.
+      - path: Support/Playbook.storekit
+        buildPhase: none
     dependencies:
       - package: ChessPlaybook
         product: Model
@@ -56,3 +59,12 @@ schemes:
       config: Debug
     archive:
       config: Release
+  # The same app with purchases from Support/Playbook.storekit instead of the App Store sandbox:
+  # Debug > StoreKit > Manage Transactions buys and refunds Playbook Pro on the spot.
+  ChessPlaybookApp StoreKit:
+    build:
+      targets:
+        ChessPlaybookApp: all
+    run:
+      config: Debug
+      storeKitConfiguration: Support/Playbook.storekit

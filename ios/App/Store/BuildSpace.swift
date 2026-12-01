@@ -5,13 +5,15 @@ import Game
 /// Test builds (TestFlight, Xcode, the simulator) buy Playbook Pro free from a test store, so they keep
 /// their own save in `TEST_FOLDER` and sync in their own zone: nothing they earn reaches an App Store build.
 enum BuildSpace {
-  static let isTest: Bool = {
+  static let isTest: Bool = isXcode || Bundle.main.appStoreReceiptURL?.lastPathComponent == "sandboxReceipt"
+
+  /// Whether Xcode installed this build: a Debug build, the simulator, or an install carrying a
+  /// provisioning profile, which TestFlight and App Store installs never have.
+  static let isXcode: Bool = {
     #if DEBUG || targetEnvironment(simulator)
     return true
     #else
-    // Xcode installs carry a provisioning profile; TestFlight installs have a sandbox receipt.
     return Bundle.main.url(forResource: "embedded", withExtension: "mobileprovision") != nil
-      || Bundle.main.appStoreReceiptURL?.lastPathComponent == "sandboxReceipt"
     #endif
   }()
 

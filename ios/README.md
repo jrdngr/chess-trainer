@@ -95,4 +95,5 @@ field, the front card upright with a pale pawn). Re-render the PNG from the SVG 
 
 - Xcode Cloud builds every push to `main`. After a plain build, `ci_scripts/ci_post_xcodebuild.sh` runs `swift test`; archives for TestFlight skip it. `ci_scripts/ci_post_clone.sh` installs XcodeGen and generates the project, since `ChessPlaybook.xcodeproj` is not checked in.
 - The marketing version is `MARKETING_VERSION` in `project.yml`. To bump it, edit it there and regenerate.
+- To test Playbook Pro without the App Store sandbox, run the `ChessPlaybookApp StoreKit` scheme: purchases come from `Support/Playbook.storekit`, and Debug > StoreKit > Manage Transactions buys, refunds or deletes them. "Request a refund" under Settings' owned Pro card works there too. TestFlight can't test refunds.
 - Xcode Cloud sets the build number on every archive. Local builds stay at `1`. They are only for installing on a device, never for uploading.

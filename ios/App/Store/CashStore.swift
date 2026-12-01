@@ -14,8 +14,8 @@ final class CashStore {
   private(set) var buying: CashProduct?
   /// Whether the products are being asked for.
   private(set) var loading = false
-  /// Playbook Pro's transaction, when a refund of it can be asked for from Settings: only in a
-  /// test build that StoreKit also places outside production, so testing can take Pro back.
+  /// Playbook Pro's transaction, when a refund of it can be asked for from Settings: only in an
+  /// Xcode build that StoreKit also places outside production. TestFlight's refund sheet can't connect.
   private(set) var refundable: UInt64?
   @ObservationIgnored private weak var store: Game.AppStore?
   @ObservationIgnored private var updates: Task<Void, Never>?
@@ -66,11 +66,11 @@ final class CashStore {
     }
   }
 
-  /// Find Pro's transaction for the refund link: a test build by both its files and StoreKit's
+  /// Find Pro's transaction for the refund link: an Xcode build by both its files and StoreKit's
   /// signed environment, and a verified purchase not already refunded.
   func loadRefundable() async {
     refundable = nil
-    guard BuildSpace.isTest,
+    guard BuildSpace.isXcode,
       case .verified(let app)? = try? await AppTransaction.shared, app.environment != .production,
       case .verified(let transaction)? = await StoreKit.Transaction.latest(for: CashProduct.unlock.rawValue),
       transaction.revocationDate == nil
@@ -235,7 +235,7 @@ private struct ProLink: View {
 
 /// Playbook Pro's card at the top of Settings: its title row with "Details" under the name, which
 /// opens the full card. Until Pro is bought the row has its price key and Restore purchases sits
-/// under the card; once bought, the row says it is owned, and only a test build puts "Request a
+/// under the card; once bought, the row says it is owned, and only an Xcode build puts "Request a
 /// refund" under it.
 struct SettingsProCard: View {
   /// Pop up the full card once Settings is up, as the Shop's "All Pro features" does.
@@ -322,7 +322,7 @@ private struct ProDetailsCard: View {
   }
 }
 
-/// "Request a refund" under Settings' owned Pro card in test builds: Apple's refund sheet for Pro's
+/// "Request a refund" under Settings' owned Pro card in Xcode builds: Apple's refund sheet for Pro's
 /// transaction. An approved refund comes back through the App Store's updates and takes Pro off.
 private struct RefundLink: View {
   let transaction: UInt64
