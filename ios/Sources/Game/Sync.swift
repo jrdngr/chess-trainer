@@ -223,7 +223,7 @@ extension AppStore {
   /// The replay rules, the starts and other devices' events a replay works from. A change to
   /// the rules bumps the first number, so every save is replayed once under the new ones.
   private func replayKey(_ ledger: SyncLedger) -> String {
-    "2/\(ledger.starts.count)/\(syncEvents.count { $0.device != syncDevice.id })"
+    "3/\(ledger.starts.count)/\(syncEvents.count { $0.device != syncDevice.id })"
   }
 
   /// Follow the winning start and replay every event on it. While this device is on its own

@@ -16,9 +16,10 @@ public struct PlaybookUndo: Sendable {
 
 extension AppState {
   /// One tree per colour, so everything that saves a line asks for the side and gets the same tree back.
+  /// A new tree's id is its side's, so two devices that start one while apart start the same one.
   public mutating func ensurePlaybook(_ color: Color) -> String {
     if let existing = playbookList.first(where: { $0.color == color }) { return existing.id }
-    let rep = createPlaybook(playbookName(color), color)
+    let rep = createPlaybook(playbookName(color), color, "rep_\(color.rawValue)")
     playbooks[rep.id] = rep
     playbookOrder.append(rep.id)
     return rep.id

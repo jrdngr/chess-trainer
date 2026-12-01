@@ -12,7 +12,10 @@ rules 5 (the notice) and 6 to 9 on a device in `Tests/FlowTests/SyncFlowTests.sw
    devices are added together. A best keeps the higher one.
 3. **Collections merge.** What each device adds to unlocks, tips seen, the
    Playbook's lines, games, reviews and other logs is kept. Logs go in time order
-   and keep their newest entries up to their cap.
+   and keep their newest entries up to their cap. A side has one Playbook and a
+   move shows once: a side's Playbook started on two devices is the same one,
+   and a move both added under the same move becomes one, the one added first,
+   holding both devices' replies.
 4. **Anything else takes the later change.** A setting changed on two devices
    ends up as the one changed last. A card takes its latest review.
 5. **The earlier spend wins.** Events replay in time order. A purchase is undone

@@ -208,13 +208,14 @@ public func syncReplay(_ start: SyncStart, _ events: [SyncEvent], _ schema: Sync
   var state = start.state
   var skipped: [SyncSkip] = []
   var spends: [SyncEvent] = []
+  var twins = SyncTwins()
   for event in kept {
     if let spend = event.spend, (state["pawns"]?.int ?? 0) + event.pawns < 0 || !spendsStand(spend, on: state) {
       skipped.append(SyncSkip(event: event, first: spends.last { $0.device != event.device }))
       continue
     }
     if event.spend != nil { spends.append(event) }
-    state = syncApply(event.ops, to: state, schema)
+    state = twins.fold(syncApply(event.ops, to: state, schema), after: event.ops)
   }
   return SyncReplay(state: state, skipped: skipped)
 }

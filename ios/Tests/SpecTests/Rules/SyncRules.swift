@@ -78,6 +78,50 @@ private func replayed(_ start: SyncStart, _ events: [SyncEvent]) throws -> (AppS
     #expect(state.playbooks[id]?.rootChildren.count == 2)
   }
 
+  /// Rule 3: a side's Playbook started on two devices while apart is one Playbook, with the
+  /// move both played once and each device's reply under it.
+  @Test func aPlaybookStartedTwiceIsOne() throws {
+    let base = AppState()
+    var phone = base, pad = base
+    let phoneId = phone.ensurePlaybook(.w)
+    phone.addLine(phoneId, ["e4", "e5"], .fixed(.manual))
+    let padId = pad.ensurePlaybook(.w)
+    pad.addLine(padId, ["e4", "c5"], .fixed(.manual))
+    let (state, _) = try replayed(try start(base), [try event("a", 1, at: 1, base, phone), try event("b", 1, at: 2, base, pad)])
+    #expect(state.playbookList.count == 1)
+    let rep = try #require(state.playbookList.first)
+    let first = rep.rootChildren.compactMap { rep.nodes[$0] }
+    #expect(first.map(\.san) == ["e4"])
+    #expect(childrenOf(rep, first[0].id).map(\.san) == ["e5", "c5"])
+    #expect(rep.nodes.count == 3)
+  }
+
+  /// Rule 3: a move added on two devices while apart shows once, and a reply the second
+  /// device adds under its copy afterwards lands under the one kept.
+  @Test func theSameMoveIsKeptOnce() throws {
+    var base = AppState()
+    let id = base.ensurePlaybook(.w)
+    base.addLine(id, ["d4"], .fixed(.manual))
+    var phone = base, pad = base
+    phone.addLine(id, ["e4", "e5"], .fixed(.manual))
+    var padLater = pad
+    padLater.addLine(id, ["e4", "c5"], .fixed(.manual))
+    var padLast = padLater
+    padLast.addLine(id, ["e4", "c5", "Nf3"], .fixed(.manual))
+    let events = [
+      try event("a", 1, at: 1, base, phone), try event("b", 1, at: 2, pad, padLater), try event("b", 2, at: 3, padLater, padLast),
+    ]
+    let (state, _) = try replayed(try start(base), events)
+    let rep = try #require(state.playbooks[id])
+    #expect(rep.rootChildren.compactMap { rep.nodes[$0]?.san } == ["d4", "e4"])
+    let e4 = try #require(childrenOf(rep, nil).first { $0.san == "e4" })
+    #expect(childrenOf(rep, e4.id).map(\.san) == ["e5", "c5"])
+    let c5 = try #require(childrenOf(rep, e4.id).first { $0.san == "c5" })
+    #expect(childrenOf(rep, c5.id).map(\.san) == ["Nf3"])
+    #expect(rep.nodes.count == 5)
+    #expect(rep.nodes.values.allSatisfy { node in node.parentId.map { rep.nodes[$0] != nil } ?? true })
+  }
+
   /// Rule 4: a setting changed on two devices takes the later change.
   @Test func laterSettingWins() throws {
     let base = AppState()
