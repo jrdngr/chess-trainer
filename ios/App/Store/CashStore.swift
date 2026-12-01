@@ -14,6 +14,9 @@ final class CashStore {
   private(set) var buying: CashProduct?
   /// Whether the products are being asked for.
   private(set) var loading = false
+  /// Playbook Pro's transaction, when a refund of it can be asked for from Settings: only in a
+  /// test build that StoreKit also places outside production, so testing can take Pro back.
+  private(set) var refundable: UInt64?
   @ObservationIgnored private weak var store: Game.AppStore?
   @ObservationIgnored private var updates: Task<Void, Never>?
 
@@ -63,6 +66,18 @@ final class CashStore {
     }
   }
 
+  /// Find Pro's transaction for the refund link: a test build by both its files and StoreKit's
+  /// signed environment, and a verified purchase not already refunded.
+  func loadRefundable() async {
+    refundable = nil
+    guard BuildSpace.isTest,
+      case .verified(let app)? = try? await AppTransaction.shared, app.environment != .production,
+      case .verified(let transaction)? = await StoreKit.Transaction.latest(for: CashProduct.unlock.rawValue),
+      transaction.revocationDate == nil
+    else { return }
+    refundable = transaction.id
+  }
+
   /// Restore purchases: sync with the App Store first, which may ask the player to sign in.
   func syncAndRestore() async {
     try? await StoreKit.AppStore.sync()
@@ -80,6 +95,7 @@ final class CashStore {
         credited = store.credit(product, transaction: String(transaction.id), bought: bought)
       } else {
         store.revoke(product, transaction: String(transaction.id))
+        if product == .unlock { refundable = nil }
       }
     }
     guard store.savesKept else { return credited }
@@ -219,7 +235,8 @@ private struct ProLink: View {
 
 /// Playbook Pro's card at the top of Settings: its title row with "Details" under the name, which
 /// opens the full card. Until Pro is bought the row has its price key and Restore purchases sits
-/// under the card; once bought, the row says it is owned and nothing sits under it.
+/// under the card; once bought, the row says it is owned, and only a test build puts "Request a
+/// refund" under it.
 struct SettingsProCard: View {
   /// Pop up the full card once Settings is up, as the Shop's "All Pro features" does.
   var openDetails = false
@@ -236,7 +253,11 @@ struct SettingsProCard: View {
         VStack(spacing: 0) {
           ProTitle(product: product, onDetails: { details = true })
             .background(RoundedRectangle(cornerRadius: 16).fill(Theme.surface))
-          if store.state.offersPro { ShopRestore() }
+          if store.state.offersPro {
+            ShopRestore()
+          } else if let id = cash.refundable {
+            RefundLink(transaction: id)
+          }
         }
         .sheet(isPresented: $details) {
           ProDetailsCard(product: product)
@@ -246,6 +267,7 @@ struct SettingsProCard: View {
     }
     .task {
       await cash.loadProducts()
+      await cash.loadRefundable()
       guard openDetails, !openedDetails else { return }
       openedDetails = true
       // Settings itself is still sliding up; a sheet presented during that is dropped.
@@ -297,6 +319,22 @@ private struct ProDetailsCard: View {
     .overlay(alignment: .bottom) {
       if !last { Rectangle().fill(.white.opacity(0.07)).frame(height: 1) }
     }
+  }
+}
+
+/// "Request a refund" under Settings' owned Pro card in test builds: Apple's refund sheet for Pro's
+/// transaction. An approved refund comes back through the App Store's updates and takes Pro off.
+private struct RefundLink: View {
+  let transaction: UInt64
+  @State private var asking = false
+
+  var body: some View {
+    Button { asking = true } label: {
+      Text("Request a refund").font(.system(size: 13, weight: .medium)).foregroundStyle(Theme.text3)
+        .frame(minHeight: 36)
+    }
+    .buttonStyle(.plain)
+    .refundRequestSheet(for: transaction, isPresented: $asking)
   }
 }
 
