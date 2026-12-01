@@ -21,6 +21,8 @@ struct SyncLedger: Codable {
   var noticed: Set<String> = []
   /// The latest time of any event: a new one goes after it, whatever this device's clock says.
   var latest: Double = 0
+  /// What the save was last replayed from: the starts and other devices' events then.
+  var replayed: String?
 }
 
 /// The player's choice when this device has its own progress and iCloud has a different save.
@@ -169,7 +171,8 @@ extension AppStore {
       // A profile that came from another device has no start of this device's yet: the save
       // it has here, if any, becomes one.
       if saved.current.isEmpty && hasProgress(state) { addStart(chosen: false) }
-      resolveSync()
+      // The save already holds every event replayed last time and this device's own since.
+      if saved.replayed != replayKey(saved) || winningStart(saved.starts)?.id != saved.current { resolveSync() }
       return
     }
     storage.remove(eventsFile(profile))
@@ -241,6 +244,11 @@ extension AppStore {
     syncChanged?()
   }
 
+  /// The starts and other devices' events a replay works from.
+  private func replayKey(_ ledger: SyncLedger) -> String {
+    "\(ledger.starts.count)/\(syncEvents.count { $0.device != syncDevice.id })"
+  }
+
   /// Follow the winning start and replay every event on it. This device's own start, with
   /// progress, gives way to another device's only when the player says so.
   func resolveSync() {
@@ -269,6 +277,7 @@ extension AppStore {
     let unseen = replay.skipped.filter { $0.event.device == syncDevice.id && !ledger.noticed.contains($0.event.id) }
     refundSkips += unseen
     ledger.noticed.formUnion(unseen.map(\.event.id))
+    ledger.replayed = replayKey(ledger)
     self.ledger = ledger
     writeLedger()
   }
