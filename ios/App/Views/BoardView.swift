@@ -282,6 +282,19 @@ struct PieceView: View {
 
   @Environment(\.boardLook) private var look
 
+  /// The part of the 45×45 grid the piece's ink covers, strokes included.
+  static func inkBounds(_ piece: BoardPiece, in set: [String: [PiecePart]]?) -> CGRect {
+    if let parts = set?[piece.color.rawValue + piece.type.rawValue.uppercased()] {
+      return parts.reduce(CGRect.null) { box, part in
+        let half = part.stroke == nil ? 0 : CGFloat(part.width) / 2
+        return box.union(SVGPath.parse(part.d).boundingRect.insetBy(dx: -half, dy: -half))
+      }
+    }
+    var box = SVGPath.parse(shapes[piece.type]!).boundingRect.insetBy(dx: -0.75, dy: -0.75)
+    if piece.type == .k { box = box.union(SVGPath.parse(PieceShapes.kingCross).boundingRect.insetBy(dx: -1.1, dy: -1.1)) }
+    return box
+  }
+
   var body: some View {
     Group {
       if let parts = look.pieces?[piece.color.rawValue + piece.type.rawValue.uppercased()] {

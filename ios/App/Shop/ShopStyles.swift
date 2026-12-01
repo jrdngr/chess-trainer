@@ -71,21 +71,30 @@ struct StyleThumb: View {
           .frame(width: size, height: size)
           .background(shape.fill(SwiftUI.Color(hex: BOARD_ART["slate"]!.dark)))
       } else {
-        // Black's king on a light half and White's knight on a dark one.
+        // Black's king on a light half and White's knight on a dark one, each inside its half.
         let slate = BOARD_ART["slate"]!
+        let set = PieceArt.sets[item.key]
+        let pieces = [BoardPiece(square: "a1", type: .k, color: .b), BoardPiece(square: "a1", type: .n, color: .w)]
+        let inks = pieces.map { PieceView.inkBounds($0, in: set) }
+        // One scale for both, the most that keeps each within its half's margins and under 0.56 of the tile.
+        let room = CGSize(width: size * 0.38, height: size * 0.6)
+        let scale = inks.reduce(size * 0.56 / 45) { min($0, room.width / $1.width, room.height / $1.height) }
+        // Their feet on one line, set so the taller one is centered top to bottom.
+        let foot = (size + inks.map(\.height).max()! * scale) / 2
         HStack(spacing: 0) {
           SwiftUI.Color(hex: slate.light)
           SwiftUI.Color(hex: slate.dark)
         }
         .overlay(alignment: .topLeading) {
           ZStack(alignment: .topLeading) {
-            PieceView(piece: BoardPiece(square: "a1", type: .k, color: .b), size: size * 0.56)
-              .offset(x: size * 0.02, y: size * 0.22)
-            PieceView(piece: BoardPiece(square: "a1", type: .n, color: .w), size: size * 0.56)
-              .offset(x: size * 0.42, y: size * 0.22)
+            ForEach(0..<2, id: \.self) { i in
+              // Centered across its half.
+              PieceView(piece: pieces[i], size: 45 * scale)
+                .offset(x: size * (0.25 + 0.5 * CGFloat(i)) - inks[i].midX * scale, y: foot - inks[i].maxY * scale)
+            }
           }
         }
-        .environment(\.boardLook, BoardLook(art: slate, pieces: PieceArt.sets[item.key]))
+        .environment(\.boardLook, BoardLook(art: slate, pieces: set))
         .frame(width: size, height: size)
         .clipShape(shape)
       }
