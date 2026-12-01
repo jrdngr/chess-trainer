@@ -366,7 +366,7 @@ extension AppStore {
     return out
   }
 
-  /// iCloud lost everything (another account, or its data cleared): all of it goes up again.
+  /// iCloud lost everything (another account, its data cleared, or another environment): all of it goes up again.
   public func syncForgetSent() {
     syncProfiles.sent = []
     writeSyncProfiles()

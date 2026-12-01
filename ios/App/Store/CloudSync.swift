@@ -13,6 +13,11 @@ final class CloudSync {
   private let container = CKContainer(identifier: "iCloud.com.jordangrace.chessplaybook")
   nonisolated static let zone = CKRecordZone.ID(zoneName: "Playbook")
   private let stateFile = URL.applicationSupportDirectory.appending(path: "cloud-sync-state.json")
+  /// The CloudKit environment the saved state and the sent records belong to.
+  private let environmentFile = URL.applicationSupportDirectory.appending(path: "cloud-sync-environment")
+  /// A build installed from Xcode carries its provisioning profile and talks to the Development
+  /// database; TestFlight and App Store builds carry none and talk to Production.
+  private static let environment = Bundle.main.url(forResource: "embedded", withExtension: "mobileprovision") == nil ? "production" : "development"
   private let delegate = CloudSyncDelegate()
   private(set) var engine: CKSyncEngine?
   private weak var store: AppStore?
@@ -21,6 +26,13 @@ final class CloudSync {
   func start(_ store: AppStore) {
     guard engine == nil else { return }
     self.store = store
+    // Another environment's database has none of what was sent to this one: all of it goes up again.
+    let last = (try? String(contentsOf: environmentFile, encoding: .utf8)) ?? Self.environment
+    if last != Self.environment {
+      try? FileManager.default.removeItem(at: stateFile)
+      store.syncForgetSent()
+    }
+    try? Self.environment.write(to: environmentFile, atomically: true, encoding: .utf8)
     let saved = (try? Data(contentsOf: stateFile)).flatMap { try? JSONDecoder().decode(CKSyncEngine.State.Serialization.self, from: $0) }
     let engine = CKSyncEngine(
       CKSyncEngine.Configuration(database: container.privateCloudDatabase, stateSerialization: saved, delegate: delegate))
