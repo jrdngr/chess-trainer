@@ -64,6 +64,8 @@ public final class AppStore {
   @ObservationIgnored public var syncRestart = false
   /// Something new for iCloud: the app sends it.
   @ObservationIgnored public var syncChanged: (() -> Void)?
+  /// The iCloud zone this build syncs in, set before loading; nil leaves sync as it is.
+  @ObservationIgnored public var syncZone: String?
 
   private let heldFile = "held.json"
   private let profilesFile = "profiles.json"
@@ -87,6 +89,7 @@ public final class AppStore {
     loadSyncDevice()
     loadDev()
     takeProfileInUse()
+    takeSyncZone()
     if let built {
       index = built.0
       tree = built.1

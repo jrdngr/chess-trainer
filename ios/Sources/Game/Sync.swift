@@ -241,9 +241,12 @@ extension AppStore {
     syncChoice = nil
     let replay = syncReplay(winner, syncEvents)
     guard var next = try? replay.state.decoded(AppState.self) else { return }
-    // The App Store unlock belongs to the player's Apple ID, not to a save: it stays.
+    // Playbook Pro is what the App Store says on this device, not what another device's save
+    // says: sync neither brings it nor takes it away.
     if state.paidUnlock && !next.paidUnlock {
       next.credit(.unlock, transaction: state.credited.subtracting(next.credited).sorted().first ?? "sync")
+    } else if !state.paidUnlock && next.paidUnlock {
+      next.withdrawPro()
     }
     next.holdToUnlocks()
     // The run's Random styles were drawn here and aren't saved.

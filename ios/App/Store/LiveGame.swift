@@ -31,8 +31,9 @@ extension AppStore {
   /// The store the app runs on.
   static func live() -> AppStore {
     let store = AppStore(
-      storage: FileStorage(folder: URL.applicationSupportDirectory), services: LiveGame.services,
+      storage: FileStorage(folder: BuildSpace.folder), services: LiveGame.services,
       deviceName: UIDevice.current.model)
+    store.syncZone = BuildSpace.zone
     LiveGame.haptics.store = store
     LiveGame.services.sink = LiveGame.haptics
     return store

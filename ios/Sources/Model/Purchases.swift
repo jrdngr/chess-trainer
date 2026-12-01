@@ -42,13 +42,21 @@ extension AppState {
   /// Returns whether anything was taken back.
   @discardableResult
   public mutating func revoke(_ product: CashProduct, transaction: String) -> Bool {
-    guard product == .unlock, paidUnlock || !cashUnlocked.isEmpty else { return false }
+    guard product == .unlock, withdrawPro() else { return false }
+    logEvent(AppEvent(kind: "cash-revoked", picked: product.rawValue, text: "transaction \(transaction)"))
+    return true
+  }
+
+  /// Playbook Pro goes: the features only it gave and the 2x pawns. Features bought with pawns
+  /// stay. Returns whether it had anything to take.
+  @discardableResult
+  public mutating func withdrawPro() -> Bool {
+    guard paidUnlock || !cashUnlocked.isEmpty else { return false }
     paidUnlock = false
     unlocked.subtract(cashUnlocked)
     cashUnlocked = []
     holdToUnlocks()
     syncEndgameFamilies()
-    logEvent(AppEvent(kind: "cash-revoked", picked: product.rawValue, text: "transaction \(transaction)"))
     return true
   }
 }

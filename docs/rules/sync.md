@@ -3,7 +3,7 @@
 How the save follows the player across devices. Code:
 `SyncOps.swift`, `SyncLog.swift` (Model), `Sync.swift` (Game). Tests: rules 1 to 6
 in the `docs/rules/sync.md` suite in `Tests/SpecTests/Rules/SyncRules.swift`;
-rules 5 (the notice) and 6 to 9 on a device in `Tests/FlowTests/SyncFlowTests.swift`.
+rules 5 (the notice) and 6 to 11 on a device in `Tests/FlowTests/SyncFlowTests.swift`.
 
 1. **Every save is an event.** A save's change from the one before is kept as an
    event on this device and never edited after. Replaying it on the save before
@@ -43,6 +43,14 @@ rules 5 (the notice) and 6 to 9 on a device in `Tests/FlowTests/SyncFlowTests.sw
    for its other profiles are passed over. When a device's save moves in from
    one of those profiles (saves rule 3), sync starts over there: the save is a
    new start, and everything in iCloud is read again.
+10. **Playbook Pro stays with its device.** Pro comes from the App Store on
+    each device. Sync never brings it to a device that doesn't have it, and
+    never takes it from one that does. Pawns earned with it still add up.
+11. **Store and test builds sync apart.** App Store builds sync in the
+    `AppStore` zone; test builds (TestFlight, Xcode) in `Playbook`, the zone
+    every build used before. A save that moves to another zone starts sync
+    over there: the save is a new start, and nothing it took in from the old
+    zone goes up. Records from the other zone are passed over.
 
 iCloud keeps every start and event as its own record in
 CloudKit's private database, written once and never changed

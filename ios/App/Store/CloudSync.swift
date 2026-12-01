@@ -11,10 +11,10 @@ final class CloudSync {
   static let shared = CloudSync()
 
   private let container = CKContainer(identifier: "iCloud.com.jordangrace.chessplaybook")
-  nonisolated static let zone = CKRecordZone.ID(zoneName: "Playbook")
-  private let stateFile = URL.applicationSupportDirectory.appending(path: "cloud-sync-state.json")
+  nonisolated static let zone = CKRecordZone.ID(zoneName: BuildSpace.zone)
+  private let stateFile = BuildSpace.folder.appending(path: "cloud-sync-state.json")
   /// The CloudKit environment the saved state and the sent records belong to.
-  private let environmentFile = URL.applicationSupportDirectory.appending(path: "cloud-sync-environment")
+  private let environmentFile = BuildSpace.folder.appending(path: "cloud-sync-environment")
   /// A build installed from Xcode carries its provisioning profile and talks to the Development
   /// database; TestFlight and App Store builds carry none and talk to Production.
   private static let environment = Bundle.main.url(forResource: "embedded", withExtension: "mobileprovision") == nil ? "production" : "development"
@@ -114,7 +114,8 @@ final class CloudSync {
         queue()
       }
     case .fetchedRecordZoneChanges(let changes):
-      store.syncReceive(changes.modifications.compactMap { Self.syncRecord($0.record) })
+      // Another build's zone (App Store or test) is passed over.
+      store.syncReceive(changes.modifications.filter { $0.record.recordID.zoneID == Self.zone }.compactMap { Self.syncRecord($0.record) })
     case .sentRecordZoneChanges(let sent):
       var done = sent.savedRecords.map(\.recordID.recordName)
       for failure in sent.failedRecordSaves {

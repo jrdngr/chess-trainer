@@ -185,3 +185,72 @@ import Testing
   #expect(pad.state.pawns == 900)
   #expect(phone.state.pawns == 900)
 }
+
+/// Sync rule 10: Playbook Pro bought on one device doesn't reach another through sync, and a
+/// device that has it keeps it when another device's save doesn't. Pawns still add up.
+@MainActor @Test func proStaysWithTheDeviceThatOwnsIt() async throws {
+  let cloud = Cloud()
+  let phone = try await device("iPhone", pawns: 700)
+  let pad = try await device("iPad")
+  cloud.sync(phone)
+  cloud.sync(pad)
+  #expect(phone.credit(.unlock, transaction: "1", bought: true))
+  phone.update { $0.earn(10) }
+  cloud.sync(phone)
+  cloud.sync(pad)
+  #expect(phone.state.paidUnlock)
+  #expect(!pad.state.paidUnlock)
+  #expect(!pad.state.unlocked.contains { id in UNLOCK_ITEMS.contains { $0.id == id } })
+  #expect(pad.state.pawns == phone.state.pawns)
+}
+
+/// Sync rule 11: a save that moves to another iCloud zone starts sync over, so nothing it took in
+/// from the old zone goes up to the new one. A save already in its zone carries on.
+@MainActor @Test func aSaveMovingToAnotherZoneStartsSyncOver() async throws {
+  let cloud = Cloud()
+  let storage = MemoryStorage()
+  let first = try await device("iPhone", pawns: 700, storage: storage)
+  cloud.sync(first)
+
+  let test = AppStore(storage: storage, deviceName: "iPhone")
+  test.syncZone = TEST_SYNC_ZONE
+  await test.load(book: nil)
+  #expect(!test.syncRestart)
+  #expect(test.syncPending().isEmpty)
+
+  let store = AppStore(storage: storage, deviceName: "iPhone")
+  store.syncZone = STORE_SYNC_ZONE
+  await store.load(book: nil)
+  #expect(store.syncRestart)
+  #expect(store.state.pawns == 700)
+  let pending = store.syncPending()
+  #expect(pending.count == 1)
+  #expect(!pending.contains { cloud.records[$0.id] != nil })
+
+  let again = AppStore(storage: storage, deviceName: "iPhone")
+  again.syncZone = STORE_SYNC_ZONE
+  await again.load(book: nil)
+  #expect(!again.syncRestart)
+}
+
+/// Saves rule 4: a test build's folder starts as a copy of the app's folder, once; the original
+/// stays as it was for the App Store build.
+@Test func aTestBuildCopiesTheSaveOnce() throws {
+  let root = FileManager.default.temporaryDirectory.appending(path: "test-space-\(UUID().uuidString)")
+  defer { try? FileManager.default.removeItem(at: root) }
+  let app = FileStorage(folder: root)
+  try app.write(SavePaths.save, Data("store".utf8))
+  try app.write("sync-device.json", Data("device".utf8))
+
+  let folder = testSaveFolder(in: root)
+  let test = FileStorage(folder: folder)
+  #expect(try test.read(SavePaths.save) == Data("store".utf8))
+  #expect(try test.read("sync-device.json") == Data("device".utf8))
+  #expect(!test.exists(TEST_FOLDER))
+
+  try test.write(SavePaths.save, Data("test".utf8))
+  try app.write(SavePaths.save, Data("store 2".utf8))
+  #expect(testSaveFolder(in: root) == folder)
+  #expect(try test.read(SavePaths.save) == Data("test".utf8))
+  #expect(try app.read(SavePaths.save) == Data("store 2".utf8))
+}

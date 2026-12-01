@@ -49,9 +49,18 @@ final class CashStore {
     return await handle(result, bought: true)
   }
 
-  /// The unlock, when the App Store says it is owned: credited to the save.
+  /// The unlock, when the App Store says it is owned: credited to the save. In an App Store
+  /// build, Playbook Pro the App Store doesn't list as owned is taken off the save, however it got
+  /// there (a test build's free purchase, say). Only a finished check takes it off.
   func restore() async {
-    for await result in StoreKit.Transaction.currentEntitlements { await handle(result, bought: false) }
+    var listed = false
+    for await result in StoreKit.Transaction.currentEntitlements {
+      if result.unsafePayloadValue.productID == CashProduct.unlock.rawValue { listed = true }
+      await handle(result, bought: false)
+    }
+    if !listed, !BuildSpace.isTest, let store, store.state.paidUnlock || !store.state.cashUnlocked.isEmpty {
+      store.revoke(.unlock, transaction: "not owned")
+    }
   }
 
   /// Restore purchases: sync with the App Store first, which may ask the player to sign in.
