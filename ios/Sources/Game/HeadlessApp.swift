@@ -447,7 +447,7 @@ public final class HeadlessApp: SignalSink {
     run?.continueToEnd()
   }
 
-  /// Next run: in Play, the next round, dealt; in Middlegame, another line; in Endgames, the next ending.
+  /// Next run: in Play and Middlegame, the next run, dealt; in Endgames, the next ending.
   public func next() async throws {
     if let play {
       if let model = play.model, model.finish != nil, play.deals(model) {
@@ -462,7 +462,13 @@ public final class HeadlessApp: SignalSink {
         play.next()
       }
     } else if let middlegame {
-      middlegame.start(state.settings.middlegame)
+      if let model = middlegame.model, model.finish != nil {
+        // A finished run deals the next from its deck.
+        _ = middlegame.draw()
+        middlegame.dealt()
+      } else {
+        middlegame.start(state.settings.middlegame)
+      }
     } else if let endgame {
       endgame.next()
       boardEnding()

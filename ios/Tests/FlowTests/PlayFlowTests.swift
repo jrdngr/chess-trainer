@@ -300,20 +300,6 @@ import Testing
   }
 }
 
-/// A queen move to a square an enemy piece takes for free, if there is one.
-private func hangingQueenMove(_ fen: String) -> String? {
-  legalMoves(fen).first { move in
-    move.piece == .q && move.captured == nil
-      && legalMoves(move.after).contains { $0.to == move.to }
-      && !legalMoves(move.after).contains { $0.to == move.to && $0.piece == .q }
-  }?.san
-}
-
-/// A quiet move that keeps the queen at home, to bring it out next.
-private func quietMove(_ fen: String) -> String? {
-  legalMoves(fen).first { $0.piece == .p && $0.captured == nil }?.san ?? legalMoves(fen).first?.san
-}
-
 /// Freeform starts from move one: nothing is played for you.
 @MainActor @Test func freeformStartsFromMoveOne() async throws {
   try await headless { app in

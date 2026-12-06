@@ -11,14 +11,14 @@ import Observation
 @MainActor @Observable
 public final class RunModel {
   public enum Phase { case playing, blunder, over }
-  /// The round's intro: announced full screen (Play deals the round's card, which grows into the board),
+  /// The round's intro: its card is dealt and grows into the board,
   /// then for a Middlegame run the handoff played out on a locked board. A Play run replays its way in only
   /// when asked (Replay moves).
   /// A Middlegame run then shows the plan card at the handoff before your clock starts.
   public enum Intro { case announce, replay, plan, done }
 
-  /// How long the announcement holds (Play's deal takes `GameServices.dealSeconds`), and the beat between replayed moves (a Middlegame run's is quicker).
-  public static let announceMs = 1.2, replayMs = 0.4, handoffReplayMs = 0.12, pulseMs = 0.9
+  /// The beat between replayed moves (a Middlegame run's is quicker).
+  public static let replayMs = 0.4, handoffReplayMs = 0.12, pulseMs = 0.9
 
   /// How long a miss and a score popup stay over the board (a touch clears a miss sooner); the opponent's beat.
   public static let missMs = 2.0, replyMs = 0.42
@@ -209,14 +209,6 @@ public final class RunModel {
     intro = .replay
     replayStep()
   }
-  /// The opening the round is announced as. A run from move one is named by the opening it is steered toward.
-  /// Under Any Opening it is the opening of the line drawn, never Any Opening itself.
-  public var introOpening: String {
-    let named = run.enteredIn ?? round?.pick.opening.id
-      ?? deepestNodeWithin(tree, nodeById(tree, run.openingId), Array(run.played.prefix(run.opened))).id
-    let node = nodeById(tree, named)
-    return node.depth == 0 ? deepestNodeWithin(tree, node, run.drawn).id : named
-  }
 
   /// How far into your prep the run stands, out of how far it goes along this line, in your own moves. Held once off prep.
   /// None for a Freeform Play run, which always starts from move one.
@@ -353,12 +345,10 @@ public final class RunModel {
     return (move, line.before ? nil : line.moves.first.flatMap { applyUci(move.after, $0) })
   }
 
-  /// A Middlegame run was announced while its handoff was built, so it goes straight to the board,
-  /// as does the first game.
+  /// The run's card is dealt onto the board; the first game goes straight to the board.
   /// `dealt`: its card was drawn from the deck and is already on the board, so no announcement.
   public func start(dealt: Bool = false) {
-    let straightIn = dealt || handoff != nil || firstGame
-    if straightIn { toBoard() } else { later(round != nil ? services.dealSeconds : Self.announceMs) { $0.toBoard() } }
+    if dealt || firstGame { toBoard() } else { later(services.dealSeconds) { $0.toBoard() } }
   }
 
   /// The announcement gives way to the board: the way in plays out, or the round begins.
@@ -971,7 +961,7 @@ public final class RunModel {
     log("game-end") { $0.text = "\(f.how)"; $0.count = f.ended.run.played.count; $0.line = f.ended.run.played.joined(separator: " ") }
     tip = nil
     // Next run goes straight on: no game is left on the board to look back on.
-    if case .blunder = f.how { offer(.blunder) } else if handoff == nil && !advancing { offer(.analysis) }
+    if case .blunder = f.how { offer(.blunder) } else if !advancing { offer(.analysis) }
     before = handoff != nil ? store.state.middlegame : store.state.runRecord
     let line = f.ended.run.played
     let counted = f.ended.moves

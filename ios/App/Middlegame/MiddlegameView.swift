@@ -6,10 +6,10 @@ import Game
 import Model
 import SwiftUI
 
-/// Middlegame mode, opened from Home: one of
-/// your lines played out to a middlegame, then a run from there. While the
-/// handoff is built, the mode is announced over the screen. A run plays on
-/// `RunModel` and `RunView`, and ends on `EndView`, as Run's do.
+/// Middlegame mode, opened from Home: one of your lines played out to a
+/// middlegame, then a run from there. The screen waits while a handoff is built
+/// with nothing on the board. A run plays on `RunModel` and `RunView`, and a
+/// finished run stays on its board with the deck under it, as Play's do.
 struct MiddlegameView: View {
   let tree: OpeningTree
   let index: ReferenceIndex
@@ -46,26 +46,20 @@ struct MiddlegameView: View {
   }
 
   @ViewBuilder private func content(_ session: MiddlegameSession) -> some View {
-    if let building = session.building {
-      // The announcement fades out on its own; a long build waits under it, and can be left.
-      ZStack {
-        VStack(spacing: 18) {
-          ProgressView().tint(Theme.text2)
-          Button("Cancel", action: exit).font(.system(size: 15, weight: .semibold)).foregroundStyle(Theme.text2)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity).background(Theme.background)
-        PlayIntroCover(trail: building, mode: "Middlegame").allowsHitTesting(false)
+    if session.building != nil {
+      // A long build waits here, and can be left.
+      VStack(spacing: 18) {
+        ProgressView().tint(Theme.text2)
+        Button("Cancel", action: exit).font(.system(size: 15, weight: .semibold)).foregroundStyle(Theme.text2)
       }
+      .frame(maxWidth: .infinity, maxHeight: .infinity).background(Theme.background)
     } else if let model = session.model {
-      if model.phase == .over, let finish = model.finish {
-        EndView(
-          model: model, finish: finish, onNext: { session.start(store.state.settings.middlegame) },
-          onAnalyze: { onAnalyze(model.run.played, model.run.color) }, onExit: exit,
-          onChangeOptions: { session.setup() },
-          onSameLine: session.last == nil ? nil : { if let last = session.last { session.start(store.state.settings.middlegame, line: last) } })
-      } else {
-        RunView(model: model, onExit: exit, onAnalyze: { onAnalyze(model.run.played, model.run.color) })
-      }
+      RunView(
+        model: model, onExit: exit, onAnalyze: { onAnalyze(model.run.played, model.run.color) },
+        onDraw: { session.draw().map { RoundCard(fen: START_FEN, lastMove: nil, color: $0) } },
+        onDealt: { session.dealt() })
+        // A fresh screen for each run: nothing carries over from the last.
+        .id(ObjectIdentifier(model))
     } else if straight && !opened {
       Theme.background.ignoresSafeArea()
     } else {

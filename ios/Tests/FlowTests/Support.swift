@@ -37,3 +37,17 @@ func freeCapture(_ fen: String) -> String? {
   app.seeIntro()
   if recommended { app.store.recommendOpenings() } else { app.store.update { $0.settings.onboarded = true } }
 }
+
+/// A queen move to a square an enemy piece takes for free, if there is one.
+func hangingQueenMove(_ fen: String) -> String? {
+  legalMoves(fen).first { move in
+    move.piece == .q && move.captured == nil
+      && legalMoves(move.after).contains { $0.to == move.to }
+      && !legalMoves(move.after).contains { $0.to == move.to && $0.piece == .q }
+  }?.san
+}
+
+/// A quiet move that keeps the queen at home, to bring it out next.
+func quietMove(_ fen: String) -> String? {
+  legalMoves(fen).first { $0.piece == .p && $0.captured == nil }?.san ?? legalMoves(fen).first?.san
+}

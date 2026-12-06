@@ -82,3 +82,76 @@ import Testing
     #expect(app.state.middlegame != ended)
   }
 }
+
+/// Middlegame rule 11: the first run's card is dealt before its board, and the handoff replays from move one.
+@MainActor @Test func middlegameDealsItsFirstRun() async throws {
+  try await headless { app in
+    onboard(app)
+    let session = MiddlegameSession(store: app.store, tree: app.tree, index: app.index)
+    session.start(app.state.settings.middlegame)
+    // The handoff is built, but nothing on the clock has run: the card is still being dealt.
+    await app.idle(limit: 0)
+    let run = try #require(session.model)
+    #expect(run.intro == .announce && run.held)
+    #expect(run.shownFen == START_FEN, "the card shows where the replay starts")
+    session.exit()
+  }
+}
+
+/// Middlegame rule 12: a finished run stays on its board, and the next run is drawn from the deck and dealt
+/// straight onto the board, past the replay.
+@MainActor @Test func middlegameDrawsTheNextRunFromTheDeck() async throws {
+  try await headless { app in
+    onboard(app)
+    try await app.openMiddlegame()
+    let first = try #require(app.run)
+    await app.endRound()
+    #expect(first.phase == .over && first.finish != nil && app.run === first, "the finished run stays on its board")
+    let session = try #require(app.middlegame)
+    let color = try #require(session.draw())
+    #expect(session.draw() == color, "a card drawn again is the same card")
+    session.dealt()
+    await app.idle()
+    let next = try #require(app.run)
+    #expect(next !== first && session.building == nil)
+    #expect(next.run.color == color)
+    #expect(next.run.played == next.handoff?.line)
+    #expect(next.intro != .announce, "a card dealt from the deck isn't announced again")
+  }
+}
+
+/// Middlegame rule 13: a blunder pauses the game instead of ending it. Swiping the deck down plays on, and
+/// Middlegame's record, counted at the blunder, doesn't move again.
+@MainActor @Test func middlegameKeepsPlayingPastABlunder() async throws {
+  try await headless { app in
+    onboard(app)
+    try await app.openMiddlegame()
+    let run = try #require(app.run)
+    if run.intro == .plan {
+      run.playFromHandoff()
+      await app.idle()
+    }
+    let before = app.state.middlegame
+    for _ in 0..<20 {
+      guard run.live else { break }
+      try await app.move(try #require(hangingQueenMove(run.run.fen) ?? quietMove(run.run.fen)))
+    }
+    #expect(run.phase == .blunder)
+    guard case .blunder = run.session.ending else {
+      Issue.record("the run didn't end on a blunder")
+      return
+    }
+    let counted = app.state.middlegame
+    #expect(counted != before, "the run counted at the blunder")
+    let pawns = app.state.pawns
+    await app.keepPlaying()
+    #expect(run.afterBlunder && run.finish == nil && run.blunderMove != nil)
+    for _ in 0..<8 {
+      guard run.live, let move = legalMoves(run.run.fen).first?.san else { break }
+      try await app.move(move)
+    }
+    if run.live { await app.endRound() }
+    #expect(run.finish != nil)
+    #expect(app.state.middlegame == counted && app.state.pawns == pawns, "nothing after the blunder counts")
+  }
+}

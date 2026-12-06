@@ -9,6 +9,8 @@ struct RunBar<Actions: View>: View {
   /// The mode's name: Run, or Middlegame.
   var title = "Run"
   var subtitle: String?
+  /// Played on past a blunder on this move: said in the subtitle's place.
+  var blunderMove: Int?
   var onClose: () -> Void
   @ViewBuilder var actions: Actions
 
@@ -17,7 +19,11 @@ struct RunBar<Actions: View>: View {
       IconButton(icon: "close", action: onClose).accessibilityLabel("Close")
       VStack(spacing: 1) {
         Text(title).font(.system(size: 17, weight: .bold)).foregroundStyle(Theme.text)
-        if let subtitle { Text(subtitle).font(.system(size: 13)).foregroundStyle(Theme.text2) }
+        if let blunderMove {
+          BlunderMark(move: blunderMove).frame(height: 16)
+        } else if let subtitle {
+          Text(subtitle).font(.system(size: 13)).foregroundStyle(Theme.text2)
+        }
       }
       .lineLimit(1).frame(maxWidth: .infinity)
       HStack(spacing: 6) { actions }
@@ -63,7 +69,7 @@ struct RunHeaderBar: View {
   let onExit: () -> Void
 
   var body: some View {
-    RunBar(title: "Middlegame", subtitle: openingName(model.tree, model.openingId), onClose: onExit) {
+    RunBar(title: "Middlegame", subtitle: openingName(model.tree, model.openingId), blunderMove: model.blunderMove, onClose: onExit) {
       if let budget = clockSeconds(model.prefs.clock), model.live, !model.held, model.myTurn {
         RunClock(budget: budget, since: model.turnStarted).id(model.turnStarted)
       }

@@ -1,36 +1,6 @@
 import Game
 import SwiftUI
 
-/// The announcement's cover: opaque from the first frame, so the board never
-/// shows through; its words come in, and it fades out to the board over the
-/// last 0.3s of `RunModel.announceMs`. `.round-intro` and `roundIntro`.
-struct IntroCoverFade: ViewModifier {
-  @Environment(\.accessibilityReduceMotion) private var reduce
-  @State private var leaving = false
-
-  func body(content: Content) -> some View {
-    content
-      .opacity(leaving ? 0 : 1)
-      .task {
-        guard !reduce else { return }
-        try? await Task.sleep(for: .seconds(RunModel.announceMs - 0.3))
-        withAnimation(.easeInOut(duration: 0.3)) { leaving = true }
-      }
-  }
-}
-
-/// The mode's name arriving: `riMode`, from 0.8 scale and clear.
-struct IntroModeIn: ViewModifier {
-  @Environment(\.accessibilityReduceMotion) private var reduce
-  @State private var shown = false
-
-  func body(content: Content) -> some View {
-    content
-      .scaleEffect(shown || reduce ? 1 : 0.8).opacity(shown || reduce ? 1 : 0)
-      .onAppear { withAnimation(Motion.arrive(0.6)) { shown = true } }
-  }
-}
-
 /// The board's edge pulsing once the replay hands you the move: `introPulse`, 0.9s.
 struct IntroPulse: View {
   var cornerRadius: CGFloat = 14
@@ -69,32 +39,5 @@ struct IntroPulse: View {
       .onAppear { played = true }
       .allowsHitTesting(false)
     }
-  }
-}
-
-extension View {
-  func introCoverFade() -> some View { modifier(IntroCoverFade()) }
-  func introModeIn() -> some View { modifier(IntroModeIn()) }
-}
-
-/// A round announced full screen: the mode's name arriving, then the opening
-/// rising in a beat later; the whole cover fades out to the board. Every
-/// mode's round starts with it. `.round-intro`.
-struct IntroCover: View {
-  var mode: String
-  var trail: [String]
-
-  var body: some View {
-    VStack(spacing: 18) {
-      Text(mode).font(.system(size: 56, weight: .heavy)).tracking(-1.7).lineLimit(1).minimumScaleFactor(0.5)
-        .foregroundStyle(Theme.text).introModeIn()
-      Text(trail.joined(separator: " \u{203a} ")).font(.system(size: 24, weight: .bold)).foregroundStyle(Theme.accent)
-        .multilineTextAlignment(.center).arriving(delay: 0.25)
-    }
-    .padding(.horizontal, 16)
-    .frame(maxWidth: .infinity, maxHeight: .infinity)
-    .background(Theme.background.ignoresSafeArea())
-    .contentShape(Rectangle())
-    .introCoverFade()
   }
 }

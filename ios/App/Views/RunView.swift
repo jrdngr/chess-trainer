@@ -127,17 +127,10 @@ struct RunView: View {
   }
 
   var body: some View {
-    ZStack {
-      board
-      if model.intro == .announce {
-        if standalone {
-          PlayIntroCover(trail: introTrail, mode: "Middlegame")
-        }
-      }
-    }
-    // Play's round is dealt as a card on its start position, which grows into the board.
+    board
+    // The round is dealt as a card on its start position, which grows into the board.
     .overlayPreferenceValue(BoardFrameKey.self) { anchor in
-      if model.intro == .announce && !standalone {
+      if model.intro == .announce {
         GeometryReader { geo in
           RoundDeal(card: model.card, board: anchor.map { geo[$0] }, onDone: { model.toBoard() })
         }
@@ -186,7 +179,7 @@ struct RunView: View {
       if standalone {
         VStack(spacing: 0) {
           RunHeaderBar(model: model, onExit: close)
-          headerStatus.opacity(model.session.ending != nil ? 0 : 1).padding(.bottom, 4)
+          headerStatus.opacity(drawing || model.session.ending != nil ? 0 : 1).padding(.bottom, 4)
         }
       } else {
         header
@@ -219,8 +212,8 @@ struct RunView: View {
           if drawing { analysis?.play(move) } else { model.play(move) }
         }
       )
-      // Under Play's deal the card stands in for the board until it has grown onto it.
-      .opacity(model.intro == .announce && !standalone ? 0 : 1)
+      // Under the deal the card stands in for the board until it has grown onto it.
+      .opacity(model.intro == .announce ? 0 : 1)
       .anchorPreference(key: BoardFrameKey.self, value: .bounds) { $0 }
       .pawnSpot("board")
       .clearsLens($lens)

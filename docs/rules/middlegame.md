@@ -4,7 +4,8 @@ One of your lines played on for you to a middlegame, then yours to play.
 Code: `Middlegame.swift`, and `MiddlegameSession` and `RunModel` in the
 Game target.
 Tests: the `docs/rules/middlegame.md` suite in
-`Tests/SpecTests/Rules/MiddlegameRules.swift`.
+`Tests/SpecTests/Rules/MiddlegameRules.swift`; rules 11 to 13 by flow tests in
+`Tests/FlowTests/ModeFlowTests.swift`.
 
 1. **Setup.** The opponent steers toward one of your lines, or a line that
    ends at a gap. Moments and missions are always on.
@@ -32,3 +33,17 @@ Tests: the `docs/rules/middlegame.md` suite in
    your lines. The first mission is set from the eval at the handoff.
 9. **Middlegame's moves survived are kept apart** from Play's run record.
 10. **The plan comes from the handoff's pawn structure.**
+11. **The run is dealt as in Play** ([play screen](play-screen.md) rule 2).
+    Its card shows the position the handoff's replay starts from, the
+    starting position, and grows into the board. The replay and the plan
+    card follow. While the first handoff is built, the screen waits with
+    Cancel.
+12. **A finished run stays on its board with the deck under it,** as in
+    Play ([play screen](play-screen.md) rule 6). There is no end screen.
+    Flicking a card up draws the next line from the setup. Its handoff is
+    built while the card is dealt, and the screen waits if the handoff
+    isn't ready when the card lands.
+13. **A blunder doesn't end the game.** Swipe the deck down to keep
+    playing, as in Play. Middlegame's record was counted at the blunder,
+    and nothing after it scores. The app bar says "Blunder on move N" in
+    place of the opening's name.

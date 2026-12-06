@@ -28,9 +28,13 @@ struct RoundCard {
 }
 
 extension RunModel {
-  /// This round's card, as the deal shows it.
+  /// This round's card, as the deal shows it: the board it grows into. A Middlegame run's is where its handoff's
+  /// replay starts.
   var card: RoundCard {
-    RoundCard(fen: run.fen, lastMove: lastMoveOf(run.played), color: run.color)
+    let path = Array(introPath.prefix(introPly))
+    return introPath.isEmpty
+      ? RoundCard(fen: run.fen, lastMove: lastMoveOf(run.played), color: run.color)
+      : RoundCard(fen: shownFen, lastMove: lastMoveOf(path), color: run.color)
   }
 }
 

@@ -10,7 +10,7 @@ import SwiftUI
 /// Run and Middlegame), then what
 /// the run came to. A run you set up
 /// (no Play round) adds its own parts: `RunEndParts`. A Middlegame
-/// run names its start Handoff and offers Same line.
+/// run names its start Handoff.
 struct EndView: View {
   let model: RunModel
   let finish: Finish
@@ -19,8 +19,6 @@ struct EndView: View {
   let onExit: () -> Void
   /// Back to Run's setup; nil when Play set the run up.
   let onChangeOptions: (() -> Void)?
-  /// Middlegame's: the same line played out again.
-  let onSameLine: (() -> Void)?
   @Environment(AppStore.self) private var store
   /// How many of the run's moves are on the board.
   @State private var cursor: Int
@@ -30,15 +28,13 @@ struct EndView: View {
   @State private var flashing: Bool
 
   init(model: RunModel, finish: Finish, onNext: @escaping () -> Void,
-       onAnalyze: @escaping () -> Void, onExit: @escaping () -> Void, onChangeOptions: (() -> Void)? = nil,
-       onSameLine: (() -> Void)? = nil) {
+       onAnalyze: @escaping () -> Void, onExit: @escaping () -> Void, onChangeOptions: (() -> Void)? = nil) {
     self.model = model
     self.finish = finish
     self.onNext = onNext
     self.onAnalyze = onAnalyze
     self.onExit = onExit
     self.onChangeOptions = onChangeOptions
-    self.onSameLine = onSameLine
     _cursor = State(initialValue: finish.ended.run.played.count)
     var blunder = false
     if case .blunder = finish.how { blunder = true }
@@ -144,12 +140,6 @@ struct EndView: View {
         if blunder != nil || isEnded || middlegame {
           Button(action: onAnalyze) {
             Label("Analyze", systemImage: "magnifyingglass")
-          }
-          .buttonStyle(PlayButtonStyle(height: 52, block: true, inset: 8))
-        }
-        if let onSameLine {
-          Button(action: onSameLine) {
-            Label("Same line", systemImage: "arrow.counterclockwise")
           }
           .buttonStyle(PlayButtonStyle(height: 52, block: true, inset: 8))
         }
