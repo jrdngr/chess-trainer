@@ -14,8 +14,7 @@ public final class RunModel {
   /// The round's intro: its card is dealt and grows into the board,
   /// then for a Middlegame run the handoff played out on a locked board. A Play run replays its way in only
   /// when asked (Replay moves).
-  /// A Middlegame run then shows the plan card at the handoff before your clock starts.
-  public enum Intro { case announce, replay, plan, done }
+  public enum Intro { case announce, replay, done }
 
   /// The beat between replayed moves (a Middlegame run's is quicker).
   public static let replayMs = 0.4, handoffReplayMs = 0.12, pulseMs = 0.9
@@ -370,7 +369,7 @@ public final class RunModel {
     }
   }
 
-  /// The way in has played out: a Middlegame run shows the structure's plan first, where it has one.
+  /// The way in has played out: your clock starts.
   private func replayDone() {
     introPly = introPath.count
     if replaying {
@@ -382,18 +381,6 @@ public final class RunModel {
       turnStartedAt = now
       return
     }
-    if handoff != nil && structureOf(run.fen) != nil {
-      intro = .plan
-      return
-    }
-    intro = .done
-    pulseEdge()
-    begin()
-  }
-
-  /// The plan card's Play: your clock starts.
-  public func playFromHandoff() {
-    guard intro == .plan else { return }
     intro = .done
     pulseEdge()
     begin()

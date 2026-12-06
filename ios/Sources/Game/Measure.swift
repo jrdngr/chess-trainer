@@ -188,12 +188,6 @@ extension HeadlessApp {
   private func playOut(_ options: MeasureOptions, _ bot: MeasureBot, _ counted: inout MeasuredRun, prepOnly: Bool) async throws {
     var mine = 0
     while let model = run, model.live, model.finish == nil {
-      if model.intro == .plan {
-        // The plan card's Play.
-        model.playFromHandoff()
-        await idle()
-        continue
-      }
       guard model.myTurn, !model.held, let fen else { break }
       if mine >= options.maxMoves {
         await endRound()

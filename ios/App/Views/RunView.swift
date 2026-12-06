@@ -412,8 +412,6 @@ struct RunView: View {
         } else if planOpen {
           // A long plan card scrolls rather than run off the dock.
           ScrollView { PlanLegend(fens: fens, me: model.run.color) }.scrollIndicators(.hidden).scrollBounceBehavior(.basedOnSize)
-        } else if model.intro == .plan {
-          HandoffPlanCard(fens: fens, me: model.run.color)
         } else if model.blunder != nil || drawing {
           ending
         } else if model.fill != nil {
@@ -508,13 +506,7 @@ struct RunView: View {
       .frame(maxWidth: .infinity, maxHeight: .infinity)
   }
 
-  @ViewBuilder private var footer: some View {
-    if model.intro == .plan {
-      HandoffPlayButton(onPlay: model.playFromHandoff)
-    } else {
-      runFooter
-    }
-  }
+  private var footer: some View { runFooter }
 
   private var runFooter: some View {
     ZStack {

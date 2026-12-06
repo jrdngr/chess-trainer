@@ -127,10 +127,6 @@ import Testing
     onboard(app)
     try await app.openMiddlegame()
     let run = try #require(app.run)
-    if run.intro == .plan {
-      run.playFromHandoff()
-      await app.idle()
-    }
     let before = app.state.middlegame
     for _ in 0..<20 {
       guard run.live else { break }

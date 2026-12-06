@@ -32,11 +32,13 @@ Tests: the `docs/rules/middlegame.md` suite in
    before it starts. The opponent plays the book, then the engine, never
    your lines. The first mission is set from the eval at the handoff.
 9. **Middlegame's moves survived are kept apart** from Play's run record.
-10. **The plan comes from the handoff's pawn structure.**
+10. **The plan comes from the handoff's pawn structure.** Nothing shows
+    it at the handoff: your clock starts as the replay ends, and the Plan
+    button shows it, as at any other position. Test:
+    `middlegameHandsOverAfterYourLine` in `Tests/FlowTests/ModeFlowTests.swift`.
 11. **The run is dealt as in Play** ([play screen](play-screen.md) rule 2).
     Its card shows the position the handoff's replay starts from, the
-    starting position, and grows into the board. The replay and the plan
-    card follow. While the first handoff is built, the screen waits with
+    starting position, and grows into the board. The replay follows. While the first handoff is built, the screen waits with
     Cancel.
 12. **A finished run stays on its board with the deck under it,** as in
     Play ([play screen](play-screen.md) rule 6). There is no end screen.
