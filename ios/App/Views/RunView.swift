@@ -53,6 +53,12 @@ struct RunView: View {
     return !model.afterBlunder
   }
 
+  /// What swiping the deck down does: nil where it does nothing.
+  private var keepPlayingAction: (() -> Void)? {
+    guard canKeepPlaying else { return nil }
+    return { keepPlaying() }
+  }
+
   /// The deck dropped away: the game goes on from the blunder, and the deck's analysis of it is put away.
   private func keepPlaying() {
     analysis = nil
@@ -143,7 +149,7 @@ struct RunView: View {
             // Waits for any tip on the game, such as the blunder's.
             tip: deckTipUp ? Self.deckTip : nil,
             onTip: { store.update { $0.settings.seenDeckTip = true } },
-            onDown: canKeepPlaying ? keepPlaying : nil, labelsUp: $labelsUp)
+            onDown: keepPlayingAction, labelsUp: $labelsUp)
         }
         .transition(.identity)
       }
