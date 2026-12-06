@@ -40,7 +40,7 @@ public final class MiddlegameSession {
 
   private var services: GameServices { store.services }
 
-  /// A line drawn from the setup, and how its run starts.
+  /// A line drawn, and how its run starts.
   private struct Drawn {
     var line: MiddlegameLine
     var options: StartOptions
@@ -49,9 +49,9 @@ public final class MiddlegameSession {
     var seed: Double
   }
 
-  /// A line from the setup, drawn now. Nil, with a toast, when there is none.
-  private func drawLine(_ saved: RunPrefs) -> Drawn? {
-    let prefs = middlegamePrefs(saved)
+  /// A line drawn now. Nil, with a toast, when there is none.
+  private func drawLine() -> Drawn? {
+    let prefs = MIDDLEGAME_PREFS
     let selection = store.takeRoundSelection()
     let seed = (Env.random() * 2_147_483_648).rounded(.down)
     var options = runStart(prefs, selection, store.state, tree, seed: seed)
@@ -91,9 +91,9 @@ public final class MiddlegameSession {
     }
   }
 
-  /// Draw a line from the setup, build its handoff, then deal its run onto the board.
-  public func start(_ saved: RunPrefs) {
-    guard let drawn = drawLine(saved) else { return }
+  /// Draw a line, build its handoff, then deal its run onto the board.
+  public func start() {
+    guard let drawn = drawLine() else { return }
     // A run still in play ends where it stands, and is recorded, before the next one.
     if let model, model.finish == nil { model.endRound() }
     model?.stop()
@@ -114,7 +114,7 @@ public final class MiddlegameSession {
   /// is dealt. Its side, for the card; nil when there is none.
   public func draw() -> ChessCore.Color? {
     if let upcoming { return upcoming.color }
-    guard let drawn = drawLine(store.state.settings.middlegame) else { return nil }
+    guard let drawn = drawLine() else { return nil }
     upcoming = (drawn.line.color, trail(drawn.line.sans), nil)
     build(drawn) { [weak self] run in
       guard let self, self.upcoming != nil else { return }

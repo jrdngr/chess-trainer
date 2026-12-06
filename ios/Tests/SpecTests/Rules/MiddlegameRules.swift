@@ -206,7 +206,7 @@ private func handoffRun() throws -> (session: RunSession, tree: OpeningTree) {
     #expect(prepLabel(session) == .middlegame)
     #expect(!bookRanOut(session, bookIndex))
     // The first goal comes from the eval at the handoff.
-    let set = missionFrom(session, middlegamePrefs(DEFAULT_RUN), 40)
+    let set = missionFrom(session, MIDDLEGAME_PREFS, 40)
     #expect(set.state.extras.mission?.kind == missionFor(.w, 40, set.state.run.fen).kind)
     // The end screen's Handoff tab is where your board began.
     #expect(set.prepEnd == QGD)
@@ -226,13 +226,11 @@ private func handoffRun() throws -> (session: RunSession, tree: OpeningTree) {
   }
 
   /// Rule 1.
-  @Test func theModeAlwaysScoresInPoints() {
-    var prefs = DEFAULT_RUN
-    prefs.steer = .book
-    prefs.missions = false
-    let played = middlegamePrefs(prefs)
-    #expect(played.steer == .lines)
-    #expect(played.moments && played.missions)
+  @Test func everyRunPlaysTheSameWay() {
+    #expect(MIDDLEGAME_PREFS.steer == .lines)
+    #expect(MIDDLEGAME_PREFS.opponent == OPPONENT_MATCH)
+    #expect(MIDDLEGAME_PREFS.clock == .off && !MIDDLEGAME_PREFS.undefendedFlash)
+    #expect(MIDDLEGAME_PREFS.moments && MIDDLEGAME_PREFS.missions)
   }
 
   /// Rule 10.

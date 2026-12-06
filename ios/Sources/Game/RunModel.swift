@@ -156,7 +156,7 @@ public final class RunModel {
     options.at = handoff.line
     guard let begun = startRun(options), begun.state.run.played == handoff.line else { return nil }
     self.init(
-      begun: begun, round: nil, handoff: handoff, prefs: middlegamePrefs(prefs), growth: store.state.settings.growth,
+      begun: begun, round: nil, handoff: handoff, prefs: prefs, growth: store.state.settings.growth,
       selection: selection, store: store, tree: tree, index: index, engine: engine)
   }
 

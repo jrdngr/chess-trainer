@@ -88,7 +88,7 @@ import Testing
   try await headless { app in
     onboard(app)
     let session = MiddlegameSession(store: app.store, tree: app.tree, index: app.index)
-    session.start(app.state.settings.middlegame)
+    session.start()
     // The handoff is built, but nothing on the clock has run: the card is still being dealt.
     await app.idle(limit: 0)
     let run = try #require(session.model)

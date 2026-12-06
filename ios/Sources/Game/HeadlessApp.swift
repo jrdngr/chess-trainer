@@ -336,7 +336,7 @@ public final class HeadlessApp: SignalSink {
     closeModes()
     let session = MiddlegameSession(store: store, tree: tree, index: index)
     middlegame = session
-    session.start(state.settings.middlegame)
+    session.start()
     await idle()
   }
 
@@ -467,7 +467,7 @@ public final class HeadlessApp: SignalSink {
         _ = middlegame.draw()
         middlegame.dealt()
       } else {
-        middlegame.start(state.settings.middlegame)
+        middlegame.start()
       }
     } else if let endgame {
       endgame.next()

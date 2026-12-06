@@ -11,8 +11,6 @@ import SwiftUI
 struct HomeView: View {
   let tree: OpeningTree
   let onOpen: (Mode) -> Void
-  /// Open a mode on its setup screen.
-  let onSetup: (Mode) -> Void
   /// Open the Playbook tree at the opening that grows next.
   let onNext: (MapNode) -> Void
   @Environment(AppStore.self) private var store
@@ -57,7 +55,7 @@ struct HomeView: View {
         Group {
           if store.state.owns(.middlegame) || store.state.owns(.endgames) {
             LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible())], spacing: 10) {
-              tile("Middlegame", "middlegame", .middlegame, held: true).unlockedBy(.middlegame, hidden: true)
+              tile("Middlegame", "middlegame", .middlegame).unlockedBy(.middlegame, hidden: true)
               tile("Endgames", "flag", .endgame, dot: !store.state.endgames.tuneUpsDue(now: Env.now()).isEmpty)
                 .unlockedBy(.endgames, hidden: true)
             }
@@ -116,10 +114,10 @@ struct HomeView: View {
     .buttonStyle(KeyButtonStyle(kind: .play, height: 54, radius: 12, held: playHeld))
   }
 
-  /// A mode's tile. `held`: press and hold offers Start and Settings.
+  /// A mode's tile.
   /// `dot`: a plain dot, no count, while something waits there (an Endgames tune-up).
-  @ViewBuilder private func tile(_ name: String, _ icon: String, _ mode: Mode, held: Bool = false, dot: Bool = false) -> some View {
-    let button = Button { onOpen(mode) } label: {
+  private func tile(_ name: String, _ icon: String, _ mode: Mode, dot: Bool = false) -> some View {
+    Button { onOpen(mode) } label: {
       HStack(spacing: 10) {
         Icon(name: icon, size: 20).foregroundStyle(Theme.accent)
         Text(name).font(.system(size: 16, weight: .bold)).foregroundStyle(Theme.text)
@@ -128,17 +126,8 @@ struct HomeView: View {
       }
       .padding(.horizontal, 12).frame(minHeight: 56)
       .background(RoundedRectangle(cornerRadius: 20).fill(Theme.surface))
-      .contentShape(.contextMenuPreview, RoundedRectangle(cornerRadius: 20))
     }
     .buttonStyle(.plain)
-    if held {
-      button.contextMenu {
-        Button { onOpen(mode) } label: { Label("Start", systemImage: "play.fill") }
-        Button { onSetup(mode) } label: { Label("Settings", systemImage: "slider.horizontal.3") }
-      }
-    } else {
-      button
-    }
   }
 }
 

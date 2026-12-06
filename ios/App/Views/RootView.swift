@@ -15,8 +15,6 @@ struct RootView: View {
   @Environment(Toasts.self) private var toasts
   @State private var tab: Tab = Self.debugTab ?? .home
   @State private var mode: Mode? = Self.debugMode
-  /// The mode opens on its setup screen instead of starting at once. Debug opens keep the setup, for screenshots.
-  @State private var setupFirst = Self.debugMode != nil
   /// A line the Playbook sent to the Analysis tab, and the side it was sent from.
   @State private var explore: (sans: [String], side: ChessCore.Color)?
   /// A line a mode sent to Analysis, opened over it: the mode stays underneath, and Back returns to it.
@@ -67,7 +65,6 @@ struct RootView: View {
       ChooseOpeningsView(tree: tree, onBack: { store.update { $0.settings.seenIntro = false } }) { families in
         store.chooseOpenings(families)
         tab = .home
-        setupFirst = false
         mode = .play
       }
     } else if let mode {
@@ -82,10 +79,6 @@ struct RootView: View {
     } else {
       TabView(selection: $tab) {
         HomeView(tree: tree, onOpen: { next in
-          setupFirst = false
-          mode = next
-        }, onSetup: { next in
-          setupFirst = true
           mode = next
         }, onNext: { node in
           mapFocus = MapFocus(side: node.color, id: node.id)
@@ -100,7 +93,6 @@ struct RootView: View {
         }, onGrow: { gap in
           growFrom = gap
           returnTab = .playbook
-          setupFirst = false
           mode = .play
         }, onHome: { tab = .home })
           .background(Theme.background.ignoresSafeArea())
@@ -135,8 +127,7 @@ struct RootView: View {
     case .endgame: EndgameView { leave() }
     case .middlegame:
       MiddlegameView(
-        tree: tree, index: index, onExit: { leave() }, onAnalyze: { analyzing = ($0, $1) },
-        straight: !setupFirst)
+        tree: tree, index: index, onExit: { leave() }, onAnalyze: { analyzing = ($0, $1) })
     }
   }
 
@@ -145,7 +136,6 @@ struct RootView: View {
     store.update { $0.settings.seenIntro = true }
     store.recommendOpenings()
     tab = .home
-    setupFirst = false
     mode = .play
   }
 

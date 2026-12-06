@@ -215,22 +215,11 @@ private func engineCandidates(_ fen: String, _ tools: HandoffTools) async -> [Ha
 
 /* ── the run ── */
 
-/// What a Middlegame run's opponent steers toward: one of your lines, or one ending where your prep has a gap.
-public let MIDDLEGAME_STEERS: [RunSteer] = [.lines, .gaps]
-
-/// Middlegame mode's setup. Moments and missions are always on.
-public let DEFAULT_MIDDLEGAME = RunPrefs(
+/// How every Middlegame run plays: the opponent steers toward one of your lines and plays at your strength,
+/// with no clock, and moments and missions on. Nothing about it is set by the player.
+public let MIDDLEGAME_PREFS = RunPrefs(
   steer: .lines, clock: .off, moments: true, missions: true,
-  undefendedFlash: false)
-
-/// A setup as the mode plays it: a steer it knows, and the extras on.
-public func middlegamePrefs(_ prefs: RunPrefs) -> RunPrefs {
-  var out = prefs
-  if !MIDDLEGAME_STEERS.contains(out.steer) { out.steer = .lines }
-  out.moments = true
-  out.missions = true
-  return out
-}
+  undefendedFlash: false, opponent: OPPONENT_MATCH)
 
 /// The line a Middlegame run plays out: the one Run's draw picked, to its end.
 /// Empty when the draw found no line of yours and fell back on the opening's own moves.

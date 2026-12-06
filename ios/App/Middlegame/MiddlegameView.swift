@@ -16,54 +16,43 @@ struct MiddlegameView: View {
   let onExit: () -> Void
   /// Leave for the Analysis tab on this line, seen from this side.
   let onAnalyze: (_ sans: [String], _ side: ChessCore.Color) -> Void
-  /// From Home, start a run at once, without the setup screen.
-  var straight = false
 
   @Environment(AppStore.self) private var store
   @Environment(Toasts.self) private var toasts
   @State private var session: MiddlegameSession?
-  /// Whether the first run has been tried: until then a straight start shows nothing.
-  @State private var opened = false
 
   var body: some View {
     Group {
       if let session { content(session) } else { Theme.background.ignoresSafeArea() }
     }
     .task {
-      let session = self.session ?? made()
-      if straight && !opened && session.model == nil && session.building == nil {
-        session.start(store.state.settings.middlegame)
+      guard session == nil else { return }
+      let made = MiddlegameSession(store: store, tree: tree, index: index)
+      // No line to play out: back Home, with the toast saying why.
+      made.onFail = { [weak made] message in
+        toasts.show(message)
+        if made?.model == nil { exit() }
       }
-      opened = true
+      session = made
+      made.start()
     }
   }
 
-  private func made() -> MiddlegameSession {
-    let made = MiddlegameSession(store: store, tree: tree, index: index)
-    made.onFail = { toasts.show($0) }
-    session = made
-    return made
-  }
-
   @ViewBuilder private func content(_ session: MiddlegameSession) -> some View {
-    if session.building != nil {
-      // A long build waits here, and can be left.
-      VStack(spacing: 18) {
-        ProgressView().tint(Theme.text2)
-        Button("Cancel", action: exit).font(.system(size: 15, weight: .semibold)).foregroundStyle(Theme.text2)
-      }
-      .frame(maxWidth: .infinity, maxHeight: .infinity).background(Theme.background)
-    } else if let model = session.model {
+    if let model = session.model {
       RunView(
         model: model, onExit: exit, onAnalyze: { onAnalyze(model.run.played, model.run.color) },
         onDraw: { session.draw().map { RoundCard(fen: START_FEN, lastMove: nil, color: $0) } },
         onDealt: { session.dealt() })
         // A fresh screen for each run: nothing carries over from the last.
         .id(ObjectIdentifier(model))
-    } else if straight && !opened {
-      Theme.background.ignoresSafeArea()
     } else {
-      MiddlegameSetupView(tree: tree, onStart: { session.start($0) }, onExit: onExit)
+      // The handoff being built: a long build waits here, and can be left.
+      VStack(spacing: 18) {
+        ProgressView().tint(Theme.text2)
+        Button("Cancel", action: exit).font(.system(size: 15, weight: .semibold)).foregroundStyle(Theme.text2)
+      }
+      .frame(maxWidth: .infinity, maxHeight: .infinity).background(Theme.background)
     }
   }
 

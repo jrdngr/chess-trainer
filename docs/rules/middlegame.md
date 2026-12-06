@@ -7,8 +7,10 @@ Tests: the `docs/rules/middlegame.md` suite in
 `Tests/SpecTests/Rules/MiddlegameRules.swift`; rules 11 to 13 by flow tests in
 `Tests/FlowTests/ModeFlowTests.swift`.
 
-1. **Setup.** The opponent steers toward one of your lines, or a line that
-   ends at a gap. Moments and missions are always on.
+1. **Nothing to set up.** Home's Middlegame button starts a run at once.
+   Every run plays the same way: the opponent steers toward one of your
+   lines in Home's selection and plays at your strength, with no clock.
+   Moments and missions are always on.
 2. **The line** is the one the draw picked (see [opponent](opponent.md)),
    to its end. A draw that finds no line of yours plays nothing out, even
    when your Playbook has all but the opening's last move.
@@ -42,7 +44,7 @@ Tests: the `docs/rules/middlegame.md` suite in
     Cancel.
 12. **A finished run stays on its board with the deck under it,** as in
     Play ([play screen](play-screen.md) rule 6). There is no end screen.
-    Flicking a card up draws the next line from the setup. Its handoff is
+    Flicking a card up draws the next line. Its handoff is
     built while the card is dealt, and the screen waits if the handoff
     isn't ready when the card lands.
 13. **A blunder doesn't end the game.** Swipe the deck down to keep

@@ -25,8 +25,6 @@ public struct Settings: Equatable, Sendable, Codable {
   public var seenDeckTip = false
   /// The tips already shown.
   public var seenTips: Set<GameTip> = []
-  /// Middlegame mode's setup.
-  public var middlegame = DEFAULT_MIDDLEGAME
   /// How Play's runs start: from move one, or wherever your prep needs work.
   public var start = RunStart.drill
   /// How a run's header names its opening.
@@ -41,7 +39,6 @@ public struct Settings: Equatable, Sendable, Codable {
     case selection, favoriteOpenings, play, hapticFeedback, showCoordinates, onboarded, seenIntro
     case lichessUsername, chesscomUsername, growth
     case seenAutoplayNote, seenDeckTip, seenTips
-    case middlegame
     case start
     case openingNames
     case personality
@@ -70,7 +67,6 @@ public struct Settings: Equatable, Sendable, Codable {
     seenDeckTip = try c.decodeIfPresent(Bool.self, forKey: .seenDeckTip) ?? seenDeckTip
     // Names this version doesn't know are dropped.
     seenTips = Set((try c.decodeIfPresent([String].self, forKey: .seenTips) ?? []).compactMap(GameTip.init(rawValue:)))
-    middlegame = try c.decodeIfPresent(RunPrefs.self, forKey: .middlegame) ?? middlegame
     start = try c.decodeIfPresent(RunStart.self, forKey: .start) ?? start
     openingNames = try c.decodeIfPresent(OpeningNames.self, forKey: .openingNames) ?? openingNames
     personality = (try? c.decodeIfPresent(Personality.self, forKey: .personality)) ?? personality
