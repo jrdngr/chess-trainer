@@ -220,7 +220,7 @@ public let MIDDLEGAME_STEERS: [RunSteer] = [.lines, .gaps]
 
 /// Middlegame mode's setup. Moments and missions are always on.
 public let DEFAULT_MIDDLEGAME = RunPrefs(
-  steer: .lines, clock: .off, moveScores: true, moments: true, missions: true,
+  steer: .lines, clock: .off, moments: true, missions: true,
   undefendedFlash: false)
 
 /// A setup as the mode plays it: a steer it knows, and the extras on.

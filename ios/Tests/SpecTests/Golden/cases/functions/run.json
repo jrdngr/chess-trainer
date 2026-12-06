@@ -1036,7 +1036,7 @@
       "fn": "run.DEFAULT_RUN",
       "about": "Run's options as a new player has them.",
       "cases": [
-      {"args":[],"out":{"clock":"off","steer":"lines","missions":true,"undefendedFlash":false,"moveScores":true,"moments":true}}
+      {"args":[],"out":{"clock":"off","steer":"lines","missions":true,"undefendedFlash":false,"moments":true}}
       ]
     }
   ]

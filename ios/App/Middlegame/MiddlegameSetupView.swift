@@ -34,7 +34,6 @@ struct MiddlegameSetupView: View {
             options: CLOCK_MODES.map { ($0, clockLabel($0)) })
           PlaySection(title: "Feedback")
           ListCard {
-            ToggleRow(label: "Move scores", on: prefs.moveScores) { set { $0.moveScores.toggle() } }
             ToggleRow(label: "Undefended flash", on: prefs.undefendedFlash) { set { $0.undefendedFlash.toggle() } }
           }
           if record.global.runs > 0 {

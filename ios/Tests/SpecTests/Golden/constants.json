@@ -25,9 +25,7 @@
       "nudgePriority": "transposition",
       "nudgePawns": false
     },
-    "DEFAULT_PLAY": {
-      "moveScores": true
-    }
+    "DEFAULT_PLAY": {}
   },
   "src/model/boardBuilder.ts": {
     "STYLES": [
@@ -2355,7 +2353,6 @@
     "DEFAULT_RUN": {
       "steer": "lines",
       "clock": "off",
-      "moveScores": true,
       "moments": true,
       "missions": true,
       "undefendedFlash": false

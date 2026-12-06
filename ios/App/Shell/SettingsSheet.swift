@@ -37,7 +37,6 @@ struct SettingsSheet: View {
           }
           section("Play")
           ListCard {
-            ToggleRow(label: "Move scores", on: settings.play.moveScores) { store.update { $0.settings.play.moveScores.toggle() } }
             HStack(spacing: 12) {
               Text("Opening names").font(.system(size: 15, weight: .semibold)).foregroundStyle(Theme.text)
               Spacer()

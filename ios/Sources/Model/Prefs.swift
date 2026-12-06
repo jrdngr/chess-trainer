@@ -40,8 +40,6 @@ public func runSteerLabel(_ steer: RunSteer) -> String {
 public struct RunPrefs: Equatable, Sendable, Codable {
   public var steer: RunSteer
   public var clock: ClockMode
-  /// What each engine-judged move cost, floated up from its square.
-  public var moveScores: Bool
   public var moments: Bool
   public var missions: Bool
   /// Before your move lands, what it leaves undefended flashes.
@@ -62,7 +60,7 @@ extension RunPrefs {
 }
 
 public let DEFAULT_RUN = RunPrefs(
-  steer: .lines, clock: .off, moveScores: true, moments: true, missions: true,
+  steer: .lines, clock: .off, moments: true, missions: true,
   undefendedFlash: false)
 
 extension RunPrefs {
@@ -73,7 +71,6 @@ extension RunPrefs {
     self.init(
       steer: try c.decodeIfPresent(RunSteer.self, forKey: .steer) ?? d.steer,
       clock: try c.decodeIfPresent(ClockMode.self, forKey: .clock) ?? d.clock,
-      moveScores: try c.decodeIfPresent(Bool.self, forKey: .moveScores) ?? d.moveScores,
       moments: try c.decodeIfPresent(Bool.self, forKey: .moments) ?? d.moments,
       missions: try c.decodeIfPresent(Bool.self, forKey: .missions) ?? d.missions,
       undefendedFlash: try c.decodeIfPresent(Bool.self, forKey: .undefendedFlash) ?? d.undefendedFlash,
@@ -92,13 +89,10 @@ public struct GrowthPrefs: Equatable, Sendable, Codable {
 
 /// Play's own options: matters of taste only.
 public struct PlayPrefs: Equatable, Sendable, Codable {
-  public var moveScores: Bool
-  public init(moveScores: Bool) {
-    self.moveScores = moveScores
-  }
+  public init() {}
 }
 
-public let DEFAULT_PLAY = PlayPrefs(moveScores: true)
+public let DEFAULT_PLAY = PlayPrefs()
 
 /// How many new moves a round may ask.
 public let NEW_PER_ROUND = 8
@@ -115,7 +109,7 @@ public let AUTO_GROWTH = GrowthPrefs(minShare: 1, maxPly: 18, nudgePriority: .tr
 /// Run rounds: Play steers, there is no clock, the feedback is yours.
 public func autoRun(_ prefs: PlayPrefs) -> RunPrefs {
   RunPrefs(
-    steer: .lines, clock: .off, moveScores: prefs.moveScores, moments: true,
+    steer: .lines, clock: .off, moments: true,
     missions: true, undefendedFlash: false)
 }
 
