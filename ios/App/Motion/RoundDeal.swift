@@ -254,12 +254,20 @@ struct RoundDeal: View {
     hideCompass()
   }
 
-  /// A tap: every gesture labeled around the deck, for a few seconds or until the next touch.
+  /// A tap: every gesture labeled around the deck, for a few seconds or until the next touch, and the finger swipes
+  /// up once to show how the next run is dealt.
   private func showCompass() {
     compassCount += 1
     let count = compassCount
     withAnimation(.easeOut(duration: 0.18)) { compass = true }
     labelsUp.wrappedValue = true
+    hintGone = 0
+    hint = .up
+    if !reduceMotion { withAnimation(.easeInOut(duration: Self.hintSeconds)) { hintGone = 1 } }
+    Task { @MainActor in
+      try? await Task.sleep(for: .seconds(Self.hintSeconds + 0.3))
+      if compassCount == count && hint == .up { withAnimation(.easeOut(duration: 0.2)) { hint = nil } }
+    }
     Task { @MainActor in
       try? await Task.sleep(for: .seconds(Self.compassSeconds))
       if compassCount == count { hideCompass() }

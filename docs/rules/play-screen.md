@@ -66,7 +66,8 @@ target can be covered by `HeadlessApp` flow tests.
    - Flick a card up, and the next round's card is dealt. A tap deals
      nothing: it names every gesture around the deck for 3 seconds or until
      the next touch (Previous move, Next move, Next run, and Keep playing
-     after a blunder), and Show steps aside meanwhile. Left untouched for 4
+     after a blunder), the finger swipes up once to show how the next run is
+     dealt, and Show steps aside meanwhile. Left untouched for 4
      seconds, the deck shows one gesture at a time, a finger swiping it and
      its name under the deck, until it is touched. VoiceOver keeps a Next
      run action.
