@@ -11,7 +11,9 @@ Tests: the `docs/rules/past-prep.md` suite in
 2. **A miss never ends a run.** A move other than your prep's, if it isn't
    a blunder, fails the card, logs the miss, shows the prepared move as a
    green arrow, and the game goes on.
-3. **A run ends at a blunder, or when the game is over.** Past or off your
+3. **A run ends at a blunder, or when the game is over.** In Play you can
+   keep playing past a blunder, scoring nothing (see
+   [play screen](play-screen.md) rule 6). Past or off your
    prep, a move is a blunder when it gives away more than the blunder line
    and the engine's line after it shows why: it leaves you a pawn or more
    behind the engine's best line by your third move after it, and your own
@@ -52,3 +54,34 @@ Tests: the `docs/rules/past-prep.md` suite in
    mate", and the board shows the move.
 10. **An endgame given away is kept** for Endgames to replay (see
     [endgames](endgames.md)).
+11. **A blunder says why.** Its title is the first reason that fits, in
+    this order:
+    - "Mate in N": the line mates you; your king glows red.
+    - "Hangs a knight" ("Hangs the queen"): the line is the trade on the
+      square its first move takes on, and that trade wins; a red arrow for
+      the capture.
+    - "Fork": a piece of theirs lands where it attacks two of yours worth
+      attacking (the king, a piece worth more than it, or one undefended),
+      and later in the line takes one of them; the three squares in red,
+      red arrows to its move and from it to each target.
+    - "Pin": the line takes a piece of yours that a slider of theirs pins to
+      something worth more behind it (or the king); a red line from the
+      slider to the piece behind, the pinned square in red.
+    - "Skewer": a slider of theirs takes a piece of yours from behind one
+      worth more (or the king) that just stepped off its line; the same
+      line, the front piece's square in red.
+    - "Discovered attack": a piece of theirs moves off a line and uncovers a
+      slider's attack on a piece of yours, and later the slider takes it,
+      or, after a discovered check, the piece that moved takes something;
+      a red arrow for the move, a red line from the slider to its target.
+    - "Loses a knight", "Loses the queen", "Loses two pawns", "Loses the
+      exchange", else "Loses material": what the line takes, your own
+      move's capture counted and like pieces traded off; your move's squares
+      in red and a red arrow for the first reply.
+    - Where your move only missed a gain: "Free knight missed" when one
+      capture wins it outright, else "Could win a pawn" (and the same
+      names). A green arrow for the first move.
+    A tactic is named only when the line's own capture matches it. With no
+    line (an endgame blunder judged by its result) the title stays
+    "Blunder". Tests: `blunderReasonsNameWhatTheLineShows`,
+    `materialIsNamedOnlyWhenItIsOnePieceTwoPawnsOrTheExchange`.

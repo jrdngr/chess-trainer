@@ -20,7 +20,7 @@ public enum GameTip: String, Sendable, Codable, CaseIterable {
   case greenMove
   /// A red arrow shows in growth: a move that breaks one.
   case redMove
-  /// A blunder ends the game.
+  /// A blunder stops the scoring; the game can go on.
   case blunder
   /// Pawns earned.
   case pawns
@@ -62,7 +62,7 @@ public enum GameTip: String, Sendable, Codable, CaseIterable {
     case .growthPawn: "You must add at least one move to continue earning pawns for this opening."
     case .greenMove: "Green moves fit what you already play. They may not be the engine\u{2019}s top pick, but they keep your Playbook easier to remember."
     case .redMove: "Red moves break a pattern in your Playbook, so they\u{2019}re harder to remember."
-    case .blunder: "A blunder ends the game."
+    case .blunder: "You stop earning pawns after a blunder. Swipe the deck down to keep playing."
     case .pawns: "You earn pawns for various accomplishments. Spend them in the Pawn Shop."
     case .distancePawns: "You earn pawns every 5 moves past your prep."
     case .mission: "Complete missions to earn pawns."

@@ -238,7 +238,7 @@ public final class RunModel {
   /// your first move there, so the prep's pot can pay out or drain. Nil again once markers stop:
   /// under endgame rules, or past the run's last marker.
   public var marker: (moves: Int, pays: Int)? {
-    guard intro == .done, countsTowardMarker(pastPrep: session.pastPrep, endgame: session.state.extras.endgame) else { return nil }
+    guard intro == .done, !afterBlunder, countsTowardMarker(pastPrep: session.pastPrep, endgame: session.state.extras.endgame) else { return nil }
     if session.pastPrep == 0 && !session.middlegame && prepLabel(session) != nil { return nil }
     return nextMarker(session.pastPrep, middlegame: session.middlegame)
   }
@@ -253,7 +253,21 @@ public final class RunModel {
   }
   public var myTurn: Bool { playersTurn(session) }
   public var live: Bool { phase == .playing && session.ending == nil }
-  public var prepNow: [String] { prepMoves(session) }
+  public var prepNow: [String] { afterBlunder ? [] : prepMoves(session) }
+  /// Kept playing past a blunder: nothing scores, and the header says where the blunder was.
+  public var afterBlunder: Bool { session.blunderMove != nil }
+  /// The move number of the blunder played past.
+  public var blunderMove: Int? { session.blunderMove }
+  /// The blunder's reason and what the board draws for it, while the blunder is on screen.
+  public var blunderCall: BlunderCall? {
+    guard case .blunder(let played, _, _, let line, _) = session.ending else { return nil }
+    let key = "\(run.fen) \(played) \(line.moves.joined(separator: " ")) \(line.before)"
+    if let callFor, callFor.key == key { return callFor.call }
+    let call = Model.blunderCall(run.fen, played: played, line: line)
+    callFor = (key, call)
+    return call
+  }
+  @ObservationIgnored private var callFor: (key: String, call: BlunderCall?)?
   public var label: PrepLabel? { prepLabel(session) }
   /// The opening the run is named for.
   public var openingId: String { run.enteredIn ?? round?.pick.opening.id ?? run.openingId }
@@ -501,6 +515,8 @@ public final class RunModel {
       offerToneTip()
       return
     }
+    // Past a blunder the game is only played out: nothing is weighed or grown.
+    if afterBlunder { return }
     if prepNow.isEmpty {
       let ran = prepRanOut(session, index)
       update(ran.session)
@@ -578,6 +594,11 @@ public final class RunModel {
     missedBest = nil
     holeGap = nil
     ownMoves += 1
+    if afterBlunder {
+      searchReply(after: move.after)
+      apply(playOn(session, move.san))
+      return
+    }
     let now = Env.now()
     if prepNow.contains(move.san) {
       apply(playPrepared(session, ctx, move, seconds, now))
@@ -802,6 +823,21 @@ public final class RunModel {
     phase = .over
   }
 
+  /// The deck swiped down at a blunder: the blunder lands and the game goes on from there. The run was counted at
+  /// the blunder, so nothing after it scores.
+  public func keepPlaying() {
+    guard phase == .blunder || phase == .over, finish != nil, !afterBlunder, case .blunder = session.ending else { return }
+    log("keep-playing")
+    stop()
+    finish = nil
+    endSeen = false
+    tip = nil
+    baseline = nil
+    missedBest = nil
+    phase = .playing
+    apply(Model.keepPlaying(session))
+  }
+
   /* ── the controller's steps ── */
 
   private func update(_ next: RunSession) {
@@ -920,6 +956,10 @@ public final class RunModel {
   }
 
   private func finished(_ f: Finish) {
+    if afterBlunder {
+      playedOut(f)
+      return
+    }
     let withheld = heldPrepPawn?.count ?? 0
     dropHeldPrepPawn()
     stop()
@@ -967,6 +1007,20 @@ public final class RunModel {
       state.countMilestones(milestone, tree)
     }
     store.reportAchievements()
+    settle(f)
+  }
+
+  /// A game kept playing past its blunder is over: its history record takes the moves played since. Nothing else
+  /// counts it again.
+  private func playedOut(_ f: Finish) {
+    stop()
+    var f = f
+    f.ended.extras.pawns *= store.state.pawnRate
+    finish = f
+    log("game-end") { $0.text = "\(f.how)"; $0.count = f.ended.run.played.count; $0.line = f.ended.run.played.joined(separator: " ") }
+    tip = nil
+    let record = game(f)
+    store.update { $0.recordGame(record) }
     settle(f)
   }
 

@@ -6,6 +6,8 @@ import SwiftUI
 /// How the run ended, under the board as the end screen opens.
 struct EndVerdict: View {
   let how: Ending
+  /// The position a blunder was played from, to name its reason.
+  var fen: String? = nil
 
   var body: some View {
     let (symbol, tone): (String, SwiftUI.Color) = switch how {
@@ -14,7 +16,7 @@ struct EndVerdict: View {
     case .ended: ("flag.fill", Theme.warn)
     case .draw: ("equal", Theme.warn)
     }
-    CalloutStrip(text: endingTitle(how), tone: tone, symbol: symbol)
+    CalloutStrip(text: endingTitle(how, fen: fen), tone: tone, symbol: symbol)
   }
 }
 

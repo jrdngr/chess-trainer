@@ -264,6 +264,42 @@ import Testing
   }
 }
 
+/// Keep playing past a blunder: the blunder lands, the computer answers, and the game is played out with nothing
+/// scoring. The run counted once, at the blunder; its end shows the deck again and the history keeps every move.
+@MainActor @Test func keepPlayingPastABlunderScoresNothing() async throws {
+  try await headless { app in
+    try await drillAsWhite(app)
+    try await playPrep(app)
+    for _ in 0..<20 {
+      guard let run = app.run, run.live else { break }
+      try await app.move(try #require(hangingQueenMove(run.run.fen) ?? quietMove(run.run.fen)))
+    }
+    let run = try #require(app.run)
+    #expect(run.phase == .blunder)
+    guard case .blunder(let played, _, _, _, _) = run.session.ending else {
+      Issue.record("the run didn't end on a blunder")
+      return
+    }
+    #expect(run.blunderCall != nil, "the blunder has a reason")
+    let blunderAt = run.run.played.count
+    let pawns = app.state.pawns, score = app.state.score, record = app.state.runRecord, gamesPlayed = app.state.playGamesPlayed
+    await app.keepPlaying()
+    #expect(run.afterBlunder && run.finish == nil)
+    #expect(run.run.played.count > blunderAt && run.run.played[blunderAt] == played, "the blunder is on the board, answered")
+    #expect(run.blunderMove == moveNumber(blunderAt))
+    for _ in 0..<12 {
+      guard run.live, let move = legalMoves(run.run.fen).first?.san else { break }
+      try await app.move(move)
+    }
+    if run.live { await app.endRound() }
+    #expect(run.phase == .over && run.finish != nil, "the game's end brings the deck back")
+    #expect(app.state.pawns == pawns, "no pawns after the blunder")
+    #expect(app.state.score == score && app.state.runRecord == record && app.state.playGamesPlayed == gamesPlayed, "the run counted once, at the blunder")
+    let game = try #require(app.state.games.first { $0.id == run.run.id })
+    #expect(game.moves == run.run.played, "the history keeps the game played out")
+  }
+}
+
 /// A queen move to a square an enemy piece takes for free, if there is one.
 private func hangingQueenMove(_ fen: String) -> String? {
   legalMoves(fen).first { move in

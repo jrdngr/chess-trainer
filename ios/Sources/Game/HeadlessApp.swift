@@ -436,6 +436,12 @@ public final class HeadlessApp: SignalSink {
     await idle()
   }
 
+  /// The deck swiped down at a blunder: the game goes on from it, scoring nothing more.
+  public func keepPlaying() async {
+    run?.keepPlaying()
+    await idle()
+  }
+
   /// Past a blunder, on to the end screen.
   public func continueToEnd() {
     run?.continueToEnd()

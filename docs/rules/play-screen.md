@@ -29,10 +29,11 @@ target can be covered by `HeadlessApp` flow tests.
    round at any point and goes Home. Once you have played a move it asks
    "End session?" first; before that it leaves without asking.
 6. **A finished round stays on its board as analysis.** There is no end
-   screen. After a blunder, your move shows in red with the reply that
-   punishes it, and how the round ended shows under the board (nothing when
-   you ended it yourself). Nothing plays on its own: a Show button beside
-   "Blunder" goes back to the blunder, holds it for 0.8 seconds, and plays
+   screen. After a blunder, how the round ended shows under the board
+   (nothing when you ended it yourself): the blunder's reason (see
+   [past prep](past-prep.md) rule 11) in place of "Blunder", on its own
+   line, shrinking to fit, with its graphic on the board. Nothing plays on
+   its own: a Show button on the line under the reason goes back to the blunder, holds it for 0.8 seconds, and plays
    the engine's line that punishes it, a move every 0.8 seconds, the button
    held down meanwhile (its play triangle in the engine's blue, beating once
    a move). Where your move lost nothing and only missed a gain, Show goes
@@ -62,7 +63,23 @@ target can be covered by `HeadlessApp` flow tests.
    - Engine moves, and your own line, are outlined in the engine arrow's
      blue in the move strip after a thin line, and the board has a rim in
      that blue while you are on them.
-   - Tap the deck, or flick a card up, and the next round's card is dealt.
+   - Flick a card up, and the next round's card is dealt. A tap deals
+     nothing: it names every gesture around the deck for 3 seconds or until
+     the next touch (Previous move, Next move, Next run, and Keep playing
+     after a blunder), and Show steps aside meanwhile. Left untouched for 4
+     seconds, the deck shows one gesture at a time, a finger swiping it and
+     its name under the deck, until it is touched. VoiceOver keeps a Next
+     run action.
+   - After a blunder, swipe the deck down to keep playing: the deck drops
+     away, the blunder lands, and the game goes on from it to its end,
+     when the deck comes back. The round was counted at the blunder:
+     nothing after it pays pawns or moves a rating, a milestone, an
+     achievement or a Playbook card, no move is judged, and nothing is
+     added to the Playbook. The pawns earned before it stay. The header's
+     markers give way to a gray pawn struck through and "Blunder on move
+     N". The game's history keeps every move played.
+     Test: `keepPlayingPastABlunderScoresNothing` in
+     `Tests/FlowTests/PlayFlowTests.swift`.
 7. **Leaving your prep.** A miss shows Off prep under the board for a
    moment. A finished prep shows nothing there: its pawns fly to the header
    with their own Prep complete.

@@ -32,6 +32,8 @@ struct RunView: View {
   @State private var analysis: RunAnalysis?
   /// A step through it part of the way along, as the deck's swipe has it.
   @State private var slid: BoardSlide?
+  /// A tap on the deck has every gesture labeled around it: Show steps aside meanwhile.
+  @State private var labelsUp = false
   @Environment(\.scenePhase) private var scenePhase
 
   /// A Middlegame run, not Play's round.
@@ -41,9 +43,29 @@ struct RunView: View {
   var drawing: Bool { onDraw != nil && model.finish != nil && !model.advancing }
 
   /// The tip over the deck, the first time a Play round ends on it.
-  private static let deckTip = "Tap the deck to deal your next game."
+  private static let deckTip = "Swipe the deck up to deal your next game."
   /// The deck's tip is up: no tip on the game, and the deck under a finished run for the first time.
   private var deckTipUp: Bool { drawing && model.tip == nil && !store.state.settings.seenDeckTip }
+
+  /// Swiping the deck down keeps playing: only at a blunder not yet played past.
+  private var canKeepPlaying: Bool {
+    guard case .blunder = model.session.ending else { return false }
+    return !model.afterBlunder
+  }
+
+  /// The deck dropped away: the game goes on from the blunder, and the deck's analysis of it is put away.
+  private func keepPlaying() {
+    analysis = nil
+    slid = nil
+    labelsUp = false
+    model.keepPlaying()
+  }
+
+  /// The blunder's reason and its graphic, drawn while the blunder itself is on the board.
+  private var call: BlunderCall? {
+    guard model.blunder != nil, !drawing || (atGameEnd && punished == nil) else { return nil }
+    return model.blunderCall
+  }
 
   /// The game as played, the move that ended it last.
   private var gameLine: [String] {
@@ -120,7 +142,8 @@ struct RunView: View {
             board: anchor.map { geo[$0] }, draw: onDraw, onDone: onDealt, steps: deckSteps,
             // Waits for any tip on the game, such as the blunder's.
             tip: deckTipUp ? Self.deckTip : nil,
-            onTip: { store.update { $0.settings.seenDeckTip = true } })
+            onTip: { store.update { $0.settings.seenDeckTip = true } },
+            onDown: canKeepPlaying ? keepPlaying : nil, labelsUp: $labelsUp)
         }
         .transition(.identity)
       }
@@ -185,7 +208,7 @@ struct RunView: View {
         interactive: drawing ? analysis != nil : model.live && !model.held && model.myTurn && !model.thinking && model.pending == nil && model.flash == nil,
         lastMove: model.held ? lastMoveOf(Array(model.introPath.prefix(model.introPly))) : lastMove, highlights: highlights, arrows: arrows,
         marks: marks, bothSides: drawing, allowed: drawing || model.fill == nil ? nil : model.fillChoices.map(\.san),
-        slide: drawing ? slid : nil, stuckKing: drawing,
+        slide: drawing ? slid : nil, stuckKing: drawing, glowKing: call?.marks.king,
         onMove: { move in
           if drawing { analysis?.play(move) } else { model.play(move) }
         }
@@ -298,6 +321,12 @@ struct RunView: View {
 
   /// What the held lens draws: `useLens`.
   private var marks: LensMarks? {
+    // A pin or skewer's line, or a discovered attack's, from the blunder's reason.
+    if let lines = call?.marks.lines, !lines.isEmpty {
+      var marks = LensMarks()
+      marks.lines = lines
+      return marks
+    }
     guard let lens, lensEnabled else { return nil }
     let me = model.run.color
     let fens = walkSan(Array(model.run.played.dropLast())).fens
@@ -322,7 +351,10 @@ struct RunView: View {
           }
           Text(model.headerName).font(.headline).foregroundStyle(Theme.text).lineLimit(1)
         }
-        if model.endgameOn {
+        if let move = model.blunderMove {
+          // Played on past a blunder: nothing scores, so no markers or prep.
+          BlunderMark(move: move)
+        } else if model.endgameOn {
           // Endgame rules, on for the rest of the game once it reaches an endgame: moves are judged by the result they keep.
           Text("ENDGAME").font(.system(size: 11, weight: .bold)).tracking(0.7).foregroundStyle(Theme.text2)
         } else if let marker = model.marker {
@@ -553,13 +585,16 @@ struct RunView: View {
         if !onEnding {
           analysisStatus
         } else {
-          // Show beside the ending's name: the deck sits right under it.
-          HStack(spacing: 12) {
-            endingName.fixedSize().tip(model.tip, when: model.tip == .blunder, arrow: .down, inset: 16, onDismiss: model.dismissTip)
+          // The ending's name on its own line, Show under it: the deck sits right under them.
+          VStack(spacing: 4) {
+            endingName.tip(model.tip, when: model.tip == .blunder, arrow: .down, inset: 16, onDismiss: model.dismissTip)
             if let analysis, !analysis.punish.isEmpty {
-              ShowKey(analysis: analysis)
+              // Out of the way while the deck's gestures are labeled around it.
+              ShowKey(analysis: analysis).opacity(labelsUp ? 0 : 1).allowsHitTesting(!labelsUp)
+                .animation(.easeOut(duration: 0.15), value: labelsUp)
             }
           }
+          .padding(.horizontal, 16)
         }
       }
       .padding(.top, 16)
@@ -608,8 +643,12 @@ struct RunView: View {
       if lostIt {
         Icon(name: "cross", size: 18).frame(width: 26, height: 26).background(Circle().fill(Theme.bad.opacity(0.14)))
       }
-      // Ended by hand, the game is just over.
-      Text(how == .ended ? "Game over" : endingTitle(how)).font(.system(size: 19, weight: .heavy)).tracking(-0.19)
+      // Ended by hand, the game is just over. A blunder says why, shrinking to fit the line.
+      if case .blunder(_, _, _, _, let slip) = how, !(slip.map { $0.to < $0.from } ?? false), let reason = model.blunderCall {
+        Text(reason.text).font(.system(size: 21, weight: .heavy)).tracking(-0.21).lineLimit(1).minimumScaleFactor(0.6)
+      } else {
+        Text(how == .ended ? "Game over" : endingTitle(how)).font(.system(size: 19, weight: .heavy)).tracking(-0.19)
+      }
     }
     .foregroundStyle(tone).padding(.vertical, 6)
   }
@@ -638,6 +677,7 @@ struct RunView: View {
     if let p = punished { return [p.from: Theme.bad, p.to: Theme.bad] }
     if !atGameEnd { return [:] }
     if adding, let added = model.justAdded { return [added.from: Theme.good, added.to: Theme.good] }
+    if let call { return Dictionary(call.marks.squares.map { ($0, Theme.bad) }, uniquingKeysWith: { a, _ in a }) }
     if let b = model.blunder { return [b.move.from: Theme.bad, b.move.to: Theme.bad] }
     return [:]
   }
@@ -647,6 +687,9 @@ struct RunView: View {
     if drawing && !(atGameEnd && model.blunder != nil) {
       guard slid == nil || slid?.progress == 0, let top = analysis?.top else { return [] }
       return [BoardArrow(from: top.from, to: top.to, color: Theme.book, over: true)]
+    }
+    if let call {
+      return call.marks.arrows.map { BoardArrow(from: $0.from, to: $0.to, color: $0.tone == "good" ? Theme.good : Theme.bad, over: true) }
     }
     if let b = model.blunder {
       return b.threat.map { [BoardArrow(from: $0.from, to: $0.to, color: Theme.bad, over: true)] } ?? []

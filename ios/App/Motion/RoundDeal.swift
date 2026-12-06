@@ -38,10 +38,13 @@ extension RunModel {
 /// the round's start position, then grows straight onto the board (`board`) as the
 /// rest clears. Plays once, in `length`, then `onDone`; a tap goes straight to the board.
 ///
-/// With `draw`, the deck waits under a finished run instead: a tap deals the next
-/// round's card, or a finger pulls it out along the same path, turning it over as it
-/// comes. Let go before its face shows and it goes back; once the face shows, the rest
-/// plays by itself and `onDone` follows, as does a tap while it plays.
+/// With `draw`, the deck waits under a finished run instead: a finger pulls the next
+/// round's card out along the same path, turning it over as it comes, and a flick up
+/// deals it. Let go before its face shows and it goes back; once the face shows, the rest
+/// plays by itself and `onDone` follows, as does a tap while it plays. Sideways steps
+/// through the game (`steps`); down, at a blunder (`onDown`), drops the deck away and the
+/// game goes on. A tap labels every gesture around the deck for a few seconds (`labelsUp`),
+/// and a deck left untouched shows one gesture at a time: a finger swipes it, its name under the deck.
 struct RoundDeal: View {
   /// The card dealt; with `draw`, the one drawn comes from it instead.
   var card: RoundCard?
@@ -55,6 +58,10 @@ struct RoundDeal: View {
   /// A tip over the deck, until it is tapped or the deck is touched; `onTip` puts it away.
   var tip: String? = nil
   var onTip: () -> Void = {}
+  /// Swiping down drops the deck away and keeps playing: only at a blunder.
+  var onDown: (() -> Void)? = nil
+  /// The gestures are labeled around the deck.
+  var labelsUp: Binding<Bool> = .constant(false)
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   /// The card back in use sets the face's rim.
   @Environment(\.cardLook) private var cardLook
@@ -66,8 +73,21 @@ struct RoundDeal: View {
   @State private var committed = false
   @State private var over = false
   @State private var playing: Task<Void, Never>?
-  /// Which way the finger on the deck is going: up to draw, sideways to step.
-  @State private var sideways: Bool?
+  /// Which way the finger on the deck is going: up to draw, sideways to step, down to keep playing.
+  @State private var way: DeckWay?
+  /// The deck pulled down, and dropped away once let go far enough.
+  @State private var downY: CGFloat = 0
+  @State private var dropped = false
+  /// Every gesture labeled around the deck, after a tap.
+  @State private var compass = false
+  @State private var compassCount = 0
+  /// Counts touches on the deck: the idle hint starts over after each.
+  @State private var touches = 0
+  /// The idle hint showing: its gesture, and how far its finger has gone, 0...1.
+  @State private var hint: DeckWay?
+  @State private var hintGone = 0.0
+  /// How long the deck sits untouched before a hint, and how long each hint takes.
+  private static let idleSeconds = 4.0, hintSeconds = 1.1, compassSeconds = 3.0
   /// The deck's top card, swiped to the side.
   @State private var swipeX: CGFloat = 0
   /// A card tucking back under the deck after a step, from the side it went to.
@@ -92,8 +112,8 @@ struct RoundDeal: View {
       let scale = grown ? 1 : (side - 24) / full
       let center = grown ? CGPoint(x: board?.midX ?? rest.midX, y: board?.midY ?? rest.midY) : CGPoint(x: rest.midX, y: rest.midY)
       let inset: CGFloat = grown ? 0 : 12 / scale
-      // Low enough to leave room for a finished run's ending row above it.
-      let deck = CGPoint(x: geo.size.width / 2, y: geo.size.height - 106)
+      // Low enough to leave room for a finished run's ending: its name, and Show under it.
+      let deck = CGPoint(x: geo.size.width / 2, y: geo.size.height - Self.deckFromBottom)
       // Drawn by hand, the finished run shows until the card comes out, and stays hidden
       // until the card is the board: it is the old game's board, not the next one's.
       let cover = draw == nil ? (grown ? 0 : 1) : min(1, dealt * 1.15)
@@ -125,11 +145,20 @@ struct RoundDeal: View {
         .accessibilityAddTraits(.isButton)
         .accessibilityHidden(draw == nil)
         .accessibilityAction { if draw != nil { tapped() } }
+        .accessibilityActions {
+          if onDown != nil { Button("Keep playing") { drop() } }
+        }
+        .offset(y: downY)
+        .opacity(dropped ? 0 : 1)
         .position(deck)
         .opacity(grown ? 0 : 1)
+        if draw != nil && !committed && dealt == 0 && !dropped {
+          gestureLabels(geo.size, deck)
+          if let hint { HintFinger(way: hint, gone: hintGone).position(deck).allowsHitTesting(false) }
+        }
         // Hung over the deck's top edge, the width of the screen less its margins.
         Color.clear.frame(width: max(0, geo.size.width - 32), height: 0)
-          .tip(text: draw != nil && !committed && dealt == 0 ? tip : nil, arrow: .down, onDismiss: onTip)
+          .tip(text: draw != nil && !committed && dealt == 0 && !compass ? tip : nil, arrow: .down, onDismiss: onTip)
           .position(x: geo.size.width / 2, y: deck.y - 60)
         if let shown {
           face(shown, size: full, inset: inset, scale: scale)
@@ -144,7 +173,118 @@ struct RoundDeal: View {
       .frame(width: geo.size.width, height: geo.size.height)
     }
     .task { if draw == nil { await play() } }
-    .onDisappear { playing?.cancel() }
+    // Left untouched, the deck shows its gestures one at a time.
+    .task(id: touches) { if draw != nil { await idleHints() } }
+    .onDisappear {
+      playing?.cancel()
+      labelsUp.wrappedValue = false
+    }
+  }
+
+  /// How far above the bottom the deck sits.
+  static let deckFromBottom: CGFloat = 69
+
+  /// The gestures the deck takes now: down only at a blunder, sideways only where the game has a move that way.
+  private var ways: [DeckWay] {
+    var out: [DeckWay] = []
+    if onDown != nil { out.append(.down) }
+    out.append(.up)
+    if steps?.can(-1) == true { out.append(.left) }
+    if steps?.can(1) == true { out.append(.right) }
+    return out
+  }
+
+  /// Every gesture's name around the deck, after a tap; the idle hint's own under the deck.
+  @ViewBuilder private func gestureLabels(_ size: CGSize, _ deck: CGPoint) -> some View {
+    let half = CGSize(width: 53, height: 57.5)
+    let shown = compass ? ways : []
+    let side = max(0, deck.x - half.width - 16)
+    ZStack {
+      ForEach(shown, id: \.self) { way in
+        let label = DeckLabel(text: way.label)
+        switch way {
+        case .up:
+          label.position(x: deck.x, y: deck.y - half.height - 16)
+        case .down:
+          label.position(x: deck.x, y: deck.y + half.height + 14)
+        case .left:
+          label.frame(width: side, alignment: .trailing).position(x: 8 + side / 2, y: deck.y)
+        case .right:
+          label.frame(width: side, alignment: .leading).position(x: size.width - 8 - side / 2, y: deck.y)
+        }
+      }
+    }
+    .frame(width: size.width, height: size.height)
+    // The idle hint's name always sits under the deck, whichever way it goes.
+    .overlay {
+      if !compass, let hint {
+        DeckLabel(text: hint.label).position(x: deck.x, y: deck.y + half.height + 14)
+      }
+    }
+    .allowsHitTesting(false)
+    .transition(.opacity)
+    .animation(.easeOut(duration: 0.18), value: compass)
+  }
+
+  /// Each gesture in turn, a finger swiping it, until the deck is touched.
+  private func idleHints() async {
+    var next = 0
+    while !Task.isCancelled {
+      try? await Task.sleep(for: .seconds(Self.idleSeconds))
+      let all = ways
+      guard !Task.isCancelled, !all.isEmpty, !committed, !dropped, !compass, dealt == 0 else { continue }
+      hintGone = 0
+      withAnimation(.easeOut(duration: 0.15)) { hint = all[next % all.count] }
+      if !reduceMotion { withAnimation(.easeInOut(duration: Self.hintSeconds)) { hintGone = 1 } }
+      try? await Task.sleep(for: .seconds(Self.hintSeconds + 0.6))
+      withAnimation(.easeOut(duration: 0.2)) { hint = nil }
+      next += 1
+    }
+    hint = nil
+  }
+
+  /// A touch on the deck: the hint stops and starts over, and the labels go.
+  private func touched() {
+    touches += 1
+    hint = nil
+    hideCompass()
+  }
+
+  /// A tap: every gesture labeled around the deck, for a few seconds or until the next touch.
+  private func showCompass() {
+    compassCount += 1
+    let count = compassCount
+    withAnimation(.easeOut(duration: 0.18)) { compass = true }
+    labelsUp.wrappedValue = true
+    Task { @MainActor in
+      try? await Task.sleep(for: .seconds(Self.compassSeconds))
+      if compassCount == count { hideCompass() }
+    }
+  }
+
+  private func hideCompass() {
+    guard compass else { return }
+    withAnimation(.easeOut(duration: 0.18)) { compass = false }
+    labelsUp.wrappedValue = false
+  }
+
+  /// Down far enough, or flicked: the deck drops away and the game goes on.
+  private func drop() {
+    guard let onDown, !dropped else { return }
+    hideCompass()
+    if reduceMotion {
+      dropped = true
+      onDown()
+      return
+    }
+    withAnimation(.easeIn(duration: 0.22)) {
+      downY += 260
+      dropped = true
+    }
+    Task { @MainActor in
+      try? await Task.sleep(for: .seconds(0.22))
+      onDown()
+    }
   }
 
   /// The card: the round's position in the card's frame, the frame and its accent gone once it is the board.
@@ -166,15 +306,27 @@ struct RoundDeal: View {
     DragGesture(minimumDistance: 0)
       .onChanged { value in
         guard !committed, !over else { return }
+        guard !dropped else { return }
         let t = value.translation
-        if sideways == nil {
+        if way == nil {
           guard abs(t.width) + abs(t.height) > 8 else { return }
           if tip != nil { onTip() }
-          sideways = steps != nil && abs(t.width) > abs(t.height)
-          if sideways == true { tucks += 1 }
+          touched()
+          if steps != nil && abs(t.width) > abs(t.height) {
+            way = t.width < 0 ? .left : .right
+            tucks += 1
+          } else {
+            way = t.height > 0 && onDown != nil ? .down : .up
+          }
         }
-        if sideways == true {
+        if way == .left || way == .right {
           swipe(t.width)
+          return
+        }
+        if way == .down {
+          var still = Transaction()
+          still.disablesAnimations = true
+          withTransaction(still) { downY = max(0, t.height) * 0.8 }
           return
         }
         guard take() else { return }
@@ -185,14 +337,24 @@ struct RoundDeal: View {
         if dealt > 0.5 { commit() }
       }
       .onEnded { value in
-        defer { sideways = nil }
-        guard !committed, !over else { return }
-        switch sideways {
+        defer { way = nil }
+        guard !committed, !over, !dropped else { return }
+        switch way {
         case nil:
-          tapped()
-        case true?:
+          // A tap names the deck's gestures; dealing takes a flick up.
+          if tip != nil { onTip() }
+          touches += 1
+          hint = nil
+          if compass { hideCompass() } else { showCompass() }
+        case .left?, .right?:
           endSwipe(value.translation.width, predicted: value.predictedEndTranslation.width)
-        case false?:
+        case .down?:
+          if value.translation.height >= 60 || value.predictedEndTranslation.height >= 160 {
+            drop()
+          } else {
+            withAnimation(.spring(response: 0.25, dampingFraction: 0.6)) { downY = 0 }
+          }
+        case .up?:
           // Flung up quickly enough to turn over: dealt.
           if along(value.predictedEndTranslation, deck, rest) > 0.5, take() {
             commit()
@@ -356,5 +518,54 @@ private struct DealFlip: ViewModifier, Animatable {
       .rotation3DEffect(.degrees(flip), axis: (x: 0, y: 1, z: 0), perspective: 0.5)
       .offset(x: (flip < 90 ? 0.5 : -0.5) * thickness * side)
     }
+  }
+}
+
+/// A way to swipe the deck, and its name.
+enum DeckWay: Hashable {
+  case up, down, left, right
+
+  var label: String {
+    switch self {
+    case .up: "\u{2191} Next run"
+    case .down: "\u{2193} Keep playing"
+    case .left: "\u{2190} Previous move"
+    case .right: "Next move \u{2192}"
+    }
+  }
+
+  /// Which way a finger goes for it, in points.
+  var travel: CGSize {
+    switch self {
+    case .up: CGSize(width: 0, height: -64)
+    case .down: CGSize(width: 0, height: 64)
+    case .left: CGSize(width: -64, height: 0)
+    case .right: CGSize(width: 64, height: 0)
+    }
+  }
+}
+
+/// A gesture's name beside the deck.
+private struct DeckLabel: View {
+  let text: String
+  var body: some View {
+    Text(text).font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.text)
+      .lineLimit(1).fixedSize()
+      .shadow(color: .black.opacity(0.6), radius: 4, y: 1)
+  }
+}
+
+/// The idle hint's finger: a soft dot that presses on the deck and swipes the gesture, fading as it goes.
+private struct HintFinger: View {
+  let way: DeckWay
+  /// How far it has gone, 0...1.
+  let gone: Double
+
+  var body: some View {
+    Circle().fill(SwiftUI.Color.white.opacity(0.85)).frame(width: 26, height: 26)
+      .overlay(Circle().strokeBorder(SwiftUI.Color.white, lineWidth: 2).scaleEffect(1.5).opacity(0.4 * (1 - gone)))
+      .shadow(color: .black.opacity(0.45), radius: 6, y: 2)
+      .offset(x: way.travel.width * gone, y: way.travel.height * gone)
+      .opacity(gone < 0.75 ? 1 : (1 - gone) * 4)
   }
 }

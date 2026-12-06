@@ -70,6 +70,25 @@ struct MarkerBar: View {
   }
 }
 
+/// The header's marker row once you kept playing past a blunder: a gray pawn struck through in red, and the move
+/// the blunder was on. Nothing scores from here.
+struct BlunderMark: View {
+  let move: Int
+
+  var body: some View {
+    HStack(spacing: 6) {
+      PawnCoin(stroked: false, size: 13, fill: Theme.text3)
+        .overlay {
+          Capsule().fill(Theme.bad).frame(width: 17, height: 2).rotationEffect(.degrees(-45))
+        }
+      Text("Blunder on move \(move)").font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.text2).lineLimit(1)
+    }
+    .frame(height: 13)
+    .accessibilityElement()
+    .accessibilityLabel("Blunder on move \(move), no more pawns this game")
+  }
+}
+
 /// The side you play, as a small square.
 struct SideSquare: View {
   let color: ChessCore.Color

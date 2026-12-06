@@ -260,4 +260,59 @@ private let ROOKS = "r1r3k1/5ppp/8/8/8/8/5PPP/R1R3K1 w - - 0 1"
     #expect(endgameGivenAway(.blunder(played: "Kd4", best: nil, lost: 500, line: [], slip: nil), fen: fen, name: "", at: 5) == nil)
     #expect(endgameGivenAway(.draw, fen: fen, name: "", at: 5) == nil)
   }
+
+  /// Rule 11: the reason a blunder was called, in the order the rule checks them, each on a known position.
+  @Test func blunderReasonsNameWhatTheLineShows() throws {
+    func call(_ moves: String, _ played: String, _ uci: [String], before: Bool = false) throws -> BlunderCall {
+      let fen = try #require(walkSan(line(moves)).fens.last)
+      return try #require(blunderCall(fen, played: played, line: PunishLine(moves: uci, before: before)))
+    }
+    func callAt(_ fen: String, _ played: String, _ uci: [String], before: Bool = false) throws -> BlunderCall {
+      try #require(blunderCall(fen, played: played, line: PunishLine(moves: uci, before: before)))
+    }
+    // Fool's mate: the king that is mated glows.
+    let mate = try call("f3 e5", "g4", ["d8h4"])
+    #expect(mate.text == "Mate in 1")
+    #expect(mate.marks.king == "e1")
+    // 6.Nxc6 in the accelerated Dragon, and 6...Bg7 leaves the queen to the knight.
+    let hangs = try call("e4 c5 Nf3 Nc6 d4 cxd4 Nxd4 g6 Nc3 Nf6 Nxc6", "Bg7", ["c6d8", "e8d8"])
+    #expect(hangs.text == "Hangs the queen")
+    #expect(hangs.marks.arrows == [LensArrow(from: "c6", to: "d8", tone: "bad")])
+    // Qd2 lets the knight check from f3 and take the queen.
+    let fork = try callAt("k7/8/8/4n3/8/2Q5/8/6K1 w - - 0 1", "Qd2", ["e5f3", "g1h1", "f3d2"])
+    #expect(fork.text == "Fork")
+    #expect(Set(fork.marks.squares) == ["f3", "g1", "d2"])
+    // The QGD trap: 6.Nxd5 Nxd5 7.Bxd8 Bb4+ 8.Qd2 Bxd2+ takes the queen pinned to the king.
+    let pin = try call("d4 d5 c4 e6 Nc3 Nf6 Bg5 Nbd7 cxd5 exd5", "Nxd5", ["f6d5", "g5d8", "f8b4", "d1d2", "b4d2", "e1d2", "e8d8"])
+    #expect(pin.text == "Pin")
+    #expect(pin.marks.lines == [Segment(from: "b4", to: "e1")])
+    #expect(pin.marks.squares == ["d2"])
+    // Kd3 walks onto the bishop's diagonal: Bb5+ and the queen behind the king falls.
+    let skewer = try callAt("k3b3/8/8/8/8/8/3K4/5Q2 w - - 0 1", "Kd3", ["e8b5", "d3d4", "b5f1"])
+    #expect(skewer.text == "Skewer")
+    #expect(skewer.marks.squares == ["d3"])
+    #expect(skewer.marks.lines == [Segment(from: "b5", to: "f1")])
+    // The Petrov trap: 4...Nf6 and 5.Nc6+ uncovers the queen's check, then the knight takes the queen.
+    let discovered = try call("e4 e5 Nf3 Nf6 Nxe5 Nxe4 Qe2", "Nf6", ["e5c6", "f8e7", "c6d8", "e8d8"])
+    #expect(discovered.text == "Discovered attack")
+    #expect(discovered.marks.lines == [Segment(from: "e2", to: "e8")])
+    // No tactic fits: the material the line takes.
+    let loses = try callAt("4k3/1r6/8/4b3/8/2N5/8/3K4 w - - 0 1", "Ke2", ["b7b2", "e2f3", "e5c3"])
+    #expect(loses.text == "Loses a knight")
+    // Missed gains: one capture that wins outright, and a line that wins material.
+    let free = try callAt("4k3/8/8/4n3/3Q4/8/8/4K3 w - - 0 1", "Kd2", ["d4e5"], before: true)
+    #expect(free.text == "Free knight missed")
+    #expect(free.marks.arrows == [LensArrow(from: "d4", to: "e5", tone: "good")])
+    let couldWin = try callAt("4k3/8/5n2/3p4/4P3/2N5/8/4K3 b - - 0 1", "Kd7", ["f6e4", "c3e4", "d5e4"], before: true)
+    #expect(couldWin.text == "Could win a pawn")
+  }
+
+  /// Rule 11: what a line takes, in words.
+  @Test func materialIsNamedOnlyWhenItIsOnePieceTwoPawnsOrTheExchange() {
+    #expect(materialName(lost: [.n], won: []) == "a knight")
+    #expect(materialName(lost: [.q, .n], won: [.n]) == "the queen")
+    #expect(materialName(lost: [.p, .p], won: []) == "two pawns")
+    #expect(materialName(lost: [.r], won: [.b]) == "the exchange")
+    #expect(materialName(lost: [.r, .p], won: [.b]) == "material")
+  }
 }

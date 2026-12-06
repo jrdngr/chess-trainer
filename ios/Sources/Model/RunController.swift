@@ -140,6 +140,8 @@ public struct RunSession {
   public var punished = 0
   public var offPrep = 0
   public var low: Double?
+  /// Kept playing past a blunder: the move number it was played on. Nothing after it scores.
+  public var blunderMove: Int?
 }
 
 /// One of your judged moves: where it went, and the eval swing it closed on from your side (nil across a mate).
@@ -232,13 +234,14 @@ private func afterMove(_ session: RunSession, _ state: RunTally) -> Step {
   var state = state
   var effects: [Effect] = []
   let fen = state.run.fen
+  let scoring = session.blunderMove == nil
   if !state.extras.endgame && isEndgame(fen) {
     state.extras.endgame = true
-    effects.append(earn(&state, PawnAward(.endgame, .board)))
+    if scoring { effects.append(earn(&state, PawnAward(.endgame, .board))) }
   }
   let status = positionStatus(fen)
   let won = status.checkmate && fenTurn(fen) != state.run.color
-  if won {
+  if won && scoring {
     let at = kingSquare(fen, fenTurn(fen)).map(PawnSource.square) ?? .board
     effects.append(earn(&state, PawnAward(.checkmate, at, count: winPawns(endgameMoves: session.endgameMoves))))
   }
@@ -251,7 +254,7 @@ private func afterMove(_ session: RunSession, _ state: RunTally) -> Step {
     ended = finish(next, state, won ? .won : .lost)
   } else {
     // A draw held from a lost ending pays.
-    if heldDraw(low: session.endgameLow) {
+    if scoring && heldDraw(low: session.endgameLow) {
       effects.append(earn(&state, PawnAward(.heldDraw, .board)))
       next.state = state
     }
@@ -423,7 +426,7 @@ public func engineMove(_ session: RunSession, _ san: String) -> Step {
 private func theirMove(_ session: RunSession, _ state: RunTally) -> Step {
   var state = state
   var effects: [Effect] = []
-  if let cp = session.lastScored {
+  if let cp = session.lastScored, session.blunderMove == nil {
     let settled = theirExtras(state.extras, state.run.color, cp, state.run.fen)
     if let earned = settled.earned {
       state.extras = settled.extras
@@ -484,6 +487,23 @@ public func runRound(_ finish: Finish, _ tree: OpeningTree, at: Double) -> Round
     perfect: finish.clean != nil && !finish.stub, at: at,
     prep: RoundRecord.Prep(asked: finish.answers.count, found: finish.answers.filter(\.correct).count),
     line: finish.clean ?? (finish.ended.misses.isEmpty && !finish.ended.run.target.isEmpty ? finish.ended.run.target : finish.ended.run.played))
+}
+
+/// Keep playing past a blunder: the blunder lands on the board and the game goes on to its end, scoring nothing more.
+/// The run was already counted at the blunder.
+public func keepPlaying(_ session: RunSession) -> Step {
+  guard session.blunderMove == nil, case .blunder(let played, _, _, _, _) = session.ending else { return unchanged(session) }
+  var next = session
+  next.ending = nil
+  next.blunderMove = fullmoveNumber(session.state.run.fen)
+  next.state.extras.mission = nil
+  return afterMove(next, playYours(next.state, played))
+}
+
+/// Your move once you kept playing past a blunder: played as it is, never judged.
+public func playOn(_ session: RunSession, _ san: String) -> Step {
+  if session.ending != nil || session.blunderMove == nil { return unchanged(session) }
+  return afterMove(session, playYours(session.state, san))
 }
 
 /// You ended the run yourself.

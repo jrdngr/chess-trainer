@@ -37,6 +37,8 @@ struct BoardView: View {
   var slide: BoardSlide? = nil
   /// With no legal move on the board, a red glow on the stuck king's square: checkmate or stalemate in analysis.
   var stuckKing = false
+  /// A king glowing red as at checkmate: the one a blunder lets be mated.
+  var glowKing: String? = nil
   var onMove: (LegalMove) -> Void
   /// A legal move `allowed` held back.
   var onRefused: (() -> Void)? = nil
@@ -91,7 +93,7 @@ struct BoardView: View {
           .offset(x: CGFloat(col) * cell, y: CGFloat(row) * cell)
           .onTapGesture { tap(square, pieces) }
         }
-        if stuckKing, let king = stuckKingSquare(pieces) {
+        if let king = glowKing ?? (stuckKing ? stuckKingSquare(pieces) : nil) {
           let (col, row) = position(king)
           StuckKingGlow(cell: cell)
             .offset(x: CGFloat(col) * cell, y: CGFloat(row) * cell)
