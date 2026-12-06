@@ -2,7 +2,7 @@ import Game
 import Model
 import SwiftUI
 
-/// The tab's own page: your openings and their form on top,
+/// The tab's own page: your openings and their form on top, your rating,
 /// then the graphs (the activity hero with the window's switch, Run's
 /// last runs and accuracy).
 struct YourOpeningsView: View {
@@ -19,6 +19,7 @@ struct YourOpeningsView: View {
       ScrollView {
         VStack(alignment: .leading, spacing: 0) {
           OpeningsLadder(onOpen: onOpen).padding(.top, 8)
+          RatingSection()
           ActivityHero(stats: stats, days: $days).padding(.top, 16)
           RunHistory()
           AccuracySection(stats: stats, days: days)
