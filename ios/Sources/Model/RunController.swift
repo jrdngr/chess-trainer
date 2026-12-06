@@ -32,17 +32,6 @@ public enum PrepStatus: String, Sendable {
   case on, complete, off
 }
 
-/// A move's popup over the square it landed on.
-public struct Pop: Equatable, Sendable {
-  public var square: String
-  public var text: String
-  public var tone: ScoreTone
-  /// A prepared move found: the tick goes in front of its time.
-  public var found = false
-  /// A book move past your prep.
-  public var book = false
-}
-
 /// A miss being shown: the prepared move, drawn as a green arrow.
 public struct MissFlash: Equatable, Sendable {
   public var expected: String
@@ -106,12 +95,9 @@ public struct Judgement: Equatable, Sendable {
 public struct RunContext {
   public var index: ReferenceIndex
   public var prefs: RunPrefs
-  /// Opened by Play: prepared and book moves pop with their time.
-  public var play: Bool
-  public init(index: ReferenceIndex, prefs: RunPrefs, play: Bool) {
+  public init(index: ReferenceIndex, prefs: RunPrefs) {
     self.index = index
     self.prefs = prefs
-    self.play = play
   }
 }
 
@@ -202,7 +188,6 @@ public enum Effect {
   /// A prepared position missed: log it for review.
   case missed(playbookId: String, fen: String, played: String, expected: String)
   case buzz(Int)
-  case pop(Pop)
   case note(Note?)
   case miss(MissFlash)
   /// A moment settled by your move: the board's edge pulses green for found, red for missed.
@@ -298,9 +283,6 @@ public func playPrepared(_ session: RunSession, _ ctx: RunContext, _ move: Legal
   let run = session.state.run
   var effects: [Effect] = [.buzz(10)]
   if let rid = run.playbookId { effects.append(.answered(playbookId: rid, fen: run.fen, san: move.san, grade: gradeForTime(seconds))) }
-  if ctx.play {
-    effects.append(.pop(Pop(square: move.to, text: secondsText(seconds), tone: speedTone(seconds), found: true)))
-  }
   if session.prepStatus == .on { effects.append(.potPawn(square: move.to)) }
   var start = session
   start.prepTimes.append(seconds)
@@ -354,7 +336,6 @@ public func judgedMove(_ session: RunSession, _ ctx: RunContext, _ judged: Judge
     if s.evalTrail.isEmpty { s.evalTrail.append(s.lastScored ?? judged.before) }
     s.evalTrail.append(judged.after)
     s.lastScored = judged.after
-    let score = prefs.moveScores && swing != nil ? moveScore(swing!) : nil
     let landed = applySan(run.fen, judged.san)
     // Your last move, however it was played: judged, prepared, added or handed off.
     let previous = run.played.count >= 2 ? walkSan(Array(run.played.dropLast())).moves.last : nil
@@ -362,11 +343,6 @@ public func judgedMove(_ session: RunSession, _ ctx: RunContext, _ judged: Judge
     // Moments are a thing past your prep; a book move gives nothing away.
     var scored = judgedExtras(s.state.extras, ExtrasPrefs(prefs), run.color, JudgedMove(
       lost: book ? 0 : judged.lost, after: judged.after, moment: judged.moment && expected.isEmpty, found: judged.found, fen: landed?.after))
-    if book && ctx.play, let landed {
-      effects.append(.pop(Pop(square: landed.to, text: secondsText(seconds), tone: speedTone(seconds), found: true, book: true)))
-    } else if let score, let landed {
-      effects.append(.pop(Pop(square: landed.to, text: score.cp > 0 ? "+\(JSNum(score.cp))" : "\u{2212}\(JSNum(-score.cp))", tone: score.tone)))
-    }
     if let first = expected.first, let right = applySan(run.fen, first) {
       effects.append(.miss(MissFlash(expected: first, from: right.from, to: right.to)))
     }

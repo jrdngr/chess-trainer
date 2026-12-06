@@ -50,7 +50,7 @@ try await HeadlessApp.run(book: bookURL, seed: 1) { app in
 ```
 
 Every action settles before it returns: the opponent has replied, and the
-popups and callouts that came and went are in `app.signals`. Time is a
+callouts that came and went are in `app.signals`. Time is a
 `VirtualClock` that only moves while the game waits, and `run` pins `Env`'s
 clock and chance, so a seed replays the same game. Engines default to
 `ScriptedEngine`; pass `engine: { makeEngine() }` for Caissa.

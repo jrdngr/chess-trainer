@@ -27,8 +27,6 @@ public enum GameSignal: Equatable, Sendable {
   case success
   /// A word over the board: "Off prep", "Found it".
   case callout(String, good: Bool)
-  /// A move's score floating over its square.
-  case pop(Pop)
   /// Your prepared move shown after a miss.
   case miss(MissFlash)
   /// A short message: a mode saying it can't start.

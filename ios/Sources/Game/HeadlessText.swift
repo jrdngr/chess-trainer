@@ -129,7 +129,6 @@ extension HeadlessApp {
     switch signal {
     case .buzz, .success: return nil
     case .callout(let text, _): return text
-    case .pop(let pop): return "\(pop.book ? "book" : pop.found ? "✓" : "score") \(pop.text) on \(pop.square)"
     case .miss(let miss): return "missed: \(miss.expected) was prepared"
     case .toast(let text): return text
     case .pawns(let award): return "+\(award.count) pawn\(award.count == 1 ? "" : "s"): \(award.event.rawValue)"

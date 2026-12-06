@@ -21,7 +21,7 @@ public final class RunModel {
   public static let announceMs = 1.2, replayMs = 0.4, handoffReplayMs = 0.12, pulseMs = 0.9
 
   /// How long a miss and a score popup stay over the board (a touch clears a miss sooner); the opponent's beat.
-  public static let missMs = 2.0, scoreMs = 1.4, replyMs = 0.42
+  public static let missMs = 2.0, replyMs = 0.42
   /// How long the board's edge pulses when a moment is settled.
   public static let edgePulseMs = 1.5
   /// How long the Undefended flash holds your move before it lands.
@@ -40,7 +40,6 @@ public final class RunModel {
 
   public private(set) var session: RunSession
   public private(set) var phase = Phase.playing
-  public private(set) var pop: Pop?
   public private(set) var miss: MissFlash?
   /// The moment's move you missed: its squares stay red until your next move.
   public private(set) var missedBest: (from: String, to: String)?
@@ -108,8 +107,6 @@ public final class RunModel {
   public var turnStarted: Date { Date(timeIntervalSince1970: turnStartedAt) }
   /// When the app left the screen; time away doesn't count against your move.
   private var awaySince: Double?
-  /// Counts popups, so each one floats up once however the board changes under it.
-  public private(set) var popCount = 0
   private var tasks: [Task<Void, Never>] = []
   /// What a clean end of prep grows with.
   private let growth: GrowthPrefs
@@ -179,7 +176,7 @@ public final class RunModel {
     store.state.drawStyles()
     picker = mulberry32(seed: (Env.random() * 2_147_483_648).rounded(.down))
     session = handoff != nil ? beginMiddlegame(begun) : beginSession(begun)
-    ctx = RunContext(index: index, prefs: prefs, play: round != nil)
+    ctx = RunContext(index: index, prefs: prefs)
   }
 
   public var prefs: RunPrefs { ctx.prefs }
@@ -858,10 +855,6 @@ public final class RunModel {
         store.update { $0.missed(rid, fen, played, expected) }
       case .buzz(let pattern):
         services.emit(.buzz(pattern))
-      case .pop(let p):
-        show(pop: p)
-        // The first ✓ on a common move past your prep says what it means.
-        if p.book { offer(.prepDone) }
       case .note(let n):
         // A word on what the move earned: a callout, like a find.
         if let n { show(callout: n.text, good: n.tone == "good", missed: n.tone == "missed") }
@@ -1001,7 +994,6 @@ public final class RunModel {
   /// What floats over the board goes, and the blunder or the end screen comes up.
   private func settle(_ f: Finish) {
     // The run's timers stop with it, so nothing would clear these later.
-    pop = nil
     callout = nil
     miss = nil
     flash = nil
@@ -1015,15 +1007,6 @@ public final class RunModel {
   }
 
   /* ── what floats over the board ── */
-
-  private func show(pop p: Pop) {
-    pop = p
-    popCount += 1
-    services.emit(.pop(p))
-    later(Self.scoreMs) { model in
-      if model.pop == p { model.pop = nil }
-    }
-  }
 
   private func pulse(found: Bool) {
     let id = (edgePulse?.id ?? 0) + 1

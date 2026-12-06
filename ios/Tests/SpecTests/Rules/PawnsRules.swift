@@ -3,7 +3,7 @@ import Foundation
 import Model
 import Testing
 
-private var ctx: RunContext { RunContext(index: bookIndex, prefs: autoRun(DEFAULT_PLAY), play: true) }
+private var ctx: RunContext { RunContext(index: bookIndex, prefs: autoRun(DEFAULT_PLAY)) }
 
 /// A Play session on a White Ruy Lopez, standing at `played`.
 private func session(at played: [String] = []) throws -> RunSession {

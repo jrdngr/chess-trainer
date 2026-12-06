@@ -45,15 +45,6 @@ public func isBookMove(_ index: ReferenceIndex, _ fen: String, _ san: String, _ 
   lost <= SCORE_SLIGHT && bookMoves(index, fen).contains(san)
 }
 
-/// How fast a prepared move was, on the scale that grades its card.
-public func speedTone(_ seconds: Double) -> ScoreTone {
-  switch gradeForTime(seconds) {
-  case .easy: return .up
-  case .good: return .slight
-  default: return .bad
-  }
-}
-
 /// A move's time as shown: tenths under ten seconds, whole seconds past.
 public func secondsText(_ seconds: Double) -> String {
   seconds < 10 ? "\(JS.toFixed(seconds, 1))s" : "\(JS.string(JS.round(seconds)))s"

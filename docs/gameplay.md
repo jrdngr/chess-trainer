@@ -32,10 +32,8 @@ Every change should pass these tests:
   by where the run starts and what the opponent steers into. Play never
   ends a run to send you to another mode. Adding moves at a hole happens
   inside the run, on its board, and the same game goes on after.
-- **Instant, visible feedback.** On every prepared move you see whether it
-  was right and how fast it was. Past your prep, a common move gets a quiet
-  tick in the book's color, and any other move the engine's move score.
-  When there's a strong move to find, the board glows green, and it pulses
+- **Instant, visible feedback.** A missed prepared move shows the right
+  one. When there's a strong move to find, the board glows green, and it pulses
   green or red once you've found or missed it.
 - **Speed decides what you drill.** It never costs pawns or ends a run,
   though a prep played fast all the way earns one more. It

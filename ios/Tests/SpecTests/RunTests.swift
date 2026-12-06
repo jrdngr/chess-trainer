@@ -23,7 +23,6 @@ func color(_ j: JSON) -> Color { Color(rawValue: j.string)! }
   try check("run", [
     "run.moveScore": { a in moveScore(a[0].number).map { obj(["cp": $0.cp, "tone": $0.tone.rawValue]) } ?? .null },
     "run.evalSwing": { evalSwing(color($0[0]), $0[1].number, $0[2].number).json },
-    "run.speedTone": { speedTone($0[0].number).rawValue.json },
     "run.secondsText": { secondsText($0[0].number).json },
     "run.isMoment": { isMoment(color($0[0]), $0[1].number, $0[2].numberOrNil).json },
     "run.missionTitle": { missionTitle(MissionKind(rawValue: $0[0].string)!).json },

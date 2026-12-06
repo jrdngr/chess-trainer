@@ -3,7 +3,7 @@ import Foundation
 import Model
 import Testing
 
-private var ctx: RunContext { RunContext(index: bookIndex, prefs: autoRun(DEFAULT_PLAY), play: true) }
+private var ctx: RunContext { RunContext(index: bookIndex, prefs: autoRun(DEFAULT_PLAY)) }
 
 /// A Play session on a White Ruy Lopez, standing at `played`.
 private func session(at played: [String] = []) throws -> RunSession {
@@ -35,12 +35,11 @@ private let LUCENA = "3K4/3P1k2/8/8/8/8/2r5/4R3 w - - 0 1"
 private let ROOKS = "r1r3k1/5ppp/8/8/8/8/5PPP/R1R3K1 w - - 0 1"
 
 @Suite("docs/rules/past-prep.md") struct PastPrepRules {
-  /// Rule 1: a prepared move reviews its card by speed and pops its time.
-  @Test func preparedMoveGradedAndTimed() throws {
+  /// Rule 1: a prepared move reviews its card by speed.
+  @Test func preparedMoveGradedBySpeed() throws {
     let move = try #require(legalMoves(START_FEN).first { $0.san == "e4" })
     let step = playPrepared(try session(), ctx, move, 2, 0)
     #expect(has(step.effects) { if case .answered(_, _, "e4", .easy) = $0 { true } else { false } })
-    #expect(has(step.effects) { if case .pop(let pop) = $0 { pop.text == "2.0s" && pop.found } else { false } })
   }
 
   /// Rule 2: a miss fails the card, shows the prepared move, and the run goes on.
@@ -137,7 +136,6 @@ private let ROOKS = "r1r3k1/5ppp/8/8/8/8/5PPP/R1R3K1 w - - 0 1"
     let step = judgedMove(done, ctx, judged("Ba4", lost: 40), 1, 0)
     #expect(step.session.bookMoves == 1 && !step.session.bookOver)
     #expect(!has(step.effects) { if case .answered = $0 { true } else if case .missed = $0 { true } else { false } })
-    #expect(has(step.effects) { if case .pop(let pop) = $0 { pop.book } else { false } })
     var missed = try session(at: line("e4 e5 Nf3 Nc6 Bb5 a6"))
     missed.prepStatus = .off
     #expect(prepRanOut(missed, bookIndex).session.bookTo == nil)
