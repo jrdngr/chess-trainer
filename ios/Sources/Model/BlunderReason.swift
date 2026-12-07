@@ -139,7 +139,8 @@ private func findFork(_ m: [LegalMove], _ p: [String], _ color: Color) -> Blunde
   return nil
 }
 
-/// The line takes a piece of yours that a slider of theirs pins to something worth more behind it.
+/// The line takes a piece of yours that a slider of theirs pins to something worth more behind it: the slider takes it,
+/// or it was pinned there already when you last moved.
 private func findPin(_ m: [LegalMove], _ p: [String], _ color: Color) -> BlunderMarks? {
   for j in stride(from: 0, to: m.count, by: 2) where m[j].captured != nil {
     let grid = Grid(p[j])
@@ -150,6 +151,9 @@ private func findPin(_ m: [LegalMove], _ p: [String], _ color: Color) -> Blunder
       guard let behind = firstMan(grid, from: m[j].to, dir), behind.color == color,
         behind.type == .k || PIECE_VALUES[behind.type]! > PIECE_VALUES[pinned.type]!
       else { continue }
+      // The pin has to be why the piece falls: the slider takes it, or it was already pinned there when you last moved.
+      guard m[j].from == slider.square || pinnedBefore(j == 0 ? nil : p[j - 1], slider: slider, pinned: pinned, behind: behind, dir)
+      else { continue }
       var marks = BlunderMarks()
       marks.squares = [pinned.square]
       marks.lines = [Segment(from: slider.square, to: behind.square)]
@@ -157,6 +161,16 @@ private func findPin(_ m: [LegalMove], _ p: [String], _ color: Color) -> Blunder
     }
   }
   return nil
+}
+
+/// The same pin stood in `fen`, the position before your last move: the slider, the pinned piece and the one behind on
+/// their squares, nothing between them. With no earlier move in the line (`fen` nil), the pin stood after your blunder.
+private func pinnedBefore(_ fen: String?, slider: Man, pinned: Man, behind: Man, _ dir: (Int, Int)) -> Bool {
+  guard let fen else { return true }
+  let grid = Grid(fen)
+  func stands(_ man: Man) -> Bool { grid.men.contains { $0.square == man.square && $0.type == man.type && $0.color == man.color } }
+  return stands(slider) && stands(pinned) && stands(behind) && clear(grid, from: slider.square, to: pinned.square, dir)
+    && firstMan(grid, from: pinned.square, dir)?.square == behind.square
 }
 
 /// A slider of theirs takes a piece of yours from behind one worth more (or your king) that had to step off its line.

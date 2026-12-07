@@ -287,6 +287,10 @@ private let ROOKS = "r1r3k1/5ppp/8/8/8/8/5PPP/R1R3K1 w - - 0 1"
     #expect(pin.text == "Pin")
     #expect(pin.marks.lines == [Segment(from: "b4", to: "e1")])
     #expect(pin.marks.squares == ["d2"])
+    // Accelerated Dragon, 8...e5: 9.Nb5 d5 10.exd5. The pawn steps in front of the queen itself and a pawn takes it:
+    // no pin, only a pawn lost.
+    let stepped = try callAt("r1bq1rk1/pp1pppbp/2n2np1/8/3NP3/1BN1B3/PPP2PPP/R2QK2R b KQ - 5 8", "e5", ["d4b5", "d7d5", "e4d5"])
+    #expect(stepped.text == "Loses a pawn")
     // Kd3 walks onto the bishop's diagonal: Bb5+ and the queen behind the king falls.
     let skewer = try callAt("k3b3/8/8/8/8/8/3K4/5Q2 w - - 0 1", "Kd3", ["e8b5", "d3d4", "b5f1"])
     #expect(skewer.text == "Skewer")

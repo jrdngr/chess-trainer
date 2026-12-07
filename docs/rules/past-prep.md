@@ -65,8 +65,10 @@ Tests: the `docs/rules/past-prep.md` suite in
       and later in the line takes one of them; the three squares in red,
       red arrows to its move and from it to each target.
     - "Pin": the line takes a piece of yours that a slider of theirs pins to
-      something worth more behind it (or the king); a red line from the
-      slider to the piece behind, the pinned square in red.
+      something worth more behind it (or the king), and the pin is why: the
+      slider takes it, or it was pinned there already when you last moved;
+      a red line from the slider to the piece behind, the pinned square in
+      red.
     - "Skewer": a slider of theirs takes a piece of yours from behind one
       worth more (or the king) that just stepped off its line; the same
       line, the front piece's square in red.
