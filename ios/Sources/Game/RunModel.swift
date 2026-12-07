@@ -305,7 +305,7 @@ public final class RunModel {
   }
   public private(set) var callout: Callout?
   private var calloutCount = 0
-  /// How long a callout stays.
+  /// How long a callout stays; a missed chance's stays until your next move.
   public static let calloutMs = 1.5
 
   /// The callout on the board.
@@ -317,6 +317,8 @@ public final class RunModel {
     let shown = Callout(text: text, good: good, id: calloutCount, missed: missed)
     callout = shown
     services.emit(.callout(text, good: good))
+    // A missed chance stays with its arrow, until your next move.
+    if missed { return }
     later(Self.calloutMs) { model in
       if model.callout == shown { model.callout = nil }
     }
@@ -569,6 +571,7 @@ public final class RunModel {
     guard live, !held, myTurn, pending == nil else { return }
     miss = nil
     missedBest = nil
+    if callout?.missed == true { callout = nil }
     holeGap = nil
     ownMoves += 1
     if afterBlunder {

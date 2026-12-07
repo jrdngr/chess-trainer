@@ -27,12 +27,18 @@ private func move(lost: Double, after: Double = 0, moment: Bool = false, found: 
     #expect(found.earned.pawns == 6 && found.extras.pawns == 6 && found.extras.moments.streak == 3)
   }
 
-  /// Rule 2: a missed moment's callout names the move you missed, in the missed-chance tone.
-  @Test func aMissedMomentNamesTheMove() {
+  /// Rule 2: a missed moment's callout says what the engine's line had, in the missed-chance tone.
+  @Test func aMissedMomentSaysWhatItHad() {
     let missed = judgedExtras(NO_EXTRAS, ALL, .w, move(lost: 300, moment: true, found: false)).earned
-    #expect(noteFor(missed, best: "Nxe6") == Note(text: "Missed Nxe6", tone: "missed"))
+    #expect(noteFor(missed, missed: "Free knight missed") == Note(text: "Free knight missed", tone: "missed"))
     let found = judgedExtras(NO_EXTRAS, ALL, .w, move(lost: 0, moment: true, found: true)).earned
-    #expect(noteFor(found, best: "Nxe6") == nil, "a find says nothing here")
+    #expect(noteFor(found, missed: "Free knight missed") == nil, "a find says nothing here")
+    #expect(missedMomentText("6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 1", best: ["a1a8"]) == "Missed mate in 1")
+    #expect(missedMomentText("4k3/8/8/4n3/3Q4/8/8/4K3 w - - 0 1", best: ["d4e5", "e8f7"]) == "Free knight missed")
+    // The fork: the check, the king's step, then the rook.
+    #expect(missedMomentText("r3k3/8/8/3N4/8/8/8/4K3 w - - 0 1", best: ["d5c7", "e8d7", "c7a8", "d7c7"]) == "Could win a rook")
+    // A line that wins nothing back is no free piece: the knight takes a defended pawn and is taken.
+    #expect(missedMomentText("4k3/8/3p4/4p3/8/5N2/8/4K3 w - - 0 1", best: ["f3e5", "d6e5"]) == "Missed a strong move")
   }
 
   /// Rule 3: the first mission is set from the eval where the prep runs out.

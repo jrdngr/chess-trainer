@@ -68,6 +68,23 @@ public func punishment(_ fen: String, _ color: Color, yours: [String], best: [St
   return nil
 }
 
+/// The part of the engine's best line `best` from `fen` that wins material for `color`, the side to move: up to the move
+/// that leaves you `PUNISH_PAWNS` or more ahead by your `PUNISH_MOVES`th move, and on through the trade on its square,
+/// with the gain still held at your `PUNISH_HOLD_MOVES`th. Nil when the line wins nothing.
+public func gainLine(_ fen: String, _ color: Color, best: [String]) -> [String]? {
+  let top = walkSettled(fen, best, color)
+  guard !top.balance.isEmpty else { return nil }
+  let start = balance(fen, color)
+  func after(_ n: Int) -> Int { top.balance[min(2 * n, top.balance.count - 1)] }
+  guard after(PUNISH_HOLD_MOVES) - start >= PUNISH_PAWNS,
+    let n = (0...PUNISH_MOVES).first(where: { after($0) - start >= PUNISH_PAWNS })
+  else { return nil }
+  let i = min(2 * n, top.balance.count - 1)
+  var j = i
+  while j > 0 && top.balance[j - 1] == top.balance[i] { j -= 1 }
+  return Array(top.moves[0...j]) + tradeLine(top.fens[j + 1], on: top.landed[j])
+}
+
 /// Your material less the other side's, in pawns.
 private func balance(_ fen: String, _ color: Color) -> Int {
   let lead = material(fen).lead

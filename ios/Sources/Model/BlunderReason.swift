@@ -89,6 +89,18 @@ public func blunderCall(_ fen: String, played: String, line: PunishLine) -> Blun
   return BlunderCall(reason: .loses(materialName(lost: taken.mine, won: taken.theirs)), marks: marks)
 }
 
+/// The callout for a moment you missed, from `fen` before your move and the engine's best line `best` there: a mate it
+/// had, else what it would have won ("Free knight missed", "Could win the exchange"), else "Missed a strong move".
+public func missedMomentText(_ fen: String, best: [String]) -> String {
+  let color = fenTurn(fen)
+  let walk = walkUci(fen, best)
+  if !walk.moves.isEmpty, let last = walk.fens.last, positionStatus(last).checkmate, fenTurn(last) != color {
+    return "Missed mate in \((walk.moves.count + 1) / 2)"
+  }
+  if let line = gainLine(fen, color, best: best), let call = missedCall(fen, color, line) { return call.text }
+  return "Missed a strong move"
+}
+
 /// A gain missed: the line from before your move.
 private func missedCall(_ fen: String, _ color: Color, _ uci: [String]) -> BlunderCall? {
   let walk = walkUci(fen, uci)

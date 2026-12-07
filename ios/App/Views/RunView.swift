@@ -276,7 +276,8 @@ struct RunView: View {
   /// A callout is up in the lenses' place.
   private var called: Bool { model.shownCallout != nil }
 
-  /// Prep complete, Off prep or Found it, in the lenses' place for a moment.
+  /// In the lenses' place: Prep complete, Off prep or Found it for a moment, a missed chance until your next move,
+  /// or the moment to find.
   @ViewBuilder private var calloutLayer: some View {
     if let callout = model.shownCallout {
       Group { if callout.missed { CalloutStrip.missed(callout.text) } else { CalloutStrip(text: callout.text, good: callout.good) } }
@@ -284,6 +285,10 @@ struct RunView: View {
         .padding(.top, 8)
         .transition(.opacity.combined(with: .offset(y: -6)))
         .id(callout.id)
+    } else if model.blunder == nil && model.momentHere {
+      CalloutStrip.moment(pawns: pawnsFor(.moment) * store.state.pawnRate)
+        .padding(.top, 8)
+        .transition(.opacity.combined(with: .offset(y: -6)))
     }
   }
 
@@ -399,7 +404,9 @@ struct RunView: View {
       .overlay {
         if drawing, let analysis { analysisStrip(analysis).opacity(called ? 0 : 1) }
       }
-      .overlay(alignment: .top) { calloutLayer.animation(.easeOut(duration: 0.25), value: model.shownCallout?.id) }
+      .overlay(alignment: .top) {
+        calloutLayer.animation(.easeOut(duration: 0.25), value: model.shownCallout?.id).animation(.easeOut(duration: 0.25), value: model.momentHere)
+      }
       // The callout runs past the lenses' row, over the panel under it (Undo and Done while adding moves).
       .tip(model.tip, when: model.tip == .lens, arrowAt: 0.1, rest: 1, onDismiss: model.dismissTip)
       // Over a finished game, at its moves.

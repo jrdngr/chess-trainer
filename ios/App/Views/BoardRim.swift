@@ -28,12 +28,14 @@ struct BoardRim: View {
   }
 }
 
-/// A word under the board for a moment, in the lenses' place:
-/// Off prep, Found it, a missed chance, how a game ended.
+/// A word under the board, in the lenses' place:
+/// Off prep, Found it, a moment to find, a missed chance, how a game ended.
 struct CalloutStrip: View {
   var text: String
   var tone: Color
   var symbol: String
+  /// Pawns on offer, at the strip's end.
+  var pawns: Int?
 
   init(text: String, good: Bool) {
     self.init(text: text, tone: good ? Theme.good : Theme.bad, symbol: good ? "checkmark" : "xmark")
@@ -42,10 +44,14 @@ struct CalloutStrip: View {
   /// A chance you missed: the game goes on.
   static func missed(_ text: String) -> CalloutStrip { CalloutStrip(text: text, tone: Theme.missed, symbol: "exclamationmark") }
 
-  init(text: String, tone: Color, symbol: String) {
+  /// A moment to find before your move, with the pawns finding it pays.
+  static func moment(pawns: Int) -> CalloutStrip { CalloutStrip(text: "Find the best move", tone: Theme.warn, symbol: "sparkle", pawns: pawns) }
+
+  init(text: String, tone: Color, symbol: String, pawns: Int? = nil) {
     self.text = text
     self.tone = tone
     self.symbol = symbol
+    self.pawns = pawns
   }
 
   /// A plain dark bar: the tone only on a small icon tile, the words white.
@@ -55,6 +61,10 @@ struct CalloutStrip: View {
         .font(.system(size: 11, weight: .heavy)).foregroundStyle(tone)
         .frame(width: 24, height: 24).background(RoundedRectangle(cornerRadius: 7).fill(tone.opacity(0.18)))
       Text(text).font(.system(size: 16, weight: .semibold)).foregroundStyle(Theme.text).lineLimit(1).minimumScaleFactor(0.7)
+      if let pawns {
+        Spacer(minLength: 8)
+        PawnAmount(count: pawns, size: 15)
+      }
     }
     .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 14).frame(height: 46)
     .background(RoundedRectangle(cornerRadius: 12).fill(Theme.surface))
