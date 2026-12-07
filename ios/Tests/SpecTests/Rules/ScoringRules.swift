@@ -25,6 +25,11 @@ private func move(lost: Double, after: Double = 0, moment: Bool = false, found: 
     #expect(missed.extras.moments.streak == 0)
     let found = judgedExtras(extras, ALL, .w, move(lost: 0, moment: true, found: true))
     #expect(found.earned.pawns == 6 && found.extras.pawns == 6 && found.extras.moments.streak == 3)
+    var unseen = move(lost: 300, moment: true, found: false)
+    unseen.announced = false
+    let quiet = judgedExtras(extras, ALL, .w, unseen)
+    #expect(quiet.extras.moments.streak == 2 && quiet.extras.moments.missed == 0, "a moment never shown costs nothing")
+    #expect(quiet.earned.moment?.found == false, "its callout and arrow still come")
   }
 
   /// Rule 2: a missed moment's callout says what the engine's line had, in the missed-chance tone.

@@ -172,12 +172,15 @@ public struct JudgedMove: Sendable {
   public var moment: Bool
   public var found: Bool
   public var fen: String?
-  public init(lost: Double, after: Double, moment: Bool, found: Bool, fen: String? = nil) {
+  /// The moment was on screen before the move.
+  public var announced: Bool
+  public init(lost: Double, after: Double, moment: Bool, found: Bool, fen: String? = nil, announced: Bool = true) {
     self.lost = lost
     self.after = after
     self.moment = moment
     self.found = found
     self.fen = fen
+    self.announced = announced
   }
 }
 
@@ -192,8 +195,11 @@ public func judgedExtras(_ extras: Extras, _ prefs: ExtrasPrefs, _ color: Color,
       moments.streak += 1
       momentEarned = (true, bonus)
     } else {
-      moments.missed += 1
-      moments.streak = 0
+      // Missed before it was shown: the callout and arrow still come, but it isn't held against you.
+      if move.announced {
+        moments.missed += 1
+        moments.streak = 0
+      }
       momentEarned = (false, 0)
     }
   }

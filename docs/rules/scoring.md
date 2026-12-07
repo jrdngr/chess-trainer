@@ -12,6 +12,9 @@ and `Missions.swift`. Tests: the `docs/rules/scoring.md` suite in
    or less. A found moment pays 6 pawns. A missed one breaks the streak of
    moments found in a row. While a moment is in front of you, a strip in
    the lenses' place says "Find the best move", with the pawns it pays.
+   A moment missed before the engine's look at the position came back,
+   so before the strip and rim showed, is neither counted as missed nor
+   breaks the streak; its arrow and callout still show.
 2. **A missed moment is a missed chance, not a blunder.** Your move is
    judged against the second-best move: the second best itself, or a move
    within the blunder line of it, keeps the game going. The reason a costly

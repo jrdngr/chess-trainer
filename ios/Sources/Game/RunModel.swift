@@ -588,6 +588,8 @@ public final class RunModel {
     searchReply(after: move.after)
     // Moments only count past your prep: a miss at a prepared position answers to the best move.
     let fen = run.fen, color = run.color, moments = prefs.moments && prepNow.isEmpty, reached = endgameOn
+    // A moment counts against you only when its rim was up as you moved: the look at this position had come back.
+    let announced = baseline?.fen == fen
     spawn { [weak self] in
       guard let self else { return }
       var base = self.baseline?.fen == fen ? self.baseline : nil
@@ -599,7 +601,8 @@ public final class RunModel {
         self.pending = nil
         return
       }
-      let judged = await judge(self.engine, base, san: move.san, uci: move.uci, color: color, moments: moments, reached: reached)
+      var judged = await judge(self.engine, base, san: move.san, uci: move.uci, color: color, moments: moments, reached: reached)
+      judged.announced = announced
       self.pending = nil
       // Ended while the judge was out: the move never counted.
       guard !Task.isCancelled, self.live, self.run.fen == fen else { return }

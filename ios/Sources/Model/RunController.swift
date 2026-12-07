@@ -66,6 +66,8 @@ public struct Judgement: Equatable, Sendable {
   public var lineBefore = false
   /// An endgame where the engine had a mate and your move doesn't keep it.
   public var missedMate: Bool
+  /// A moment here was on screen before your move; one that wasn't costs nothing when missed.
+  public var announced = true
   /// The exact results before and after your move, where the tablebase knows them.
   public var exact: ResultSlip?
   /// The engine's lines the verdict came from, as UCI: after your move, and after its own best; and how deep it looked.
@@ -345,7 +347,7 @@ public func judgedMove(_ session: RunSession, _ ctx: RunContext, _ judged: Judge
     if let landed { s.lastJudged = JudgedMark(ply: run.played.count, san: judged.san, from: landed.from, to: landed.to, swing: swing) }
     // Moments are a thing past your prep; a book move gives nothing away.
     var scored = judgedExtras(s.state.extras, ExtrasPrefs(prefs), run.color, JudgedMove(
-      lost: book ? 0 : judged.lost, after: judged.after, moment: judged.moment && expected.isEmpty, found: judged.found, fen: landed?.after))
+      lost: book ? 0 : judged.lost, after: judged.after, moment: judged.moment && expected.isEmpty, found: judged.found, fen: landed?.after, announced: judged.announced))
     if let first = expected.first, let right = applySan(run.fen, first) {
       effects.append(.miss(MissFlash(expected: first, from: right.from, to: right.to)))
     }
