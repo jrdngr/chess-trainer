@@ -77,8 +77,9 @@ target can be covered by `HeadlessApp` flow tests.
      nothing after it pays pawns or moves a rating, a milestone, an
      achievement or a Playbook card, no move is judged, and nothing is
      added to the Playbook. The pawns earned before it stay. The header's
-     markers give way to a gray pawn struck through and "Blunder on move
-     N". The game's history keeps every move played.
+     markers give way to "Blunder on move N" and, where the gold pawn
+     was, a gray pawn struck through. The game's history keeps every move
+     played.
      Test: `keepPlayingPastABlunderScoresNothing` in
      `Tests/FlowTests/PlayFlowTests.swift`.
 7. **Leaving your prep.** A miss shows Off prep under the board for a
