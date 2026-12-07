@@ -142,10 +142,31 @@ struct LensOverView: View {
   private var lines: some View {
     Canvas { context, _ in
       for line in marks.lines ?? [] {
+        let from = center(line.from), to = center(line.to)
+        let color = LensColors.red.opacity(0.85)
+        guard marks.lineHeads == true else {
+          var path = Path()
+          path.move(to: from)
+          path.addLine(to: to)
+          context.stroke(path, with: .color(color), style: StrokeStyle(lineWidth: cell * 0.065, lineCap: .round))
+          continue
+        }
+        // The thin line runs to the head's base; the head's tip ends on the piece behind.
+        let dx = to.x - from.x, dy = to.y - from.y
+        let length = max(hypot(dx, dy), 1)
+        let ux = dx / length, uy = dy / length
+        let head = cell * 0.3, half = cell * 0.15
+        let base = CGPoint(x: to.x - ux * head, y: to.y - uy * head)
         var path = Path()
-        path.move(to: center(line.from))
-        path.addLine(to: center(line.to))
-        context.stroke(path, with: .color(LensColors.red.opacity(0.85)), style: StrokeStyle(lineWidth: cell * 0.065, lineCap: .round))
+        path.move(to: from)
+        path.addLine(to: base)
+        context.stroke(path, with: .color(color), style: StrokeStyle(lineWidth: cell * 0.065, lineCap: .round))
+        var tip = Path()
+        tip.move(to: to)
+        tip.addLine(to: CGPoint(x: base.x - uy * half, y: base.y + ux * half))
+        tip.addLine(to: CGPoint(x: base.x + uy * half, y: base.y - ux * half))
+        tip.closeSubpath()
+        context.fill(tip, with: .color(color))
       }
       for guide in marks.guides ?? [] {
         var path = Path()

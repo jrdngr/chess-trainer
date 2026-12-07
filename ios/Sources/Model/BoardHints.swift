@@ -56,6 +56,8 @@ public struct LensMarks: Equatable, Sendable, Codable {
   public var shields: [Shield]?
   public var emptyPawns: [String]?
   public var lines: [Segment]?
+  /// The lines end in an arrowhead at their `to` square: a blunder's pin, skewer or discovered attack.
+  public var lineHeads: Bool?
   public var arrows: [LensArrow]?
   public var letters: [Letter]?
   /// A pawn's square, corner to corner, for the race against the king.

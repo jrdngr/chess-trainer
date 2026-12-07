@@ -67,15 +67,16 @@ Tests: the `docs/rules/past-prep.md` suite in
     - "Pin": the line takes a piece of yours that a slider of theirs pins to
       something worth more behind it (or the king), and the pin is why: the
       slider takes it, or it was pinned there already when you last moved;
-      a red line from the slider to the piece behind, the pinned square in
-      red.
+      a thin red arrow from the slider to the piece behind, the pinned
+      square in red.
     - "Skewer": a slider of theirs takes a piece of yours from behind one
       worth more (or the king) that just stepped off its line; the same
-      line, the front piece's square in red.
+      arrow, the front piece's square in red.
     - "Discovered attack": a piece of theirs moves off a line and uncovers a
       slider's attack on a piece of yours, and later the slider takes it,
       or, after a discovered check, the piece that moved takes something;
-      a red arrow for the move, a red line from the slider to its target.
+      a red arrow for the move, a thin red arrow from the slider to its
+      target.
     - "Loses a knight", "Loses the queen", "Loses two pawns", "Loses the
       exchange", else "Loses material": what the line takes, your own
       move's capture counted and like pieces traded off; your move's squares

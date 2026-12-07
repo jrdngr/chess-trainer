@@ -329,6 +329,7 @@ struct RunView: View {
     if let lines = call?.marks.lines, !lines.isEmpty {
       var marks = LensMarks()
       marks.lines = lines
+      marks.lineHeads = true
       return marks
     }
     guard let lens, lensEnabled else { return nil }
