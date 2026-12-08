@@ -27,6 +27,8 @@ import Testing
 
     _ = app.takeSignals()
     try await playPrep(app)
+    let pops = app.signals.compactMap { if case .pop(let pop) = $0 { return pop } else { return nil } }
+    #expect(!pops.isEmpty && pops.allSatisfy(\.found), "every prepared move is ticked")
     #expect(!app.callouts.contains("Prep complete"), "a finished prep says so only with its pawns")
     #expect(app.run?.label != .on)
 

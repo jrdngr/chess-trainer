@@ -24,6 +24,9 @@ struct BoardView: View {
   var highlights: [String: SwiftUI.Color] = [:]
   var arrows: [BoardArrow] = []
   var glow: Glow?
+  var pop: Pop?
+  /// Which popup `pop` is: a new one floats up, the same one doesn't start over when the board moves.
+  var popId = 0
   /// Nil follows the setting.
   var coordinates: Bool?
   @Environment(\.boardLook) private var look
@@ -128,6 +131,13 @@ struct BoardView: View {
         if let marks { LensOverView(marks: marks, cell: cell, position: position) }
         ArrowsView(arrows: arrows.filter(\.over), cell: cell, position: position).allowsHitTesting(false)
         if !promoting.isEmpty { promotionPicker(cell: cell) }
+        if let pop {
+          PopView(pop: pop)
+            .modifier(MoveScoreFloat())
+            .id(popId)
+            .position(x: (CGFloat(position(pop.square).col) + 0.5) * cell, y: (CGFloat(position(pop.square).row) + 0.1) * cell)
+            .allowsHitTesting(false)
+        }
       }
       .frame(width: size, height: size)
       .clipShape(RoundedRectangle(cornerRadius: size * 0.03))
@@ -472,7 +482,28 @@ struct ArrowsView: View {
   }
 }
 
-/// A move's popup over its square: a prepared move's tick and time, or what a move cost.
+/// A move's popup over its square: a prepared or common move's tick, or what a move cost.
+struct PopView: View {
+  var pop: Pop
+
+  var body: some View {
+    let tone: SwiftUI.Color = pop.tone == .up ? Theme.good : pop.tone == .slight ? Theme.warn : Theme.bad
+    plain(tone)
+  }
+
+  private func plain(_ tone: SwiftUI.Color) -> some View {
+    HStack(spacing: 3) {
+      if pop.found { Text("\u{2713}").foregroundStyle(pop.book ? Theme.book : tone) }
+      // A ✓ stands alone: no time, no word.
+      if !pop.text.isEmpty { Text(pop.text).foregroundStyle(tone) }
+    }
+    .font(.system(size: 13, weight: .bold).monospacedDigit())
+    .padding(.horizontal, 6)
+    .padding(.vertical, 2)
+    .background(Capsule().fill(Theme.background.opacity(0.85)))
+  }
+}
+
 /// How boards look: the board and piece set in use, and from the settings whether coordinates show.
 struct BoardLook {
   var art = BOARD_ART["slate"]!

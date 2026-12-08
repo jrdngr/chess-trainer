@@ -361,7 +361,7 @@ struct RoundDeal: View {
         case .left?, .right?:
           endSwipe(value.translation.width, predicted: value.predictedEndTranslation.width)
         case .down?:
-          if value.translation.height >= 60 || value.predictedEndTranslation.height >= 160 {
+          if value.translation.height >= 30 || value.predictedEndTranslation.height >= 90 {
             drop()
           } else {
             withAnimation(.spring(response: 0.25, dampingFraction: 0.6)) { downY = 0 }

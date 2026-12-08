@@ -41,6 +41,11 @@ private func effectJSON(_ effect: Effect, _ tree: OpeningTree) -> JSON {
     return obj(["kind": "missed", "playbookId": rid, "fen": fen, "played": played, "expected": expected])
   case .buzz(let pattern):
     return obj(["kind": "buzz", "pattern": pattern])
+  case .pop(let p):
+    return obj(["kind": "pop", "pop": obj([
+      "square": p.square, "text": p.text, "tone": p.tone.rawValue,
+      "found": p.found ? true : nil, "book": p.book ? true : nil,
+    ])])
   case .note(let note):
     return obj(["kind": "note", "note": note.map { obj(["text": $0.text, "tone": $0.tone]) } ?? .null])
   case .miss(let m):
@@ -105,7 +110,7 @@ private func sessionJSON(_ s: RunSession) -> JSON {
     opts.seed = start["seed"].number
     let begun = try #require(startRun(opts), "\(name): no run")
     let prefs = setup["prefs"].decoded(RunPrefs.self)
-    let ctx = RunContext(index: index, prefs: prefs)
+    let ctx = RunContext(index: index, prefs: prefs, play: setup["play"].bool)
     let picker = mulberry32(seed: setup["picker"].number)
     var session = beginSession(begun)
     var steps: [JSON] = []

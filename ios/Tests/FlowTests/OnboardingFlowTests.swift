@@ -34,7 +34,7 @@ import Testing
 
 /// A first game's tips come at their triggers, one at a time, and each shows once:
 /// the flashcards at the start, the prep bar after a prep move, pawns for the finished prep,
-/// then Next run past it.
+/// the ✓ on the first book move past it, then Next run.
 @MainActor @Test func tipsShowAtTheirTriggersOnce() async throws {
   try await headless(everything: false) { app in
     await app.recommendOpenings()
@@ -45,7 +45,7 @@ import Testing
       try await app.move(san)
       note()
     }
-    // Past the prep, the book's most played move.
+    // Past the prep, the book's most played move pops with a ✓.
     let fen = try #require(app.fen)
     try await app.move(try #require(bookChoices(app.index, fen).first?.san))
     note()
@@ -53,8 +53,8 @@ import Testing
     let past = try #require(app.fen)
     try await app.move(try #require(bookChoices(app.index, past).first?.san ?? legalMoves(past).first?.san))
     note()
-    #expect(Array(shown.prefix(4)) == [.flashCards, .prepBar, .pawns, .nextRun], "finishing the prep pays pawns first")
-    #expect(app.state.settings.seenTips.isSuperset(of: [.flashCards, .prepBar]))
+    #expect(Array(shown.prefix(5)) == [.flashCards, .prepBar, .pawns, .prepDone, .nextRun], "finishing the prep pays pawns first")
+    #expect(app.state.settings.seenTips.isSuperset(of: [.flashCards, .prepBar, .prepDone]))
 
     try await app.next()
     #expect(app.run?.tip == nil, "the flashcards tip has shown")

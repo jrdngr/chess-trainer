@@ -205,7 +205,7 @@ struct RunView: View {
       BoardView(
         fen: boardFen, orientation: model.run.color,
         interactive: drawing ? analysis != nil : model.live && !model.held && model.myTurn && !model.thinking && model.pending == nil && model.flash == nil,
-        lastMove: model.held ? lastMoveOf(Array(model.introPath.prefix(model.introPly))) : lastMove, highlights: highlights, arrows: arrows,
+        lastMove: model.held ? lastMoveOf(Array(model.introPath.prefix(model.introPly))) : lastMove, highlights: highlights, arrows: arrows, pop: model.pop, popId: model.popCount,
         marks: marks, bothSides: drawing, allowed: drawing || model.fill == nil ? nil : model.fillChoices.map(\.san),
         slide: drawing ? slid : nil, stuckKing: drawing, glowKing: call?.marks.king,
         onMove: { move in
@@ -250,7 +250,7 @@ struct RunView: View {
   }
 
   /// The tips hung from the board.
-  private static let boardTips: Set<GameTip?> = [.flashCards, .missedMove, .freeformGame]
+  private static let boardTips: Set<GameTip?> = [.flashCards, .prepDone, .missedMove, .freeformGame]
 
   /// The tips hung from the header: at the prep bar, the pawn counter, or the close button.
   private static let headerTips: Set<GameTip?> = [.prepBar, .distancePawns, .pawns, .endSession]
