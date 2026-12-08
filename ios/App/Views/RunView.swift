@@ -47,10 +47,10 @@ struct RunView: View {
   /// The deck's tip is up: no tip on the game, and the deck under a finished run for the first time.
   private var deckTipUp: Bool { drawing && model.tip == nil && !store.state.settings.seenDeckTip }
 
-  /// Swiping the deck down keeps playing: only at a blunder not yet played past.
+  /// Swiping the deck down keeps playing: only at a blunder, the first or a later one.
   private var canKeepPlaying: Bool {
     guard case .blunder = model.session.ending else { return false }
-    return !model.afterBlunder
+    return true
   }
 
   /// What swiping the deck down does: nil where it does nothing.

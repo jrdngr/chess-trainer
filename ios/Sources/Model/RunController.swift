@@ -516,20 +516,25 @@ public func runRound(_ finish: Finish, _ tree: OpeningTree, at: Double) -> Round
 }
 
 /// Keep playing past a blunder: the blunder lands on the board and the game goes on to its end, scoring nothing more.
-/// The run was already counted at the blunder.
+/// The run was already counted at the first blunder, whose move number is kept; a later one stops the game the same way.
 public func keepPlaying(_ session: RunSession) -> Step {
-  guard session.blunderMove == nil, case .blunder(let played, _, _, _, _) = session.ending else { return unchanged(session) }
+  guard case .blunder(let played, _, _, _, _) = session.ending else { return unchanged(session) }
   var next = session
   next.ending = nil
-  next.blunderMove = fullmoveNumber(session.state.run.fen)
+  if next.blunderMove == nil { next.blunderMove = fullmoveNumber(session.state.run.fen) }
   next.state.extras.mission = nil
   return afterMove(next, playYours(next.state, played))
 }
 
-/// Your move once you kept playing past a blunder: played as it is, never judged.
-public func playOn(_ session: RunSession, _ san: String) -> Step {
+/// Your move once you kept playing past a blunder: judged only for another blunder, which stops the game again.
+/// Anything else is played as it is, scoring nothing.
+public func playOn(_ session: RunSession, _ judged: Judgement) -> Step {
   if session.ending != nil || session.blunderMove == nil { return unchanged(session) }
-  return afterMove(session, playYours(session.state, san))
+  if !judged.ok {
+    return finish(session, session.state, .blunder(
+      played: judged.san, best: judged.best, lost: judged.lost, line: PunishLine(moves: judged.line, before: judged.lineBefore), slip: judged.exact))
+  }
+  return afterMove(session, playYours(session.state, judged.san))
 }
 
 /// You ended the run yourself.

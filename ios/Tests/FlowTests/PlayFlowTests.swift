@@ -267,7 +267,8 @@ import Testing
 }
 
 /// Keep playing past a blunder: the blunder lands, the computer answers, and the game is played out with nothing
-/// scoring. The run counted once, at the blunder; its end shows the deck again and the history keeps every move.
+/// scoring. A later blunder stops it again, and keep playing goes on past that too. The run counted once, at the
+/// first blunder; its end shows the deck again and the history keeps every move.
 @MainActor @Test func keepPlayingPastABlunderScoresNothing() async throws {
   try await headless { app in
     try await drillAsWhite(app)
@@ -289,9 +290,25 @@ import Testing
     #expect(run.afterBlunder && run.finish == nil)
     #expect(run.run.played.count > blunderAt && run.run.played[blunderAt] == played, "the blunder is on the board, answered")
     #expect(run.blunderMove == moveNumber(blunderAt))
+    // Another blunder stops the game the same way, with its reason, and keep playing goes on past it.
+    for _ in 0..<20 {
+      guard run.live else { break }
+      try await app.move(try #require(hangingQueenMove(run.run.fen) ?? quietMove(run.run.fen)))
+    }
+    #expect(run.phase == .blunder && run.finish != nil, "a later blunder stops the game again")
+    guard case .blunder(let again, _, _, _, _) = run.session.ending else {
+      Issue.record("the played-out game didn't stop on a later blunder")
+      return
+    }
+    #expect(run.blunderCall != nil, "the later blunder has a reason")
+    let againAt = run.run.played.count
+    await app.keepPlaying()
+    #expect(run.live && run.run.played[againAt] == again, "the later blunder lands and the game goes on")
+    #expect(run.blunderMove == moveNumber(blunderAt), "the header keeps the first blunder's move")
     for _ in 0..<12 {
       guard run.live, let move = legalMoves(run.run.fen).first?.san else { break }
       try await app.move(move)
+      if run.phase == .blunder { await app.keepPlaying() }
     }
     if run.live { await app.endRound() }
     #expect(run.phase == .over && run.finish != nil, "the game's end brings the deck back")

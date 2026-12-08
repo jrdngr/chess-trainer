@@ -577,11 +577,6 @@ public final class RunModel {
     if callout?.missed == true { callout = nil }
     holeGap = nil
     ownMoves += 1
-    if afterBlunder {
-      searchReply(after: move.after)
-      apply(playOn(session, move.san))
-      return
-    }
     let now = Env.now()
     if prepNow.contains(move.san) {
       apply(playPrepared(session, ctx, move, seconds, now))
@@ -590,7 +585,7 @@ public final class RunModel {
     pending = move
     searchReply(after: move.after)
     // Moments only count past your prep: a miss at a prepared position answers to the best move.
-    let fen = run.fen, color = run.color, moments = prefs.moments && prepNow.isEmpty, reached = endgameOn
+    let fen = run.fen, color = run.color, moments = prefs.moments && prepNow.isEmpty && !afterBlunder, reached = endgameOn
     // A moment counts against you only when its rim was up as you moved: the look at this position had come back.
     let announced = baseline?.fen == fen
     spawn { [weak self] in
@@ -624,6 +619,11 @@ public final class RunModel {
         $0.yours = judged.yours
         $0.top = judged.top
         $0.depth = judged.depth
+      }
+      // Past a blunder a move is judged only for another blunder, and counts for nothing.
+      if self.afterBlunder {
+        self.apply(playOn(self.session, judged))
+        return
       }
       self.store.update { $0.judgedMove(lost: judged.lost) }
       let step = judgedMove(self.session, self.ctx, judged, seconds, now)
@@ -812,7 +812,7 @@ public final class RunModel {
   /// The deck swiped down at a blunder: the blunder lands and the game goes on from there. The run was counted at
   /// the blunder, so nothing after it scores.
   public func keepPlaying() {
-    guard phase == .blunder || phase == .over, finish != nil, !afterBlunder, case .blunder = session.ending else { return }
+    guard phase == .blunder || phase == .over, finish != nil, case .blunder = session.ending else { return }
     log("keep-playing")
     stop()
     finish = nil
