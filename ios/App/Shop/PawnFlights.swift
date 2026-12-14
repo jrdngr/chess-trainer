@@ -479,8 +479,10 @@ struct PrepPot: View {
       CubicKeyframe(1.2, duration: 0.1)
       CubicKeyframe(1, duration: 0.1)
     }
-    .opacity(held && !reduceMotion ? (breathe ? 1 : 0.56) : 1)
-    .animation(held ? .easeInOut(duration: 1.7).repeatForever(autoreverses: true) : .default, value: breathe)
+    // The breathing animates the opacity alone: a count or layout change in the same update never repeats.
+    .animation(held ? .easeInOut(duration: 1.7).repeatForever(autoreverses: true) : .default) {
+      $0.opacity(held && !reduceMotion ? (breathe ? 1 : 0.56) : 1)
+    }
     .frame(width: 28, alignment: .leading)
     .pawnSpot("pot")
     .onChange(of: count) { old, new in if new > old && draining == nil { landings += 1 } }
