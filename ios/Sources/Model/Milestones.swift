@@ -299,15 +299,26 @@ extension AppState {
   /// Returns those newly kept.
   @discardableResult
   public mutating func keepMilestones(_ tree: OpeningTree?) -> [Milestone] {
-    let fresh = milestones(self, tree).filter { earned($0) && !$0.kept }
-    milestoneRecord.earned.formUnion(fresh.map(\.id))
-    return fresh
+    keepListing(tree).fresh
   }
 
   /// A finished game counted toward the milestones, and what it earned kept.
   @discardableResult
   public mutating func countMilestones(_ game: MilestoneGame, _ tree: OpeningTree?) -> [Milestone] {
+    countListing(game, tree).fresh
+  }
+
+  /// A finished game counted, as `countMilestones`, with every milestone as it reads now (for Game Center).
+  public mutating func countListing(_ game: MilestoneGame, _ tree: OpeningTree?) -> (fresh: [Milestone], all: [Milestone]) {
     milestoneRecord.count(game)
-    return keepMilestones(tree)
+    return keepListing(tree)
+  }
+
+  private mutating func keepListing(_ tree: OpeningTree?) -> (fresh: [Milestone], all: [Milestone]) {
+    var all = milestones(self, tree)
+    let fresh = all.filter { earned($0) && !$0.kept }
+    milestoneRecord.earned.formUnion(fresh.map(\.id))
+    for i in all.indices where !all[i].kept && earned(all[i]) { all[i].kept = true }
+    return (fresh, all)
   }
 }

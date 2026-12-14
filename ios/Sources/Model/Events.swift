@@ -132,11 +132,19 @@ public func setEventPlace(_ next: EventPlace) { place = next }
 
 /// The log with one more event on the end, the oldest dropped past the cap.
 public func appendEvent(_ events: [AppEvent], _ event: AppEvent, _ now: Double = Env.now()) -> [AppEvent] {
+  var events = events
+  addEvent(&events, event, now)
+  return events
+}
+
+/// One more event on the end of the log, in place, the oldest dropped past the cap.
+public func addEvent(_ events: inout [AppEvent], _ event: AppEvent, _ now: Double = Env.now()) {
   var full = event
   full.at = now
   if !event.placeGiven { full.via = place }
   full.placeGiven = true
-  return Array(events.suffix(EVENT_CAP - 1)) + [full]
+  if events.count >= EVENT_CAP { events.removeFirst(events.count - EVENT_CAP + 1) }
+  events.append(full)
 }
 
 /// A saved log: its newest `EVENT_CAP`.

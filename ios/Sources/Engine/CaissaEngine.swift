@@ -22,6 +22,8 @@ public actor CaissaEngine: ChessEngine {
   static let maxMs: Double = CONFIRM_MS
 
   private nonisolated(unsafe) let searcher: OpaquePointer
+  /// The last search's token: each search gets the next, so a cancelled task stops only its own.
+  private var searches: UInt64 = 0
 
   /// The network ships in the bundle, so a failure here is a broken build.
   public init() {
@@ -46,15 +48,24 @@ public actor CaissaEngine: ChessEngine {
     let context = Unmanaged.passUnretained(progress).toOpaque()
     var out = [CChar](repeating: 0, count: 1 << 16)
     var nodes: UInt64 = 0
-    let depth = withExtendedLifetime(progress) {
-      caissa_search(
-        searcher, fen, UInt32(limits.depth ?? 0), UInt32(ms), UInt32(multiPv), moves?.joined(separator: " "),
-        { context, depth, text in
-          let progress = Unmanaged<Progress>.fromOpaque(context!).takeUnretainedValue()
-          let lines = caissaLines(text.map { String(cString: $0) } ?? "", Int(depth), progress.fen)
-          let snapshot = EngineSnapshot(lines: lines, depth: Int(depth), nodes: 0, thinking: true, fen: progress.fen)
-          return progress.onUpdate(snapshot) || Task.isCancelled
-        }, context, &out, UInt32(out.count), &nodes)
+    searches += 1
+    let token = searches
+    let searcher = self.searcher
+    let stop = UnsafeSearcher(pointer: searcher)
+    // A cancelled task stops its search at once, not at the end of the depth it is on.
+    let depth = await withTaskCancellationHandler {
+      withExtendedLifetime(progress) {
+        caissa_search(
+          searcher, fen, UInt32(limits.depth ?? 0), UInt32(ms), UInt32(multiPv), moves?.joined(separator: " "), token,
+          { context, depth, text in
+            let progress = Unmanaged<Progress>.fromOpaque(context!).takeUnretainedValue()
+            let lines = caissaLines(text.map { String(cString: $0) } ?? "", Int(depth), progress.fen)
+            let snapshot = EngineSnapshot(lines: lines, depth: Int(depth), nodes: 0, thinking: true, fen: progress.fen)
+            return progress.onUpdate(snapshot) || Task.isCancelled
+          }, context, &out, UInt32(out.count), &nodes)
+      }
+    } onCancel: {
+      caissa_stop(stop.pointer, token)
     }
     let text = out.withUnsafeBufferPointer { String(cString: $0.baseAddress!) }
     return EngineSnapshot(lines: caissaLines(text, Int(depth), fen), depth: Int(depth), nodes: Int(nodes), thinking: false, fen: fen)
@@ -84,6 +95,11 @@ public actor CaissaEngine: ChessEngine {
     after.multiPv = 1
     if let depth = limits.depth { after.depth = max(1, depth - 1) }
     return lift(await analyse(only.after, after) { onUpdate(lift($0)) })
+  }
+
+  /// The searcher, for stopping a search from the cancelling thread: `caissa_stop` is safe from any.
+  private struct UnsafeSearcher: @unchecked Sendable {
+    let pointer: OpaquePointer
   }
 
   private final class Progress: @unchecked Sendable {

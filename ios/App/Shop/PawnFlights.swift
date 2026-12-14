@@ -18,13 +18,15 @@ extension View {
   }
 
   /// Earned pawns pop out of what earned them and fly into the counter, over this screen.
-  /// `orientation`: the board's, for pawns earned on a square.
-  func pawnFlights(orientation: ChessCore.Color = .w) -> some View {
+  /// `orientation`: the board's, for pawns earned on a square. Off where a screen above flies them.
+  func pawnFlights(orientation: ChessCore.Color = .w, on: Bool = true) -> some View {
     overlayPreferenceValue(PawnSpotsKey.self) { spots in
-      GeometryReader { geo in
-        PawnFlightLayer(spots: spots.mapValues { geo[$0] }, orientation: orientation)
+      if on {
+        GeometryReader { geo in
+          PawnFlightLayer(spots: spots.mapValues { geo[$0] }, orientation: orientation)
+        }
+        .allowsHitTesting(false)
       }
-      .allowsHitTesting(false)
     }
   }
 }
@@ -82,6 +84,8 @@ struct Bezier {
 
 /// One pawn's whole trip, planned when its drop arrives.
 struct PawnTrip {
+  /// This pawn's own id, apart from its drop's.
+  var id = 0
   var drop: Int
   var angle: Double
   /// Where it pops out from, where it stops, and the sideways bow of its flight.
@@ -217,7 +221,7 @@ private struct PawnFlightLayer: View {
   @State private var planned: Set<Int> = []
   /// Drops planned into the prep's pot, until one turns for the counter.
   @State private var potBound: Set<Int> = []
-  @State private var landed: Set<String> = []
+  @State private var tripCount = 0
   @State private var epoch = Date()
 
   var body: some View {
@@ -228,7 +232,7 @@ private struct PawnFlightLayer: View {
           ForEach(Array(bursts.enumerated()), id: \.offset) { _, burst in
             Burst(rect: burst.rect, round: burst.round, t: t - burst.start)
           }
-          ForEach(Array(trips.enumerated()), id: \.offset) { _, trip in
+          ForEach(trips, id: \.id) { trip in
             FlyingCoin(trip: trip, t: t)
           }
         }
@@ -251,7 +255,11 @@ private struct PawnFlightLayer: View {
       }
       if drop.toPot { potBound.insert(drop.id) }
       bursts.append((drop.id, source, sourceIsSquare(drop.award.source), now))
-      trips += planTrips(drop: drop.id, count: drop.flying, from: source, to: CGPoint(x: target.midX, y: target.midY), width: width, start: now)
+      for var trip in planTrips(drop: drop.id, count: drop.flying, from: source, to: CGPoint(x: target.midX, y: target.midY), width: width, start: now) {
+        tripCount += 1
+        trip.id = tripCount
+        trips.append(trip)
+      }
     }
   }
 
@@ -271,17 +279,16 @@ private struct PawnFlightLayer: View {
     }
   }
 
-  /// Pawns that have arrived count; finished effects go.
+  /// Pawns that have arrived count and go; finished effects go. Nothing changes on a frame where nothing arrived or finished.
   private func settle(_ t: Double) {
-    for (i, trip) in trips.enumerated() where t >= trip.arrive && !landed.contains("\(trip.drop)-\(i)") {
-      landed.insert("\(trip.drop)-\(i)")
-      store.landed(trip.drop)
+    let arrived = trips.filter { t >= $0.arrive }
+    if !arrived.isEmpty {
+      trips.removeAll { t >= $0.arrive }
+      for trip in arrived { store.landed(trip.drop) }
     }
-    if trips.allSatisfy({ t >= $0.arrive }) && !trips.isEmpty {
-      trips = []
-      landed = []
+    if bursts.contains(where: { t - $0.start > PawnMotion.washMs }) {
+      bursts.removeAll { t - $0.start > PawnMotion.washMs }
     }
-    bursts.removeAll { t - $0.start > PawnMotion.washMs }
   }
 
   private func sourceIsSquare(_ source: PawnSource) -> Bool {

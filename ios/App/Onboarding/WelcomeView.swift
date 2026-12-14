@@ -217,7 +217,7 @@ private struct Lattice: Shape {
 }
 
 /// The card back and icon in use, for the deck.
-struct CardLook {
+struct CardLook: Equatable {
   var back = CARD_BACK_ART["blue"]!
   var icon = CARD_ICON_ART["knight"]!
 }

@@ -19,7 +19,7 @@ public struct AutoRound: Sendable {
 }
 
 /// What a session remembers of its runs so far, oldest first.
-public struct AutoHistory: Sendable {
+public struct AutoHistory: Equatable, Sendable {
   public var focuses: [Focus] = []
   public var steered: [Bool] = []
   public init() {}

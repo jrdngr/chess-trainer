@@ -47,6 +47,10 @@ struct PlayView: View {
         runView(session, model)
           // A fresh screen for each round: nothing carries over from the last.
           .id(ObjectIdentifier(model))
+          // Except pawns still on their way to the counter: they finish their flight over the next round.
+          .pawnFlights(orientation: model.run.color)
+          // A finished round on its board: the next one is picked meanwhile, ready for the deck's touch.
+          .task(id: model.finish != nil) { if model.finish != nil { session.pickAhead() } }
       }
     } else if session.nothing {
       VStack(spacing: 12) {
@@ -65,7 +69,7 @@ struct PlayView: View {
     if session.deals(model) { drawer = { session.draw()?.card } }
     return RunView(
       model: model, onExit: { leave(session) }, onAnalyze: { analyzing = true }, onNextRun: { session.next() },
-      onDraw: drawer, onDealt: { session.dealt() })
+      onDraw: drawer, onDealt: { session.dealt() }, fliesPawns: false)
   }
 
   private func leave(_ session: PlaySession) {

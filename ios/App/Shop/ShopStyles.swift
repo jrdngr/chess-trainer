@@ -67,7 +67,7 @@ struct StyleThumb: View {
     case .pieces:
       if shopTile {
         PieceView(piece: BoardPiece(square: "a1", type: .n, color: .w), size: size * 0.82)
-          .environment(\.boardLook, BoardLook(art: BOARD_ART["slate"]!, pieces: PieceArt.sets[item.key]))
+          .environment(\.boardLook, BoardLook(art: BOARD_ART["slate"]!, pieceSet: item.key))
           .frame(width: size, height: size)
           .background(shape.fill(SwiftUI.Color(hex: BOARD_ART["slate"]!.dark)))
       } else {
@@ -94,7 +94,7 @@ struct StyleThumb: View {
             }
           }
         }
-        .environment(\.boardLook, BoardLook(art: slate, pieces: set))
+        .environment(\.boardLook, BoardLook(art: slate, pieceSet: item.key))
         .frame(width: size, height: size)
         .clipShape(shape)
       }
@@ -282,7 +282,7 @@ private struct PieceSetStrip: View {
       }
     }
     .aspectRatio(3, contentMode: .fit)
-    .environment(\.boardLook, BoardLook(art: slate, pieces: PieceArt.sets[item.key]))
+    .environment(\.boardLook, BoardLook(art: slate, pieceSet: item.key))
     .clipShape(RoundedRectangle(cornerRadius: 18))
   }
 }

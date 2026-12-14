@@ -26,10 +26,14 @@ void caissa_destroy(CaissaSearcher* searcher);
 /// `searchmoves` is UCI moves separated by spaces, or NULL for every move.
 /// Writes one line per PV into `out`: "<cp> <mate> <move> <move>...", the score
 /// for the side to move in centipawns and mate in moves (0 for none, negative
-/// when getting mated). Returns the deepest finished depth.
+/// when getting mated). Returns the deepest finished depth. `token` names the search for `caissa_stop`.
 uint32_t caissa_search(
   CaissaSearcher* searcher, const char* fen, uint32_t maxDepth, uint32_t moveTimeMs, uint32_t multiPv,
-  const char* searchmoves, CaissaProgress progress, void* context, char* out, uint32_t outSize, uint64_t* nodes);
+  const char* searchmoves, uint64_t token, CaissaProgress progress, void* context, char* out, uint32_t outSize,
+  uint64_t* nodes);
+
+/// Stop the search named `token`, if it is the one running: it returns what it has. Safe from any thread.
+void caissa_stop(CaissaSearcher* searcher, uint64_t token);
 
 #ifdef __cplusplus
 }

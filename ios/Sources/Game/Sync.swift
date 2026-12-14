@@ -9,7 +9,7 @@ public struct SyncDevice: Equatable, Sendable, Codable {
 
 /// The save's sync record on this device: the starts it knows, every event (its own and
 /// other devices'), and what has gone up to iCloud.
-struct SyncLedger: Codable {
+struct SyncLedger: Codable, Sendable {
   /// The start this device's new events build on.
   var current: String
   var starts: [SyncStart] = []
@@ -132,6 +132,7 @@ extension AppStore {
   /// by sync for the first time becomes a start; a reset one starts fresh on every device
   /// (`chosen`).
   func openLedger(chosen: Bool = false) {
+    settleSaves()
     ledger = nil
     syncEvents = []
     syncBase = nil
@@ -156,6 +157,7 @@ extension AppStore {
 
   /// The save as it is now becomes this device's start: every device follows a chosen one.
   private func addStart(chosen: Bool) {
+    settleSaves()
     guard var ledger, let base = syncBase else { return }
     let start = SyncStart(
       id: UUID().uuidString.lowercased(), device: syncDevice.id, deviceName: syncDevice.name, at: Env.now(),
@@ -179,11 +181,13 @@ extension AppStore {
 
   private func writeLedger() {
     guard let ledger else { return }
-    try? storage.write(ledgerFile, JSONEncoder().encode(ledger))
+    let (shared, file) = (SharedStorage(storage: storage), ledgerFile)
+    saveQueue.run { try? shared.storage.write(file, JSONEncoder().encode(ledger)) }
   }
 
   /// Sync starts over here: the save's record goes, and the next opening makes the save a new start.
   func forgetSync() {
+    settleSaves()
     storage.remove(ledgerFile)
     storage.remove(eventsFile)
     syncRestart = true
@@ -192,21 +196,24 @@ extension AppStore {
   /// Events added to the file and the list.
   private func keep(_ events: [SyncEvent]) {
     guard !events.isEmpty else { return }
-    var lines = Data()
-    for event in events {
-      guard let line = try? JSONEncoder().encode(event) else { continue }
-      lines.append(line)
-      lines.append(UInt8(ascii: "\n"))
+    let (shared, file) = (SharedStorage(storage: storage), eventsFile)
+    saveQueue.run {
+      var lines = Data()
+      for event in events {
+        guard let line = try? JSONEncoder().encode(event) else { continue }
+        lines.append(line)
+        lines.append(UInt8(ascii: "\n"))
+      }
+      try? shared.storage.append(file, lines)
     }
-    try? storage.append(eventsFile, lines)
     syncEvents += events
   }
 
   /// The change a save made, as this device's next event.
-  func recordSync(_ saved: Data) {
-    guard var ledger, !ledger.current.isEmpty, let before = syncBase, let after = try? SyncValue(json: saved) else { return }
+  /// `ops` take the save from the last event's to `after`.
+  func recordSync(_ after: SyncValue, _ ops: [SyncOp]) {
+    guard var ledger, !ledger.current.isEmpty else { return }
     syncBase = after
-    let ops = syncDiff(before, after, SAVE_SCHEMA)
     guard !ops.isEmpty else { return }
     let spends = syncSpends(ops)
     ledger.seq += 1
@@ -229,6 +236,7 @@ extension AppStore {
   /// Follow the winning start and replay every event on it. While this device is on its own
   /// start and has progress there, another device's start takes over only when the player says so.
   func resolveSync() {
+    settleSaves()
     guard var ledger, let winner = winningStart(ledger.starts) else { return }
     if winner.id != ledger.current {
       let current = ledger.starts.first { $0.id == ledger.current }
@@ -269,6 +277,7 @@ extension AppStore {
   /// The player's answer: keep this device's progress (it becomes the save every device
   /// follows), or take iCloud's (this device's save is kept beside it).
   public func chooseSync(keepThisDevice: Bool) {
+    settleSaves()
     guard syncChoice != nil, var ledger, let winner = winningStart(ledger.starts) else { return }
     syncChoice = nil
     if keepThisDevice {
@@ -309,6 +318,7 @@ extension AppStore {
   /// Records from iCloud, made on other devices: the save becomes what every device's events
   /// make together.
   public func syncReceive(_ records: [SyncRecord]) {
+    settleSaves()
     guard var ledger else { return }
     var knownStarts = Set(ledger.starts.map(\.id))
     var known = Set(syncEvents.map(\.id))

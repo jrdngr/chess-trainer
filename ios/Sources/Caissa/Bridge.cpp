@@ -21,6 +21,10 @@ struct CaissaSearcher
 {
     TranspositionTable table;
     Search search;
+    // The search running now and its token, for caissa_stop.
+    std::mutex running;
+    SearchParam* current = nullptr;
+    uint64_t token = 0;
 };
 
 static std::once_flag s_init;
@@ -88,9 +92,16 @@ static bool OnIteration(void* context, uint32_t depth, const DynArray<PvLine>& l
     return progress->callback && progress->callback(progress->context, depth, Write(lines).c_str());
 }
 
+void caissa_stop(CaissaSearcher* searcher, uint64_t token)
+{
+    std::lock_guard<std::mutex> lock(searcher->running);
+    if (searcher->current && searcher->token == token) searcher->current->stopSearch = true;
+}
+
 uint32_t caissa_search(
     CaissaSearcher* searcher, const char* fen, uint32_t maxDepth, uint32_t moveTimeMs, uint32_t multiPv,
-    const char* searchmoves, CaissaProgress progress, void* context, char* out, uint32_t outSize, uint64_t* nodes)
+    const char* searchmoves, uint64_t token, CaissaProgress progress, void* context, char* out, uint32_t outSize,
+    uint64_t* nodes)
 {
     if (outSize > 0) out[0] = 0;
     if (nodes) *nodes = 0;
@@ -142,7 +153,16 @@ uint32_t caissa_search(
     searcher->table.NextGeneration();
     SearchResult result;
     SearchStats stats;
+    {
+        std::lock_guard<std::mutex> lock(searcher->running);
+        searcher->current = &param;
+        searcher->token = token;
+    }
     searcher->search.DoSearch(game, param, result, &stats);
+    {
+        std::lock_guard<std::mutex> lock(searcher->running);
+        searcher->current = nullptr;
+    }
 
     const std::string text = Write(result);
     if (outSize > 0)

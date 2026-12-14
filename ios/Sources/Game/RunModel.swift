@@ -217,14 +217,34 @@ public final class RunModel {
   public var span: PrepSpan? {
     if round?.free == true { return nil }
     if session.prepStatus == .off { return spanHeld }
+    let key = SpanKey(played: run.played, filledRep: filledRep, filled: filledRep.flatMap { store.state.playbooks[$0] })
+    if let spanFor, spanFor.key == key { return spanFor.span }
     let line = run.played + continuation(session.source, run)
     // Moves added this run are prep too, though the run's source was read before them.
     let added = filledRep.map { prepIndex(store.state.playbooks[$0]) } ?? [:]
     let prepAt = filledRep != nil ? { (fen: String) in added[positionKey(fen)] ?? [] } : session.source.prepAt
     let total = prepDepth(line, run.color, prepAt, run.opened)
     // Common moves past your line aren't counted on the bar: scores start where your line ends.
-    return PrepSpan(played: min(run.played.count, total), total: total, book: nil).ownMoves(run.color)
+    let span = PrepSpan(played: min(run.played.count, total), total: total, book: nil).ownMoves(run.color)
+    spanFor = (key, span)
+    return span
   }
+  /// What the span was last worked out from: the moves played and the Playbook moves were added to.
+  private struct SpanKey: Equatable {
+    var played: [String]
+    var filledRep: String?
+    var filled: Playbook?
+  }
+  @ObservationIgnored private var spanFor: (key: SpanKey, span: PrepSpan?)?
+
+  /// The positions of the game so far, from the start.
+  public var playedFens: [String] {
+    if let fensFor, fensFor.played == run.played { return fensFor.fens }
+    let fens = walkSan(run.played).fens
+    fensFor = (run.played, fens)
+    return fens
+  }
+  @ObservationIgnored private var fensFor: (played: [String], fens: [String])?
   public var run: Run { session.state.run }
 
   /// The distance bar in the header, once your prep is behind you: your moves toward the next
@@ -268,18 +288,23 @@ public final class RunModel {
   /// The header's name: a first game is named by the book as it goes.
   public var headerName: String {
     guard let book = headerBookName else { return round?.free == true && !firstGame && !basicRun ? "Freeform" : "Any Opening" }
-    guard store.state.settings.openingNames == .book else { return openingFamily(index, book) ?? familyName(index, book) }
+    guard store.glance.openingNames == .book else { return openingFamily(index, book) ?? familyName(index, book) }
     if firstGame || basicRun || round?.free == true { return book }
     return openingName(tree, openingId)
   }
   /// The header's line over its name, with book names: the opening's family, when the name is deeper than it.
   public var headerFamily: String? {
-    guard store.state.settings.openingNames == .book, let book = headerBookName, let family = familyAbove(index, book) else { return nil }
+    guard store.glance.openingNames == .book, let book = headerBookName, let family = familyAbove(index, book) else { return nil }
     return family == headerName ? nil : family
   }
   /// The book's full name for the run's opening; nil for none.
   private var headerBookName: String? {
-    if firstGame || basicRun || round?.free == true { return openingNameForPath(index, run.played)?.name }
+    if firstGame || basicRun || round?.free == true {
+      if let bookNameFor, bookNameFor.played == run.played { return bookNameFor.name }
+      let name = openingNameForPath(index, run.played)?.name
+      bookNameFor = (run.played, name)
+      return name
+    }
     let node = nodeById(tree, openingId)
     return node.depth > 0 ? node.name : nil
   }
@@ -335,13 +360,25 @@ public final class RunModel {
   }
 
   /// The board as shown: your move stands while it is judged, a blunder stays on it.
+  @ObservationIgnored private var bookNameFor: (played: [String], name: String?)?
+
   public var shownFen: String {
-    if held && !introPath.isEmpty { return walkSan(introPath).fens[min(introPly, introPath.count)] }
+    if held && !introPath.isEmpty { return introFens[min(introPly, introPath.count)] }
     if let flash { return flash.move.after }
     if let pending { return pending.after }
     if case .blunder(let played, _, _, _, _) = session.ending, phase == .blunder { return applySan(run.fen, played)?.after ?? run.fen }
     return run.fen
   }
+
+  /// The positions the intro plays through.
+  private var introFens: [String] {
+    let path = introPath
+    if let introFor, introFor.path == path { return introFor.fens }
+    let fens = walkSan(path).fens
+    introFor = (path, fens)
+    return fens
+  }
+  @ObservationIgnored private var introFor: (path: [String], fens: [String])?
 
   /// The blunder and the threat that made it one.
   public var blunder: (move: LegalMove, threat: LegalMove?)? {
@@ -972,6 +1009,7 @@ public final class RunModel {
     // Built before the update: reading the store inside its own update is an exclusivity crash.
     let record = game(f)
     let milestone = milestoneGame(f)
+    var listed: [Milestone] = []
     store.update { $0.recordGame(record) }
     if let handoff {
       // Counted against the openings your own line went through. No prep was asked, so no form or card moves.
@@ -979,9 +1017,9 @@ public final class RunModel {
       store.update { state in
         if case .ended = f.how { state.endMiddlegameEarly(tree, yours) } else { state.endMiddlegame(tree, yours, counted) }
         if let given { state.endgames.save(given) }
-        state.countMilestones(milestone, tree)
+        listed = state.countListing(milestone, tree).all
       }
-      store.reportAchievements()
+      store.reportAchievements(listed: listed)
       settle(f)
       return
     }
@@ -994,9 +1032,9 @@ public final class RunModel {
       state.endRound(tree, runRound(f, tree, at: Env.now()))
       state.noteOpenLevels(tree)
       if let given { state.endgames.save(given) }
-      state.countMilestones(milestone, tree)
+      listed = state.countListing(milestone, tree).all
     }
-    store.reportAchievements()
+    store.reportAchievements(listed: listed)
     settle(f)
   }
 

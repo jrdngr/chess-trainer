@@ -19,6 +19,8 @@ struct RunView: View {
   var onDraw: (() -> RoundCard?)?
   /// The drawn card has grown onto the board: the next round takes over.
   var onDealt: (() -> Void)?
+  /// Pawns fly over this screen; off where the screen holding it flies them, so they keep flying into the next round.
+  var fliesPawns = true
   @Environment(AppStore.self) var store
   @State private var lens: LensKind? = Self.pinnedLens
   @State private var planOpen = false
@@ -45,7 +47,7 @@ struct RunView: View {
   /// The tip over the deck, the first time a Play round ends on it.
   private static let deckTip = "Swipe the deck up to deal your next game."
   /// The deck's tip is up: no tip on the game, and the deck under a finished run for the first time.
-  private var deckTipUp: Bool { drawing && model.tip == nil && !store.state.settings.seenDeckTip }
+  private var deckTipUp: Bool { drawing && model.tip == nil && !store.glance.seenDeckTip }
 
   /// Swiping the deck down keeps playing: only at a blunder, the first or a later one.
   private var canKeepPlaying: Bool {
@@ -147,7 +149,7 @@ struct RunView: View {
         .transition(.identity)
       }
     }
-    .pawnFlights(orientation: model.run.color)
+    .pawnFlights(orientation: model.run.color, on: fliesPawns)
     .contentShape(Rectangle())
     .onTapGesture { if model.intro == .announce { model.toBoard() } }
     .confirmationDialog("End session?", isPresented: $askingToEnd, titleVisibility: .visible) {
@@ -286,7 +288,7 @@ struct RunView: View {
         .transition(.opacity.combined(with: .offset(y: -6)))
         .id(callout.id)
     } else if model.blunder == nil && model.momentHere {
-      CalloutStrip.moment(pawns: pawnsFor(.moment) * store.state.pawnRate)
+      CalloutStrip.moment(pawns: pawnsFor(.moment) * store.glance.pawnRate)
         .padding(.top, 8)
         .transition(.opacity.combined(with: .offset(y: -6)))
     }
@@ -334,9 +336,9 @@ struct RunView: View {
     }
     guard let lens, lensEnabled else { return nil }
     let me = model.run.color
-    let fens = walkSan(Array(model.run.played.dropLast())).fens
-    var marks = heldLens(lens, model.shownFen, me, model.run.played.isEmpty ? nil : fens.last, parts: store.state.lensParts)
-    if lens == .eval, store.state.owns(.lensEvalHistory) { marks.tints = evalLensTints(model.session.lastJudged, played: model.run.played.count) }
+    let fens = model.playedFens
+    var marks = heldLens(lens, model.shownFen, me, model.run.played.isEmpty || fens.count < 2 ? nil : fens[fens.count - 2], parts: store.glance.lensParts)
+    if lens == .eval, store.glance.owns(.lensEvalHistory) { marks.tints = evalLensTints(model.session.lastJudged, played: model.run.played.count) }
     if lens == .pawns, let breaks, breaks.fen == model.shownFen {
       let sides: [ChessCore.Color] = [.w, .b]
       marks.arrows = sides.compactMap { (side: ChessCore.Color) -> LensArrow? in
@@ -348,46 +350,9 @@ struct RunView: View {
   }
 
   private var header: some View {
-    ZStack {
-      VStack(spacing: 6) {
-        VStack(spacing: 1) {
-          if let family = model.headerFamily {
-            Text(family).font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.text2).lineLimit(1)
-          }
-          Text(model.headerName).font(.headline).foregroundStyle(Theme.text).lineLimit(1)
-        }
-        if let move = model.blunderMove {
-          // Played on past a blunder: nothing scores, so no markers or prep.
-          BlunderMark(move: move)
-        } else if model.endgameOn {
-          // Endgame rules, on for the rest of the game once it reaches an endgame: moves are judged by the result they keep.
-          Text("ENDGAME").font(.system(size: 11, weight: .bold)).tracking(0.7).foregroundStyle(Theme.text2)
-        } else if let marker = model.marker {
-          MarkerBar(moves: marker.moves, height: 4).frame(maxWidth: 150)
-        } else {
-          HStack(spacing: 6) {
-            PrepSegmentsView(span: model.span, height: 4).frame(maxWidth: 150).pawnSpot("prep")
-            if !model.session.middlegame {
-              PrepPot(pot: model.pot, held: model.heldPrepPawn != nil, drain: model.potDrain)
-            }
-          }
-        }
-        // Kept in place while analysing a finished run, so the board doesn't move, but not shown.
-        // Nor once the game is over, when no one has a move.
-        headerStatus.opacity(drawing || model.session.ending != nil ? 0 : 1)
-      }
-      .padding(.horizontal, 60)
-      HStack {
-        Button(action: close) {
-          Image(systemName: "xmark").font(.headline).frame(width: 38, height: 38).background(Circle().fill(Theme.surface))
-        }
-        .foregroundStyle(Theme.text).buttonStyle(.plain)
-        .accessibilityLabel("Close")
-        Spacer()
-        PawnCounter()
-      }
-    }
-    .padding(.horizontal).padding(.vertical, 10)
+    // Kept in place while analysing a finished run, so the board doesn't move, but not shown.
+    // Nor once the game is over, when no one has a move.
+    RunPlate(model: model, status: headerStatus.opacity(drawing || model.session.ending != nil ? 0 : 1), onClose: close)
   }
 
   /// Under the board: the lenses, then what a held lens shows, or the goal and the status.
@@ -398,7 +363,7 @@ struct RunView: View {
       LensBar(
         held: $lens, lenses: LENSES, enabled: lensEnabled, plan: $planOpen, planEnabled: lensEnabled && plan != nil,
         planPulse: planSeeded && plan != nil && plan != planSeen,
-        spotlight: model.tip == .lens ? LENSES.map(\.kind).first { store.state.owns(lens: $0) } : nil, gated: true
+        spotlight: model.tip == .lens ? LENSES.map(\.kind).first { store.glance.owns(lens: $0) } : nil, gated: true
       )
       .opacity(model.held || lensesAway || called || drawing ? 0 : 1).allowsHitTesting(!(model.held || lensesAway || called || drawing))
       // A finished run being analysed shows its moves in the lenses' place.
@@ -414,9 +379,9 @@ struct RunView: View {
       .tip(model.tip, when: model.tip == .analysis && drawing, rest: 1, onDismiss: model.dismissTip)
       VStack(spacing: 0) {
         if lens == .eval {
-          if store.state.owns(.lensEvalHistory) { EvalRunCard(trail: model.session.evalTrail, last: model.session.lastJudged, color: model.run.color) }
+          if store.glance.owns(.lensEvalHistory) { EvalRunCard(trail: model.session.evalTrail, last: model.session.lastJudged, color: model.run.color) }
         } else if let lens {
-          LensLegend(kind: lens, endgame: isEndgame(model.shownFen), safety: marks?.safety, parts: store.state.lensParts)
+          LensLegend(kind: lens, endgame: isEndgame(model.shownFen), safety: marks?.safety, parts: store.glance.lensParts)
         } else if planOpen {
           // A long plan card scrolls rather than run off the dock.
           ScrollView { PlanLegend(fens: fens, me: model.run.color) }.scrollIndicators(.hidden).scrollBounceBehavior(.basedOnSize)
@@ -463,7 +428,7 @@ struct RunView: View {
 
   /// The game's positions up to the board as shown.
   private var planFens: [String] {
-    let fens = walkSan(model.run.played).fens
+    let fens = model.playedFens
     let shown = model.shownFen
     if fens.last == shown { return fens }
     if let i = fens.lastIndex(of: shown) { return Array(fens.prefix(i + 1)) }
@@ -618,7 +583,7 @@ struct RunView: View {
     if let analysis {
       let fen = analysis.fen
       Group {
-        if legalMoves(fen).isEmpty {
+        if LegalMovesMemo.of(fen).isEmpty {
           GameOverLabel(fen: fen, you: model.run.color)
         } else {
           // Nothing is shown, but the line keeps its height so the deck below stays put.
@@ -700,5 +665,54 @@ struct RunView: View {
       return holeArrows(model)
     }
     return []
+  }
+}
+
+/// Over a Play run's board: the opening's name, the prep bar or what stands in its place, and the
+/// status line. Its own view, so the pot filling and draining redraws only the header.
+private struct RunPlate<Status: View>: View {
+  let model: RunModel
+  let status: Status
+  let onClose: () -> Void
+
+  var body: some View {
+    ZStack {
+      VStack(spacing: 6) {
+        VStack(spacing: 1) {
+          if let family = model.headerFamily {
+            Text(family).font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.text2).lineLimit(1)
+          }
+          Text(model.headerName).font(.headline).foregroundStyle(Theme.text).lineLimit(1)
+        }
+        if let move = model.blunderMove {
+          // Played on past a blunder: nothing scores, so no markers or prep.
+          BlunderMark(move: move)
+        } else if model.endgameOn {
+          // Endgame rules, on for the rest of the game once it reaches an endgame: moves are judged by the result they keep.
+          Text("ENDGAME").font(.system(size: 11, weight: .bold)).tracking(0.7).foregroundStyle(Theme.text2)
+        } else if let marker = model.marker {
+          MarkerBar(moves: marker.moves, height: 4).frame(maxWidth: 150)
+        } else {
+          HStack(spacing: 6) {
+            PrepSegmentsView(span: model.span, height: 4).frame(maxWidth: 150).pawnSpot("prep")
+            if !model.session.middlegame {
+              PrepPot(pot: model.pot, held: model.heldPrepPawn != nil, drain: model.potDrain)
+            }
+          }
+        }
+        status
+      }
+      .padding(.horizontal, 60)
+      HStack {
+        Button(action: onClose) {
+          Image(systemName: "xmark").font(.headline).frame(width: 38, height: 38).background(Circle().fill(Theme.surface))
+        }
+        .foregroundStyle(Theme.text).buttonStyle(.plain)
+        .accessibilityLabel("Close")
+        Spacer()
+        PawnCounter()
+      }
+    }
+    .padding(.horizontal).padding(.vertical, 10)
   }
 }

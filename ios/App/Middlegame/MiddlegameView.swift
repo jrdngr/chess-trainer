@@ -43,9 +43,11 @@ struct MiddlegameView: View {
       RunView(
         model: model, onExit: exit, onAnalyze: { onAnalyze(model.run.played, model.run.color) },
         onDraw: { session.draw().map { RoundCard(fen: START_FEN, lastMove: nil, color: $0) } },
-        onDealt: { session.dealt() })
+        onDealt: { session.dealt() }, fliesPawns: false)
         // A fresh screen for each run: nothing carries over from the last.
         .id(ObjectIdentifier(model))
+        // Except pawns still on their way to the counter: they finish their flight over the next run.
+        .pawnFlights(orientation: model.run.color)
     } else {
       // The handoff being built: a long build waits here, and can be left.
       VStack(spacing: 18) {

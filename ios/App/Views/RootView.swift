@@ -52,15 +52,15 @@ struct RootView: View {
         RefundSheet(notice: notice).presentationBackground(Theme.background)
       }
     }
-    .environment(\.boardLook, BoardLook(art: store.state.boardArt, pieces: store.state.pieceArt, coordinates: store.state.settings.showCoordinates))
-    .environment(\.cardLook, CardLook(back: store.state.cardBackArt, icon: store.state.cardIconArt))
+    .environment(\.boardLook, BoardLook(art: store.glance.boardArt, pieceSet: store.glance.pieceSet, coordinates: store.glance.coordinates))
+    .environment(\.cardLook, CardLook(back: store.glance.cardBack, icon: store.glance.cardIcon))
     .task(id: store.tree != nil) { debugSeed() }
   }
 
   @ViewBuilder private func content(_ tree: OpeningTree, _ index: ReferenceIndex) -> some View {
-    if !store.state.settings.seenIntro {
+    if !store.glance.seenIntro {
       WelcomeView(onRecommend: recommend) { store.update { $0.settings.seenIntro = true } }
-    } else if !store.state.settings.onboarded {
+    } else if !store.glance.onboarded {
       // Choose my openings: a family per slot, then the first game.
       ChooseOpeningsView(tree: tree, onBack: { store.update { $0.settings.seenIntro = false } }) { families in
         store.chooseOpenings(families)

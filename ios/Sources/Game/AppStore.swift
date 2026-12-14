@@ -11,7 +11,17 @@ public final class AppStore {
   public private(set) var tree: OpeningTree?
   /// The opening picker's catalogue, built once from the tree.
   public private(set) var catalog: PickerCatalog?
-  public var state = AppState()
+  public var state = AppState() {
+    didSet {
+      revision &+= 1
+      let next = StateGlance(state)
+      if next != glance { glance = next }
+    }
+  }
+  /// Counts changes to the state: work done on a copy of it is good while this is unchanged.
+  @ObservationIgnored public private(set) var revision = 0
+  /// The state's parts screens read on every redraw, changed only when one of them changes.
+  public private(set) var glance = StateGlance()
   /// Play's recent rounds this session, kept across trips Home so the next round's start follows them.
   public var autoHistory = AutoHistory()
   /// Pawns earned and on their way to the counter.
@@ -23,6 +33,13 @@ public final class AppStore {
   /// The feature just bought, until its place shows it off.
   public internal(set) var justUnlocked: ShopFeature?
   @ObservationIgnored var dropCount = 0
+  /// Where the save's files are written: off the main thread in the app.
+  @ObservationIgnored var saveQueue: SaveQueue
+  /// A change not written yet, and whether a write is on its way.
+  @ObservationIgnored private var savePending = false
+  @ObservationIgnored private var saveScheduled = false
+  /// The save being written on the queue.
+  @ObservationIgnored private var saveFlight: SaveFlight?
   /// The save exists but could not be read (locked, say): saving now would replace it with a fresh state.
   @ObservationIgnored var saveBlocked = false
   /// What Game Center has been told this launch.
@@ -72,8 +89,10 @@ public final class AppStore {
   private var file: String { SavePaths.save }
 
   /// `storage` holds the saves; `deviceName` is this device's model.
-  public init(storage: SaveStorage, services: GameServices = GameServices(), deviceName: String = "Device") {
+  /// `backgroundSaves` writes the save off the main thread, as the app does.
+  public init(storage: SaveStorage, services: GameServices = GameServices(), deviceName: String = "Device", backgroundSaves: Bool = false) {
     self.storage = storage
+    saveQueue = SaveQueue(background: backgroundSaves)
     self.services = services
     self.deviceName = deviceName
   }
@@ -101,6 +120,7 @@ public final class AppStore {
   /// Read the save into `state`; none yet is a fresh start. A `fresh` one
   /// (a reset) starts over on every device it syncs to.
   func readState(fresh: Bool = false) {
+    settleSaves()
     state = AppState()
     saveBlocked = false
     autoHistory = AutoHistory()
@@ -170,20 +190,70 @@ public final class AppStore {
   }
 
   func removeSave() {
+    settleSaves()
     storage.remove(SavePaths.folder(SavePaths.mainId))
   }
 
+  /// Save the state. In the app the changes of one moment go out together, written off the main
+  /// thread; a headless game writes at once.
   public func save() {
     guard !saveBlocked else { return }
-    do {
-      let data = try JSONEncoder().encode(state)
-      try storage.write(file, data)
-      recordSync(data)
-      lastSaveFailed = false
-    } catch {
-      lastSaveFailed = true
-      print("save failed: \(error)")
+    guard saveQueue.background else { return writeSave() }
+    savePending = true
+    guard !saveScheduled else { return }
+    saveScheduled = true
+    Task { @MainActor [weak self] in self?.startSave() }
+  }
+
+  /// The save written now, on this thread.
+  private func writeSave() {
+    savePending = false
+    finished(SaveFlight.write(state, before: recordingBase, to: storage, file: file))
+  }
+
+  /// What sync compares the next save with; nil when it isn't recording.
+  private var recordingBase: SyncValue? {
+    guard let ledger, !ledger.current.isEmpty else { return nil }
+    return syncBase
+  }
+
+  /// The waiting save goes to the queue, unless one is already being written: it goes after.
+  private func startSave() {
+    saveScheduled = false
+    guard savePending, saveFlight == nil, !saveBlocked else { return }
+    savePending = false
+    let flight = SaveFlight()
+    saveFlight = flight
+    let (snapshot, before, shared, file) = (state, recordingBase, SharedStorage(storage: storage), file)
+    saveQueue.run {
+      flight.finish(SaveFlight.write(snapshot, before: before, to: shared.storage, file: file))
+      Task { @MainActor [weak self] in self?.landSave(flight) }
     }
+  }
+
+  /// A save written on the queue: sync records it, and a save that waited goes next.
+  private func landSave(_ flight: SaveFlight) {
+    guard saveFlight === flight, let result = flight.result else { return }
+    saveFlight = nil
+    finished(result)
+    if savePending { save() }
+  }
+
+  private func finished(_ result: SaveFlight.Result) {
+    lastSaveFailed = result.failed
+    if let after = result.after { recordSync(after, result.ops) }
+  }
+
+  /// Every save asked for is written and recorded before this returns: sync and the save's
+  /// files are read or replaced next.
+  public func settleSaves() {
+    if let flight = saveFlight {
+      saveQueue.wait()
+      landSave(flight)
+    }
+    if savePending && !saveBlocked { writeSave() }
+    savePending = false
+    saveQueue.wait()
   }
 
   // MARK: Held saves
@@ -239,10 +309,11 @@ public final class AppStore {
 
   /// Tell Game Center the milestones further along since it last heard, when a player is
   /// signed in. `fresh` forgets what was told before: a player just signed in hears everything.
-  public func reportAchievements(fresh: Bool = false) {
+  /// `listed` is the milestones as they read now, when already worked out.
+  public func reportAchievements(fresh: Bool = false, listed: [Milestone]? = nil) {
     if fresh { achievementLedger = AchievementLedger() }
     guard let center = services.achievements else { return }
-    let news = achievementLedger.news(milestones(state, tree))
+    let news = achievementLedger.news(listed ?? milestones(state, tree))
     if !news.isEmpty { center.report(news) }
   }
 
@@ -273,12 +344,14 @@ public final class AppStore {
     if product == .unlock && !bought && dev.ignoreStoreUnlock { return false }
     var done = false
     update { done = $0.credit(product, transaction: transaction) }
+    settleSaves()
     return done
   }
 
   /// The App Store took a purchase back: a refunded unlock takes back the features only it gave.
   public func revoke(_ product: CashProduct, transaction: String) {
     update { $0.revoke(product, transaction: transaction) }
+    settleSaves()
   }
 
   /// Whether the state is being kept: the save was read and the last write went through.

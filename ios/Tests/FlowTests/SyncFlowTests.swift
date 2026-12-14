@@ -17,16 +17,62 @@ import Testing
 }
 
 /// A device that has played: a save from before sync, with `pawns`.
-@MainActor private func device(_ name: String, pawns: Int? = nil, storage: MemoryStorage = MemoryStorage()) async throws -> AppStore {
+@MainActor private func device(
+  _ name: String, pawns: Int? = nil, storage: MemoryStorage = MemoryStorage(), backgroundSaves: Bool = false
+) async throws -> AppStore {
   if let pawns {
     var state = AppState()
     state.pawns = pawns
     state.playGamesPlayed = 4
     try storage.write(SavePaths.save, JSONEncoder().encode(state))
   }
-  let store = AppStore(storage: storage, deviceName: name)
+  let store = AppStore(storage: storage, deviceName: name, backgroundSaves: backgroundSaves)
   await store.load(book: nil)
   return store
+}
+
+/// The app writes the save off the main thread: the changes of one moment are written once, as
+/// one event, and reach the other device as they would written at once.
+@MainActor @Test func savesWrittenInTheBackgroundGoOutAsOneEvent() async throws {
+  let cloud = Cloud()
+  let storage = MemoryStorage()
+  let phone = try await device("iPhone", pawns: 700, storage: storage, backgroundSaves: true)
+  let pad = try await device("iPad")
+  cloud.sync(phone)
+  cloud.sync(pad)
+  let sent = phone.syncPending().count
+
+  phone.update { $0.earn(10) }
+  phone.update { $0.earn(20) }
+  phone.update { $0.earn(30) }
+  #expect(try decodeSave(storage.read(SavePaths.save)).pawns == 700, "not written while the moment lasts")
+  // Written off the main thread, then recorded back on it: waits for that, however busy the main actor is.
+  for _ in 0..<1000 where phone.syncPending().count == sent { try await Task.sleep(for: .milliseconds(10)) }
+  #expect(phone.syncPending().count == sent + 1)
+  #expect(try decodeSave(storage.read(SavePaths.save)).pawns == 760)
+
+  cloud.sync(phone)
+  cloud.sync(pad)
+  #expect(pad.state.pawns == 760)
+}
+
+/// Sync never reads around a save still waiting to be written: a change made just before the
+/// other device's events come in is kept.
+@MainActor @Test func syncWaitsForASaveInTheBackground() async throws {
+  let cloud = Cloud()
+  let phone = try await device("iPhone", pawns: 700, backgroundSaves: true)
+  let pad = try await device("iPad")
+  cloud.sync(phone)
+  cloud.sync(pad)
+  pad.update { $0.earn(5) }
+  cloud.sync(pad)
+
+  phone.update { $0.earn(40) }
+  cloud.sync(phone)
+  cloud.sync(phone)
+  cloud.sync(pad)
+  #expect(phone.state.pawns == 745)
+  #expect(pad.state.pawns == 745)
 }
 
 /// A device that played before sync starts every device on its save; a new device picks it up,

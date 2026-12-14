@@ -38,7 +38,10 @@ struct ChessPlaybookApp: App {
           Task { await cash.restore() }
         }
         .onChange(of: scenePhase) { _, phase in
-          if phase == .background { CloudSync.shared.sendNow() }
+          if phase == .background {
+            store.settleSaves()
+            CloudSync.shared.sendNow()
+          }
           if phase == .active { CloudSync.shared.fetchNow() }
         }
     }

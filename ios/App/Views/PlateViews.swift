@@ -34,7 +34,7 @@ struct PrepSegmentsView: View {
     let fill: SwiftUI.Color = isBook ? Theme.book : here ? SwiftUI.Color(hex: 0xf2f2f5) : past ? Theme.accent : SwiftUI.Color(hex: 0x3a3a48)
     RoundedRectangle(cornerRadius: 3)
       .fill(fill)
-      .shadow(color: here ? (isBook ? Theme.book : Theme.accent).opacity(0.9) : .clear, radius: 4)
+      .shadow(color: here ? (isBook ? Theme.book : Theme.accent).opacity(0.9) : .clear, radius: here ? 4 : 0)
   }
 }
 

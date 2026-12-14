@@ -26,7 +26,7 @@ extension AppState {
   }
 
   public mutating func logEvent(_ event: AppEvent) {
-    events = appendEvent(events, event)
+    addEvent(&events, event)
     formAtMove.add(event)
   }
 

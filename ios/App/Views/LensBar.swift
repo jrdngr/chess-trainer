@@ -31,11 +31,11 @@ struct LensBar: View {
   @Environment(AppStore.self) private var store
 
   private var shown: [(kind: LensKind, label: String)] {
-    gated ? lenses.filter { store.state.owns(lens: $0.kind) } : lenses
+    gated ? lenses.filter { store.glance.owns(lens: $0.kind) } : lenses
   }
 
   private var planShown: Binding<Bool>? {
-    gated && !store.state.owns(.lensPlan) ? nil : plan
+    gated && !store.glance.owns(.lensPlan) ? nil : plan
   }
 
   /// One button's width, the same on every screen: the bar shared among every lens and Plan.

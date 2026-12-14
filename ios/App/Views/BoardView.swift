@@ -15,6 +15,21 @@ struct BoardArrow: Equatable {
   var over = false
 }
 
+/// The legal moves of the positions boards last asked about: a board redraws many times on one
+/// position (every frame of a swipe through a finished game, say), and each would list them again.
+@MainActor
+enum LegalMovesMemo {
+  private static var kept: [(fen: String, moves: [LegalMove])] = []
+
+  static func of(_ fen: String) -> [LegalMove] {
+    if let hit = kept.first(where: { $0.fen == fen }) { return hit.moves }
+    let moves = legalMoves(fen)
+    kept.insert((fen, moves), at: 0)
+    if kept.count > 4 { kept.removeLast() }
+    return moves
+  }
+}
+
 /// The board: tap a piece, then a square. Moves are only offered to `movable`'s side.
 struct BoardView: View {
   var fen: String
@@ -188,7 +203,7 @@ struct BoardView: View {
 
   /// The side to move's king when it has no legal move.
   private func stuckKingSquare(_ pieces: [String: BoardPiece]) -> String? {
-    guard legalMoves(fen).isEmpty else { return nil }
+    guard LegalMovesMemo.of(fen).isEmpty else { return nil }
     let turn = fenTurn(fen)
     return pieces.values.first { $0.type == .k && $0.color == turn }?.square
   }
@@ -225,7 +240,7 @@ struct BoardView: View {
 
   /// The legal moves, held to `allowed` when it is set.
   private var playable: [LegalMove] {
-    let moves = legalMoves(fen)
+    let moves = LegalMovesMemo.of(fen)
     guard let allowed else { return moves }
     return moves.filter { allowed.contains($0.san) }
   }
@@ -512,11 +527,14 @@ struct PopView: View {
 }
 
 /// How boards look: the board and piece set in use, and from the settings whether coordinates show.
-struct BoardLook {
+struct BoardLook: Equatable {
   var art = BOARD_ART["slate"]!
-  /// A Shop piece set, or nil for the app's own pieces.
-  var pieces: [String: [PiecePart]]? = nil
+  /// A Shop piece set's key, or nil for the app's own pieces.
+  var pieceSet: String? = nil
   var coordinates = true
+
+  /// The Shop piece set's drawings, or nil for the app's own pieces.
+  var pieces: [String: [PiecePart]]? { pieceSet.flatMap { PieceArt.sets[$0] } }
 }
 
 extension EnvironmentValues {

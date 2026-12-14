@@ -32,7 +32,7 @@ extension AppStore {
   static func live() -> AppStore {
     let store = AppStore(
       storage: FileStorage(folder: BuildSpace.folder), services: LiveGame.services,
-      deviceName: UIDevice.current.model)
+      deviceName: UIDevice.current.model, backgroundSaves: true)
     store.syncZone = BuildSpace.zone
     LiveGame.haptics.store = store
     LiveGame.services.sink = LiveGame.haptics

@@ -1,4 +1,5 @@
 import Book
+import Foundation
 import Engine
 import Model
 import Observation
@@ -18,6 +19,8 @@ public final class PlaySession {
   public private(set) var nothing = false
   /// The round drawn from the deck, ready to take over once its card is on the board.
   public private(set) var upcoming: RunModel?
+  /// The next round picked ahead, off the main thread, while the finished one is on its board.
+  @ObservationIgnored private var ahead: PickAhead?
   /// The finished round's start is already counted for the next one.
   @ObservationIgnored private var counted = false
   /// Grow on an opening's page: the gap the first round starts at and grows. Later rounds are Home's.
@@ -69,9 +72,30 @@ public final class PlaySession {
   public func draw() -> RunModel? {
     if upcoming == nil {
       count()
-      upcoming = make()
+      upcoming = pickedAhead() ?? make()
     }
     return upcoming
+  }
+
+  /// A finished round is on its board: the next round's pick starts off the main thread, so the
+  /// deck's touch has it ready. It is the pick `draw` would make, from the state as it is now.
+  public func pickAhead() {
+    guard upcoming == nil, grow == nil, let model, model.finish != nil, let round = model.round,
+      ahead?.revision != store.revision, !store.state.playbooks.values.allSatisfy({ $0.nodes.isEmpty })
+    else { return }
+    let history = counted ? store.autoHistory : afterRound(store.autoHistory, round, model.selection)
+    let made = PickAhead(revision: store.revision, history: history)
+    let (state, tree, selection) = (store.state, tree, store.takeRoundSelection())
+    Task.detached(priority: .utility) { made.finish(playableRound(state, tree, selection, history)) }
+    ahead = made
+  }
+
+  /// The round picked ahead, if it is done and nothing has changed since: the same round `make` would pick.
+  private func pickedAhead() -> RunModel? {
+    defer { ahead = nil }
+    guard let ahead, ahead.revision == store.revision, ahead.history == store.autoHistory, let picked = ahead.picked else { return nil }
+    guard let (round, selection) = picked else { return nil }
+    return RunModel(round: round, selection: selection, store: store, tree: tree, index: index, engine: engine)
   }
 
   /// The drawn card is on the board: its round takes over, straight onto the board.
@@ -116,4 +140,22 @@ public final class PlaySession {
   public func exit() {
     model?.stop()
   }
+}
+
+/// A round being picked off the main thread, and the state's revision and session history it was picked from.
+private final class PickAhead: @unchecked Sendable {
+  let revision: Int
+  let history: AutoHistory
+  private let lock = NSLock()
+  private var done: (round: AutoRound, selection: Selection)??
+
+  init(revision: Int, history: AutoHistory) {
+    self.revision = revision
+    self.history = history
+  }
+
+  /// The pick, once it is done: nil while it runs, `.some(nil)` when there is no round.
+  var picked: (round: AutoRound, selection: Selection)?? { lock.withLock { done } }
+
+  func finish(_ pick: (round: AutoRound, selection: Selection)?) { lock.withLock { done = .some(pick) } }
 }
