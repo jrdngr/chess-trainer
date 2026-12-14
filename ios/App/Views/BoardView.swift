@@ -87,9 +87,6 @@ struct BoardView: View {
             } else if let last = lastMove, last.from == square || last.to == square {
               Rectangle().fill(lastTint)
             }
-            if targets.contains(square) {
-              Circle().fill(SwiftUI.Color.black.opacity(0.22)).frame(width: cell * 0.3, height: cell * 0.3)
-            }
             if coordinates ?? look.coordinates { coordinateLabels(square, col: col, row: row, onLight: isLight, cell: cell) }
           }
           .frame(width: cell, height: cell)
@@ -128,6 +125,16 @@ struct BoardView: View {
             .zIndex(target != nil ? 1 : 0)
         }
         .animation(reduceMotion ? nil : Motion.slide(0.16), value: fen)
+        // Over the pieces, so a capture's dot shows on the piece it takes; a light rim keeps it seen on a dark piece.
+        ForEach(Set(targets).sorted(), id: \.self) { square in
+          let (col, row) = position(square)
+          Circle().fill(SwiftUI.Color.black.opacity(0.22))
+            .overlay { if pieces[square] != nil { Circle().stroke(SwiftUI.Color.white.opacity(0.7), lineWidth: 1.5) } }
+            .frame(width: cell * 0.3, height: cell * 0.3)
+            .frame(width: cell, height: cell)
+            .offset(x: CGFloat(col) * cell, y: CGFloat(row) * cell)
+            .allowsHitTesting(false)
+        }
         if let marks { LensOverView(marks: marks, cell: cell, position: position) }
         ArrowsView(arrows: arrows.filter(\.over), cell: cell, position: position).allowsHitTesting(false)
         if !promoting.isEmpty { promotionPicker(cell: cell) }
