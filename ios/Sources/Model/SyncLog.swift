@@ -176,7 +176,8 @@ public struct SyncReplay: Equatable, Sendable {
 }
 
 /// Whether a purchase still stands on the save as it is when it replays: nothing in it is owned
-/// already, and no opening pays less than its side's price then. Two devices that bought before they
+/// already (an opening is owned once its lines are in the Playbook), and no opening pays less
+/// than its side's price then. Two devices that bought before they
 /// synced would otherwise both pay the same step of the ladder, or pay twice for one thing.
 func spendsStand(_ spends: [SyncSpend], on state: SyncValue) -> Bool {
   var owned = Set((state["unlocked"]?.array ?? []).compactMap { value -> String? in
@@ -186,6 +187,7 @@ func spendsStand(_ spends: [SyncSpend], on state: SyncValue) -> Bool {
   var bought: [String: Int64] = [:]
   for spend in spends {
     if let opening = curatedOpening(spend.item) {
+      guard !ownsOpening(spend.item, state) else { return false }
       let side = opening.color.rawValue
       let count = bought[side] ?? state["families"]?["bought"]?[side]?.int ?? 0
       // Paying less than the ladder asks now means another opening on this side came first.
@@ -197,6 +199,14 @@ func spendsStand(_ spends: [SyncSpend], on state: SyncValue) -> Bool {
     }
   }
   return true
+}
+
+/// Whether the save's Playbook has an opening already, as buying it checks.
+private func ownsOpening(_ id: String, _ state: SyncValue) -> Bool {
+  var held = AppState()
+  held.playbooks = (try? state["playbooks"]?.decoded([String: Playbook].self)) ?? [:]
+  held.playbookOrder = (try? state["playbookOrder"]?.decoded([String].self)) ?? []
+  return held.ownsFamily(id)
 }
 
 /// The save the events made on `start` make from it, in time order; events made on any other

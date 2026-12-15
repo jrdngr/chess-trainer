@@ -203,6 +203,29 @@ private func replayed(_ start: SyncStart, _ events: [SyncEvent]) throws -> (AppS
     #expect(state.families.price(.w) == FAMILY_FIRST_PRICE * 2)
   }
 
+  /// Rule 5: an opening bought on two devices before they synced is paid for once, even when
+  /// the later purchase paid the next step of the ladder.
+  @Test func theSameOpeningIsBoughtOnce() throws {
+    let tree = openingTree(bookIndex)
+    let white = OPENING_LIST.filter { $0.color == .w }
+    let (first, second) = (white[0], white[1])
+    var base = AppState()
+    base.pawns = 5_000
+    var phone = base, pad = base
+    let phoneBought = phone.buyFamily(first.id, tree)
+    let padBought = pad.buyFamily(second.id, tree)
+    let padSecond = pad
+    let padBoughtAgain = pad.buyFamily(first.id, tree)
+    #expect(phoneBought && padBought && padBoughtAgain)
+    let events = [
+      try event("a", 1, at: 1, base, phone), try event("b", 1, at: 2, base, padSecond), try event("b", 2, at: 3, padSecond, pad),
+    ]
+    let (state, skipped) = try replayed(try start(base), events)
+    #expect(skipped.map(\.event.id) == ["b-1", "b-2"])
+    #expect(state.pawns == 5_000 - FAMILY_FIRST_PRICE)
+    #expect(state.families.bought["w"] == 1)
+  }
+
   /// Rule 6: every device follows one start: the latest one a player chose, else the earliest
   /// with progress, else the earliest.
   @Test func oneStartWins() throws {

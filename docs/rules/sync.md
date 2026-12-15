@@ -20,7 +20,7 @@ rules 5 (the notice) and 6 to 11 on a device in `Tests/FlowTests/SyncFlowTests.s
    ends up as the one changed last. A card takes its latest review.
 5. **The earlier spend wins.** Events replay in time order. A purchase is undone
    whole when it would take the pawns below zero, buys something already
-   bought, or pays less for an opening than its side's price by then (another
+   bought (an opening counts once its lines are in the Playbook), or pays less for an opening than its side's price by then (another
    opening on that side came first): its unlocks go and its pawns come back. The device that made it shows "Unlocks returned" once: "Your {device}
    spent these pawns first. Returning {total} pawns.", then each item and its
    price. `{device}` is the other device's model, or "other iPhone" when both are
