@@ -36,6 +36,8 @@ struct RunView: View {
   @State private var slid: BoardSlide?
   /// A tap on the deck has every gesture labeled around it: Show steps aside meanwhile.
   @State private var labelsUp = false
+  /// The X has left the run: the deck's swipe down, still dropping, doesn't play on.
+  @State private var closed = false
   @Environment(\.scenePhase) private var scenePhase
 
   /// A Middlegame run, not Play's round.
@@ -63,6 +65,7 @@ struct RunView: View {
 
   /// The deck dropped away: the game goes on from the blunder, and the deck's analysis of it is put away.
   private func keepPlaying() {
+    guard !closed else { return }
     analysis = nil
     slid = nil
     labelsUp = false
@@ -439,6 +442,7 @@ struct RunView: View {
   /// A run over on the board, with the deck under it, leaves.
   private func close() {
     if drawing {
+      closed = true
       onExit()
     } else if model.blunder != nil {
       model.continueToEnd()

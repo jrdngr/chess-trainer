@@ -82,6 +82,8 @@ struct RoundDeal: View {
   /// The deck pulled down, and dropped away once let go far enough.
   @State private var downY: CGFloat = 0
   @State private var dropped = false
+  /// The drop's beat before the game goes on: called off if the deck leaves the screen first.
+  @State private var dropping: Task<Void, Never>?
   /// Every gesture labeled around the deck, after a tap.
   @State private var compass = false
   @State private var compassCount = 0
@@ -181,6 +183,7 @@ struct RoundDeal: View {
     .task(id: touches) { if draw != nil { await idleHints() } }
     .onDisappear {
       playing?.cancel()
+      dropping?.cancel()
       labelsUp.wrappedValue = false
     }
   }
@@ -293,8 +296,9 @@ struct RoundDeal: View {
       downY += 260
       dropped = true
     }
-    Task { @MainActor in
+    dropping = Task { @MainActor in
       try? await Task.sleep(for: .seconds(0.22))
+      guard !Task.isCancelled else { return }
       onDown()
     }
   }
