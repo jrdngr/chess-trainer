@@ -70,6 +70,19 @@ private func morra() -> (AppState, String) {
     #expect(found.allSatisfy { $0.importance == $0.hole.reach * $0.hole.share / 100 })
   }
 
+  /// Rule 1: a reply is a hole only where at least 5% of games play it, unless your Playbook has it.
+  @Test func holesArePlayedInFivePercent() throws {
+    let tree = openingTree(bookIndex)
+    let found = curveHoles([rep(.w, ["c4 e5 Nc3 Nf6 Nf3 Nc6"])], bookIndex, tree: tree)
+    #expect(!found.isEmpty && found.allSatisfy { $0.share >= GAP_SHARE })
+    let rare = line("c4 f5")
+    let share = try #require(popularReplies(bookIndex, walkSan(line("c4")).fens[1], 0).first { $0.san == "f5" }).share
+    #expect(share < GAP_SHARE && share >= CURVE_MIN_REACH * 100, "1...f5 is met in over 1% of games")
+    #expect(!found.contains { $0.line == rare })
+    let kept = curveHoles([rep(.w, ["c4 e5 Nc3 Nf6 Nf3 Nc6", "c4 f5"])], bookIndex, tree: tree)
+    #expect(kept.contains { $0.line == rare && $0.hole.kept })
+  }
+
   /// Rule 1: where a line stops, its most played hole is too short, though the most played reply
   /// there (the London's 3...Nf6, past the named opening) is no hole.
   @Test func aLineThatStopsIsTooShortAtItsMostPlayedHole() throws {

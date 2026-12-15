@@ -33,13 +33,14 @@ public func curveSides(_ state: AppState) -> [Playbook] {
 }
 
 /// Every hole the curve could grow in some sides' Playbooks, whatever its level:
-/// met in at least 1% of your games, still inside the opening the book names.
+/// played in at least 5% of games at its position (or kept in your Playbook), met in at least
+/// 1% of your games, still inside the opening the book names.
 /// Most met first; ties go shallower, then White first, then by the line.
 public func curveHoles(_ reps: [Playbook], _ index: ReferenceIndex, tree: OpeningTree? = nil, scope: OpeningNode? = nil) -> [Gap] {
   var out: [Gap] = []
   for rep in reps where !rep.nodes.isEmpty {
     let region = tree.flatMap { t in scope.flatMap { $0.depth > 0 ? (tree: t, node: $0) : nil } }
-    let holes = findHoles(rep, index, GrowthOptions(minShare: DEFAULT_MIN_SHARE, maxPly: CURVE_MAX_PLY, region: region))
+    let holes = findHoles(rep, index, GrowthOptions(minShare: GAP_SHARE, maxPly: CURVE_MAX_PLY, region: region))
     // Growth stays inside the openings you have: anything else is bought, not grown.
     let lines = leafLines(rep).map(\.sans)
     let owned = openingList(rep.color).filter { opening in lines.contains { opening.holds($0) } }

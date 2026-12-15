@@ -9,7 +9,8 @@ at a hole), `prepRanOut`
 
 1. **A hole** is a reply with no answer in your Playbook that the curve
    can grow:
-   - the reply is played in at least 5% of strong players' games at its position;
+   - the reply is played in at least 5% of strong players' games at its
+     position, or your Playbook has it with no answer;
    - it is still inside the opening the book names along that line;
    - at least 1% of your games meet it: the share of games reaching its
      position times the reply's share there.
