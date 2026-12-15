@@ -297,8 +297,10 @@ private func then(_ step: Step, _ more: (RunSession) -> Step) -> Step {
   return (after.session, step.effects + after.effects)
 }
 
-/// What your prep has here. Off prep in Freeform it has nothing, so nothing more is graded.
+/// What your prep has here. Once it is complete it has nothing, even where the game transposes back
+/// into it, and off prep in Freeform the same: nothing more is graded.
 public func prepMoves(_ session: RunSession) -> [String] {
+  if session.prepStatus == .complete { return [] }
   if session.source.offPrepFinal && session.prepStatus == .off { return [] }
   return prepHere(session.source, session.state)
 }

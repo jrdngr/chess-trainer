@@ -161,6 +161,19 @@ private let ROOKS = "r1r3k1/5ppp/8/8/8/8/5PPP/R1R3K1 w - - 0 1"
     #expect(prepRanOut(missed, bookIndex).session.bookTo == nil)
   }
 
+  /// Rule 4: a completed prep stays complete. Back on a position the Playbook has Bb5 for, another move
+  /// is no miss and moves no card.
+  @Test func aCompletedPrepAsksNothingWhereTheGameTransposesBack() throws {
+    var back = try prepDone()
+    back.state.run.played = line("e4 e5 Nf3 Nc6")
+    back.state.run.fen = walkSan(back.state.run.played).fens.last!
+    #expect(prepMoves(back).isEmpty)
+    let step = judgedMove(back, ctx, judged("Bc4"), 1, 0)
+    #expect(step.session.prepStatus == .complete && step.session.state.misses.isEmpty)
+    #expect(step.session.prepEnd == back.prepEnd && step.session.answers.isEmpty)
+    #expect(!has(step.effects) { if case .missed = $0 { true } else if case .miss = $0 { true } else { false } })
+  }
+
   /// Rule 6: a costlier or uncommon move ends the book phase without ending the run.
   @Test func otherMovesEndTheBookPhase() throws {
     let costly = judgedMove(try prepDone(), ctx, judged("Ba4", lost: 41), 1, 0)

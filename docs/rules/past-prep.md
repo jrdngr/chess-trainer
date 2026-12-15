@@ -40,7 +40,10 @@ Tests: the `docs/rules/past-prep.md` suite in
    held draws paying (see [pawns](pawns.md) rule 10). The X ends it at any
    point.
 4. **The book phase.** Once your prep runs out without a miss, the run is in
-   the book phase for as long as the position is in the book.
+   the book phase for as long as the position is in the book. A completed
+   prep stays complete: a later position your Playbook has a move for,
+   reached by transposing back into it, asks nothing, so no card moves and
+   nothing there is a miss.
 5. **A book move** is played in at least 5% of strong players' games there
    and gives away 40 centipawns or less. It gets a quiet ✓ in the book's color
    and never moves a card.
