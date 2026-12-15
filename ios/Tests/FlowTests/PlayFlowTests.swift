@@ -441,6 +441,22 @@ import Testing
   }
 }
 
+/// With the unlock, Undo of the move added takes back the doubled pawns the add paid, no more and no less.
+@MainActor @Test func undoTakesBackTheDoubledPawnsTheAddPaid() async throws {
+  try await headless { app in
+    app.store.credit(.unlock, transaction: "1")
+    try await ruyLopezWithGrowthDue(app)
+    let before = app.state.pawns
+    try await playPrep(app)
+    let held = try #require(app.run?.heldPrepPawn).count
+    try await app.move(try #require(app.choices.first))
+    #expect(app.state.pawns == before + 2 * held)
+    app.run?.undoAdded()
+    #expect(app.state.pawns == before)
+    #expect(app.run?.heldPrepPawn?.count == held && app.run?.pot == held)
+  }
+}
+
 /// Done with nothing added drains the pot.
 @MainActor @Test func doneWithNothingAddedLosesThePrepPawn() async throws {
   try await headless { app in
