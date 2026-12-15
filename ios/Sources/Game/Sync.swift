@@ -5,6 +5,21 @@ import Model
 public struct SyncDevice: Equatable, Sendable, Codable {
   public var id: String
   public var name: String
+  /// The count of this device's latest event, kept apart from the save's sync record so an id
+  /// never comes again when the record goes (a reset, or sync starting over).
+  public var seq = 0
+
+  init(id: String, name: String) {
+    self.id = id
+    self.name = name
+  }
+
+  public init(from decoder: Decoder) throws {
+    let c = try decoder.container(keyedBy: CodingKeys.self)
+    id = try c.decode(String.self, forKey: .id)
+    name = try c.decode(String.self, forKey: .name)
+    seq = try c.decodeIfPresent(Int.self, forKey: .seq) ?? 0
+  }
 }
 
 /// The save's sync record on this device: the starts it knows, every event (its own and
@@ -110,14 +125,25 @@ extension AppStore {
   private var ledgerFile: String { sibling(SavePaths.save, "sync.json") }
   private var eventsFile: String { sibling(SavePaths.save, "sync-events.jsonl") }
 
-  /// This device's id and model for sync, made up on first launch.
+  /// This device's id and model for sync, made up on first launch. It stays out of the
+  /// device's backups: a device restored from one is a device of its own.
   func loadSyncDevice() {
-    if let data = try? storage.read("sync-device.json"), let saved = try? JSONDecoder().decode(SyncDevice.self, from: data) {
+    if let data = try? storage.read(syncDeviceFile), let saved = try? JSONDecoder().decode(SyncDevice.self, from: data) {
       syncDevice = saved
     } else {
       syncDevice = SyncDevice(id: UUID().uuidString.lowercased(), name: deviceName)
-      try? storage.write("sync-device.json", JSONEncoder().encode(syncDevice))
     }
+    try? storage.writeDeviceOnly(syncDeviceFile, JSONEncoder().encode(syncDevice))
+  }
+
+  private var syncDeviceFile: String { "sync-device.json" }
+
+  /// This device's events have counted to `seq`: a later record of the save counts on from there.
+  private func countedTo(_ seq: Int) {
+    guard seq > syncDevice.seq else { return }
+    syncDevice.seq = seq
+    let (shared, device, file) = (SharedStorage(storage: storage), syncDevice, syncDeviceFile)
+    saveQueue.run { try? shared.storage.writeDeviceOnly(file, JSONEncoder().encode(device)) }
   }
 
   /// Purchases this device made that another device's earlier spend undid, not seen yet.
@@ -141,6 +167,7 @@ extension AppStore {
     guard !saveBlocked, !syncHeld, let base = try? SyncValue.of(state) else { return }
     syncBase = base
     if !chosen, let saved = storedLedger() {
+      countedTo(saved.seq)
       ledger = saved
       syncEvents = storedEvents()
       // A record with no start of this device's yet: the save it has here, if any, becomes one.
@@ -188,6 +215,7 @@ extension AppStore {
   /// Sync starts over here: the save's record goes, and the next opening makes the save a new start.
   func forgetSync() {
     settleSaves()
+    if let saved = storedLedger() { countedTo(saved.seq) }
     storage.remove(ledgerFile)
     storage.remove(eventsFile)
     syncRestart = true
@@ -216,7 +244,8 @@ extension AppStore {
     syncBase = after
     guard !ops.isEmpty else { return }
     let spends = syncSpends(ops)
-    ledger.seq += 1
+    ledger.seq = max(ledger.seq, syncDevice.seq) + 1
+    countedTo(ledger.seq)
     ledger.latest = max(Env.now(), ledger.latest + 1)
     let event = SyncEvent(
       device: syncDevice.id, deviceName: syncDevice.name, seq: ledger.seq, at: ledger.latest, start: ledger.current,

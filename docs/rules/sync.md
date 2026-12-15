@@ -54,4 +54,7 @@ rules 5 (the notice) and 6 to 11 on a device in `Tests/FlowTests/SyncFlowTests.s
 
 iCloud keeps every start and event as its own record in
 CloudKit's private database, written once and never changed
-(`App/Store/CloudSync.swift`).
+(`App/Store/CloudSync.swift`). A record is named by its device's id and
+count, and a count never comes again on a device, even after a reset or a
+sync that starts over. The id stays out of the device's backups, so a
+device restored from one gets an id of its own.

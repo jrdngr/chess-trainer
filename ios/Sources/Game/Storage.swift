@@ -7,6 +7,9 @@ public protocol SaveStorage: AnyObject {
   func read(_ path: String) throws -> Data
   /// Write a file, making its folders.
   func write(_ path: String, _ data: Data) throws
+  /// Write a file that stays with this device: kept out of its backups, so a device restored
+  /// from one doesn't take it on.
+  func writeDeviceOnly(_ path: String, _ data: Data) throws
   /// Add to the end of a file, making it if it isn't there.
   func append(_ path: String, _ data: Data) throws
   /// Remove a file or a folder and everything in it.
@@ -31,6 +34,16 @@ public final class FileStorage: SaveStorage {
     try data.write(to: file, options: .atomic)
   }
 
+  public func writeDeviceOnly(_ path: String, _ data: Data) throws {
+    try write(path, data)
+    #if canImport(Darwin)
+      var file = url(path)
+      var values = URLResourceValues()
+      values.isExcludedFromBackup = true
+      try file.setResourceValues(values)
+    #endif
+  }
+
   public func append(_ path: String, _ data: Data) throws {
     let file = url(path)
     guard FileManager.default.fileExists(atPath: file.path) else { return try write(path, data) }
@@ -48,10 +61,14 @@ public final class FileStorage: SaveStorage {
 public final class MemoryStorage: SaveStorage, @unchecked Sendable {
   private let lock = NSLock()
   private var stored: [String: Data] = [:]
+  private var local: Set<String> = []
 
   public init() {}
 
   public var files: [String: Data] { lock.withLock { stored } }
+
+  /// The files written to stay with this device, out of its backups.
+  public var deviceOnly: Set<String> { lock.withLock { local } }
 
   public func exists(_ path: String) -> Bool { lock.withLock { stored[path] != nil } }
 
@@ -61,6 +78,13 @@ public final class MemoryStorage: SaveStorage, @unchecked Sendable {
   }
 
   public func write(_ path: String, _ data: Data) throws { lock.withLock { stored[path] = data } }
+
+  public func writeDeviceOnly(_ path: String, _ data: Data) throws {
+    lock.withLock {
+      stored[path] = data
+      local.insert(path)
+    }
+  }
 
   public func append(_ path: String, _ data: Data) throws { lock.withLock { stored[path, default: Data()].append(data) } }
 

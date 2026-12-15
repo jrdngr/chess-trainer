@@ -153,6 +153,36 @@ import Testing
   #expect(notice?.rows == [.init(name: "Plan", price: 500)])
 }
 
+/// A device's events never reuse an id, even after its save starts over: what it does after a
+/// reset reaches the other device, which passes over ids it has already seen.
+@MainActor @Test func eventsAfterAResetReachTheOtherDevice() async throws {
+  let cloud = Cloud()
+  let phone = try await device("iPhone", pawns: 700)
+  let pad = try await device("iPad")
+  cloud.sync(phone)
+  cloud.sync(pad)
+  phone.update { $0.earn(10) }
+  cloud.sync(phone)
+  cloud.sync(pad)
+
+  phone.resetSave()
+  cloud.sync(phone)
+  cloud.sync(pad)
+  #expect(pad.state.pawns == 0)
+  phone.update { $0.earn(25) }
+  cloud.sync(phone)
+  cloud.sync(pad)
+  #expect(pad.state.pawns == 25)
+}
+
+/// The device's sync id stays out of its backups, so a device restored from one doesn't pass
+/// over the other's records as its own.
+@MainActor @Test func theSyncIdStaysOnTheDevice() async throws {
+  let storage = MemoryStorage()
+  _ = try await device("iPhone", storage: storage)
+  #expect(storage.deviceOnly.contains("sync-device.json"))
+}
+
 /// Two devices that each played before sync: the second asks once. Taking iCloud's save keeps
 /// this device's beside it.
 @MainActor @Test func theSecondDeviceWithProgressAsksAndCanTakeICloud() async throws {
