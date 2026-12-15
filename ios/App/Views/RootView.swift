@@ -17,6 +17,8 @@ struct RootView: View {
   @State private var mode: Mode? = Self.debugMode
   /// A line the Playbook sent to the Analysis tab, and the side it was sent from.
   @State private var explore: (sans: [String], side: ChessCore.Color)?
+  /// Counts the lines sent there: each opens the tab afresh, even the same line again.
+  @State private var explored = 0
   /// A line a mode sent to Analysis, opened over it: the mode stays underneath, and Back returns to it.
   @State private var analyzing: (sans: [String], side: ChessCore.Color)?
   /// The opening Home's Next line opens the Playbook tree at.
@@ -89,6 +91,7 @@ struct RootView: View {
         PlaybookView(tree: tree, index: index, page: $playbookPage, side: $playbookSide, paths: $playbookPaths,
           mapFocus: mapFocus, onConsumedMapFocus: { mapFocus = nil }, onAnalyze: { sans, side in
           explore = (sans, side)
+          explored += 1
           tab = .analysis
         }, onGrow: { gap in
           growFrom = gap
@@ -101,7 +104,7 @@ struct RootView: View {
           .background(Theme.background.ignoresSafeArea())
           .tabItem { Label(Tab.stats.label, systemImage: Tab.stats.symbol) }.tag(Tab.stats)
         AnalysisTab(tree: tree, index: index, line: explore?.sans ?? [], orientation: explore?.side ?? .w)
-          .id(explore?.sans.joined(separator: " ") ?? "")
+          .id(explored)
           .tabItem { Label(Tab.analysis.label, systemImage: Tab.analysis.symbol) }.tag(Tab.analysis)
         ShopView(focus: $shopFocus) { feature in
           // A feature with a control on Home shows itself off there; anything else keeps you in the Shop.
