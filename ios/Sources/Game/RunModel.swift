@@ -1057,7 +1057,7 @@ public final class RunModel {
   private func milestoneGame(_ f: Finish) -> MilestoneGame {
     let held = f.how == .draw && heldDraw(low: session.endgameLow)
     return MilestoneGame(
-      id: f.ended.run.id, how: f.how, fen: f.ended.run.fen, color: f.ended.run.color, prep: handoff != nil ? nil : session.prepStatus,
+      id: f.ended.run.id, how: f.how, fen: f.ended.run.fen, color: f.ended.run.color, prep: milestonePrep(session),
       punished: session.punished, moments: f.ended.extras.moments.found, offPrep: session.offPrep, low: session.low, heldDraw: held,
       opponent: opponentLevel.rating)
   }

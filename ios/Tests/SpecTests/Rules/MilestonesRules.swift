@@ -102,8 +102,13 @@ private func earnedIds(_ state: AppState) -> Set<String> { Set(milestones(state,
     #expect(earnedIds(state).contains("escape-artist"))
   }
 
-  /// Rule 6.
-  @Test func consistency() {
+  /// Rule 6: a prep completed counts, one missed starts again, one ended early or that asked nothing leaves it.
+  @Test func consistency() throws {
+    let nothingAsked = try pastPrep()
+    #expect(nothingAsked.prepStatus == .complete && milestonePrep(nothingAsked) == nil)
+    var asked = nothingAsked
+    asked.answers = [MoveResult(mode: .run, line: [], color: .w, correct: true, rated: true, at: 0)]
+    #expect(milestonePrep(asked) == .complete)
     var record = MilestoneRecord()
     for i in 0..<9 { record.count(game("a\(i)")) }
     record.count(game("on", prep: .on))

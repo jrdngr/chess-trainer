@@ -545,6 +545,11 @@ public func playOn(_ session: RunSession, _ judged: Judgement) -> Step {
   return afterMove(session, playYours(session.state, judged.san))
 }
 
+/// Your prep as Consistency counts it: one that asked nothing counts as none (nil).
+public func milestonePrep(_ session: RunSession) -> PrepStatus? {
+  session.middlegame || (session.prepStatus == .complete && session.answers.isEmpty) ? nil : session.prepStatus
+}
+
 /// You ended the run yourself.
 public func endRun(_ session: RunSession) -> Step {
   finish(session, session.state, .ended)

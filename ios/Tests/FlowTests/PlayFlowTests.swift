@@ -356,33 +356,52 @@ import Testing
   }
 }
 
+/// Home set for a Drill run heading for a gap with none of your moves on its line past White's
+/// first, 1.c4: the English, known well and played often since its last move was added.
+@MainActor private func englishGapDue(_ app: HeadlessApp) throws {
+  onboard(app, recommended: false)
+  app.store.update { state in
+    let id = state.ensurePlaybook(.w)
+    state.addLine(id, ["c4", "e5", "g3"], .fixed(.book))
+    for _ in 0..<4 { state.answered(id, START_FEN, "c4", .easy) }
+    if let english = deepestNodeAlong(app.tree, ["c4", "e5", "g3"]) {
+      state.form.openings[english.id] = Array(repeating: 1, count: FORM_MIN_ANSWERS)
+    }
+    let selection = Selection(color: .w, opening: ANY_OPENING)
+    let after = lastAddedAt(state.playbookList) + 1
+    for i in 0..<CURVE_LEVEL_GAMES[1]! {
+      state.recordGame(GameRecord(
+        id: "g\(i)", mode: .play, at: after + Double(i), color: .w, picked: selection, opening: selection.opening, moves: ["c4"],
+        result: "*", termination: "ended"))
+    }
+  }
+  try app.select(side: .w, start: .drill)
+}
+
 /// A Drill run heading for a gap with none of your moves on its line past White's first starts at
 /// the gap, the moves to it played for you, and opens growth there at once. Never at move one.
 @MainActor @Test func aGapRunWithNothingOnItsLineStartsAtTheGap() async throws {
   try await headless { app in
-    onboard(app, recommended: false)
-    app.store.update { state in
-      let id = state.ensurePlaybook(.w)
-      state.addLine(id, ["c4", "e5", "g3"], .fixed(.book))
-      for _ in 0..<4 { state.answered(id, START_FEN, "c4", .easy) }
-      if let english = deepestNodeAlong(app.tree, ["c4", "e5", "g3"]) {
-        state.form.openings[english.id] = Array(repeating: 1, count: FORM_MIN_ANSWERS)
-      }
-      let selection = Selection(color: .w, opening: ANY_OPENING)
-      let after = lastAddedAt(state.playbookList) + 1
-      for i in 0..<CURVE_LEVEL_GAMES[1]! {
-        state.recordGame(GameRecord(
-          id: "g\(i)", mode: .play, at: after + Double(i), color: .w, picked: selection, opening: selection.opening, moves: ["c4"],
-          result: "*", termination: "ended"))
-      }
-    }
-    try app.select(side: .w, start: .drill)
+    try englishGapDue(app)
     let gap = try #require(steerGap(app.state, app.tree, app.state.settings.selection))
     #expect(gap.path == ["c4"])
     await app.openPlay()
     let run = try #require(app.run)
     #expect(run.run.played == gap.line, "it opens at the reply you have no answer to")
     #expect(run.fill != nil, "growth is open")
+  }
+}
+
+/// A gap run's prep asks nothing: growing it and ending the round leaves Consistency as it was.
+@MainActor @Test func aPrepThatAskedNothingLeavesConsistency() async throws {
+  try await headless { app in
+    try englishGapDue(app)
+    await app.openPlay()
+    #expect(app.run?.fill != nil && app.run?.session.prepStatus == .complete)
+    try await app.move(try #require(app.choices.first))
+    await app.endRound()
+    #expect(app.state.milestoneRecord.lastGame == app.state.games.first?.id)
+    #expect(app.state.milestoneRecord.cleanPrep == 0)
   }
 }
 

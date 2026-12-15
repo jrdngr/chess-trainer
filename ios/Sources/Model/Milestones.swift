@@ -81,7 +81,7 @@ public struct MilestoneGame: Equatable, Sendable {
   /// Where the game ended.
   public var fen: String
   public var color: Color
-  /// Your prep at the end: nil where none was asked (Middlegame).
+  /// Your prep at the end: nil where it asked nothing (Middlegame, or a prep that ran out before asking).
   public var prep: PrepStatus?
   public var punished: Int
   public var moments: Int
