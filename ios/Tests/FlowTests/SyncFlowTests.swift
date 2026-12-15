@@ -110,12 +110,14 @@ import Testing
 }
 
 /// Two devices spend the same pawns: the later purchase is undone and refunded, and that
-/// device gets the notice naming the device that spent first.
+/// device gets the notice naming the device that spent first. It waits, across launches, until
+/// it is dismissed.
 @MainActor @Test func theLaterSpendIsRefundedWithANotice() async throws {
   let cloud = Cloud()
   let plan = try #require(shopItem("lensPlan")).price
   let phone = try await device("iPhone", pawns: plan + 100)
-  let pad = try await device("iPhone")
+  let padFiles = MemoryStorage()
+  let pad = try await device("iPhone", storage: padFiles)
   cloud.sync(phone)
   cloud.sync(pad)
 
@@ -138,10 +140,14 @@ import Testing
   #expect(notice.title == "Unlocks returned")
   #expect(notice.body == "Your other iPhone spent these pawns first. Returning 150 pawns.")
   #expect(notice.rows == [.init(name: "Pawns lens", price: 100), .init(name: "Side picker", price: 50)])
+  cloud.sync(pad)
+  #expect(pad.refundNotice == notice)
+  #expect(try await device("iPhone", storage: padFiles).refundNotice == notice)
 
   pad.dismissRefundNotice()
   cloud.sync(pad)
   #expect(pad.refundNotice == nil)
+  #expect(try await device("iPhone", storage: padFiles).refundNotice == nil)
 }
 
 /// The notice names the other device by its model.

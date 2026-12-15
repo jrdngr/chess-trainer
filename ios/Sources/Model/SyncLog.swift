@@ -159,7 +159,7 @@ public func winningStart(_ starts: [SyncStart]) -> SyncStart? {
 }
 
 /// A purchase undone in a replay: another device spent the pawns, or bought it, first.
-public struct SyncSkip: Equatable, Sendable {
+public struct SyncSkip: Equatable, Sendable, Codable {
   public var event: SyncEvent
   /// The spend that came first: the last one before it from another device.
   public var first: SyncEvent?

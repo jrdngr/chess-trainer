@@ -34,6 +34,8 @@ struct SyncLedger: Codable, Sendable {
   var sent: Set<String> = []
   /// This device's undone purchases already put in a notice.
   var noticed: Set<String> = []
+  /// Those in the notice not dismissed yet.
+  var refunds: [SyncSkip]?
   /// The latest time of any event: a new one goes after it, whatever this device's clock says.
   var latest: Double = 0
   /// What the save was last replayed from: the starts and other devices' events then.
@@ -150,7 +152,12 @@ extension AppStore {
   public var refundNotice: RefundNotice? { Game.refundNotice(refundSkips, device: syncDevice.name) }
 
   /// The refund notice, seen.
-  public func dismissRefundNotice() { refundSkips = [] }
+  public func dismissRefundNotice() {
+    refundSkips = []
+    guard ledger?.refunds != nil else { return }
+    ledger?.refunds = nil
+    writeLedger()
+  }
 
   // MARK: The save
 
@@ -169,6 +176,7 @@ extension AppStore {
     if !chosen, let saved = storedLedger() {
       countedTo(saved.seq)
       ledger = saved
+      refundSkips = saved.refunds ?? []
       syncEvents = storedEvents()
       // A record with no start of this device's yet: the save it has here, if any, becomes one.
       if saved.current.isEmpty && hasProgress(state) { addStart(chosen: false) }
@@ -298,8 +306,11 @@ extension AppStore {
       }
     }
     let unseen = replay.skipped.filter { $0.event.device == syncDevice.id && !ledger.noticed.contains($0.event.id) }
-    refundSkips += unseen
-    ledger.noticed.formUnion(unseen.map(\.event.id))
+    if !unseen.isEmpty {
+      ledger.refunds = (ledger.refunds ?? []) + unseen
+      ledger.noticed.formUnion(unseen.map(\.event.id))
+    }
+    refundSkips = ledger.refunds ?? []
     ledger.replayed = replayKey(ledger)
     self.ledger = ledger
     writeLedger()
