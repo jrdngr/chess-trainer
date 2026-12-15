@@ -101,9 +101,13 @@ final class CloudSync {
     case .stateUpdate(let update):
       try? JSONEncoder().encode(update.stateSerialization).write(to: stateFile, options: .atomic)
     case .accountChange(let change):
-      if case .signIn = change.changeType {
+      // A new account's iCloud has none of what was sent.
+      switch change.changeType {
+      case .signIn, .switchAccounts:
         store.syncForgetSent()
         queue()
+      default:
+        break
       }
       await refreshStatus()
     case .fetchedDatabaseChanges(let changes):
