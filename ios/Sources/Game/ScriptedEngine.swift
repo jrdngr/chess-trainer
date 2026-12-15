@@ -4,8 +4,9 @@ import Model
 
 /// A small, fast engine with fixed answers, for headless games and tests: every
 /// move is searched two plies deep on material and a little mobility, ties go to
-/// the earlier move, and the same position always gets the same lines. A test
-/// can fix what it says of a position with `script`.
+/// the earlier move, and the same position always gets the same lines. Like the
+/// real engine, it reports a mate as a mate and holds centipawns inside ±2000. A
+/// test can fix what it says of a position with `script`.
 public struct ScriptedEngine: ChessEngine {
   /// Lines for a position, by `positionKey`, used instead of the search.
   public var script: [String: [EngineLine]]
@@ -41,11 +42,14 @@ public struct ScriptedEngine: ChessEngine {
       return a.move.uci < b.move.uci
     }
     return ranked.prefix(count).enumerated().map { i, item in
-      EngineLine(multipv: i + 1, depth: 2, cp: item.score.mate == nil ? item.score.cp : nil, mate: item.score.mate, pv: [item.move.uci] + item.score.pv)
+      EngineLine(
+        multipv: i + 1, depth: 2, cp: item.score.mate == nil ? max(-2000, min(2000, item.score.cp)) : nil, mate: item.score.mate,
+        pv: [item.move.uci] + item.score.pv)
     }
   }
 
-  /// A score from White's side: centipawns, or a mate in so many moves.
+  /// A score from White's side: centipawns, and a mate in so many moves where there is one.
+  /// `cp` is ±100000 for a mate, so mates rank above any material.
   struct Score: Sendable {
     var cp: Double
     var mate: Double?
@@ -68,7 +72,9 @@ public struct ScriptedEngine: ChessEngine {
       if let b = best, replierWhite ? cp <= b.cp : cp >= b.cp { continue }
       best = (cp, reply.uci)
     }
-    return Score(cp: best!.cp, mate: nil, pv: [best!.uci])
+    // A mating reply is a mate in 1 for the side that replies.
+    let mate: Double? = abs(best!.cp) >= 100_000 ? (best!.cp > 0 ? 1 : -1) : nil
+    return Score(cp: best!.cp, mate: mate, pv: [best!.uci])
   }
 
   /// A reply's worth: mate where it mates, else the material and mobility left.
