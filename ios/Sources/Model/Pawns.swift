@@ -129,8 +129,6 @@ public func heldDraw(low: Double?) -> Bool {
   return low <= HELD_DRAW_FROM
 }
 
-/// A prepared move this quick is fast: the time that grades its card easy.
-public let FAST_PREP_SECONDS: Double = 3
 /// How far the opponent's move must drop their own eval to be a blunder you can punish.
 public let PUNISH_DROP: Double = 200
 /// How much your reply may give back and still take what their blunder gave.

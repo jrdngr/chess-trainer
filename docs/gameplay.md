@@ -38,8 +38,7 @@ Every change should pass these tests:
   A missed prepared move shows the right one.
   When there's a strong move to find, the board glows green, and it pulses
   green or red once you've found or missed it.
-- **Speed decides what you drill.** It never costs pawns or ends a run,
-  though a prep played fast all the way earns one more. It
+- **Speed decides what you drill.** It never costs pawns or ends a run. It
   grades the position's card, and the cards decide which positions runs
   start at and steer toward. Speed and accuracy also decide when a line gets
   new moves: mastery is a weight, never a gate.
@@ -54,11 +53,11 @@ Every change should pass these tests:
 
 ## Pawns and the Pawn Shop
 
-Added 2026-11-15. Good play earns pawns: a prep finished clean, a prep
-played fast, a blunder punished, a moment found, a mission met, reaching
-the endgame, a mate, an Endgames goal, and the first game of each day in a
-streak. Pawns buy features in the Pawn Shop, in an order that teaches the
-game. A new player starts on White Drill with Any Opening, then buys the
+Added 2026-11-15. Good play earns pawns: a prep finished clean, a
+blunder punished, a moment found, a mission met, reaching the endgame,
+a mate, an Endgames goal, and the first game of each day in a streak.
+Pawns buy features in the Pawn Shop, in an order that teaches the game.
+A new player starts on White Drill with Any Opening, then buys the
 side picker, the lenses, the opening picker, Freeform, Middlegame and
 Endgames. There is no tutorial: a tip explains each thing
 the first time it comes up. Each opening shows its form instead of a
