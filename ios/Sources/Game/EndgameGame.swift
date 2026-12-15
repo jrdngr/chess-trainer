@@ -181,7 +181,7 @@ public final class EndgameGame {
     if case .success(_, let met) = result { (success, mission) = (true, met) }
     var paid: [PawnAward] = []
     store.update { state in
-      state.endgames.review(entry, success: success)
+      state.reviewEndgame(entry, success: success)
       paid = state.endgames.bounties(entry, success: success, mission: mission, now: Env.now())
     }
     for award in paid { store.pay(award) }

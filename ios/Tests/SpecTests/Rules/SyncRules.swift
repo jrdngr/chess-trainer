@@ -5,7 +5,8 @@ import Testing
 
 /// Device `name`'s change from `before` to `after`, as its event number `seq` at `at`.
 private func event(_ name: String, _ seq: Int, at: Double, start: String = "s", _ before: AppState, _ after: AppState) throws -> SyncEvent {
-  let ops = syncDiff(try SyncValue.of(before), try SyncValue.of(after), SAVE_SCHEMA)
+  let appends = after.tailAppends.since(before.tailAppends.count)
+  let ops = syncDiff(try SyncValue.of(before), try SyncValue.of(after), SAVE_SCHEMA, appends: appends)
   let spends = syncSpends(ops)
   return SyncEvent(device: name, deviceName: "iPhone", seq: seq, at: at, start: start, ops: ops, spend: spends.isEmpty ? nil : spends)
 }
@@ -63,6 +64,25 @@ private func replayed(_ start: SyncStart, _ events: [SyncEvent]) throws -> (AppS
     #expect(state.unlocked == ["lensPawns", "lensPlan"])
     #expect(state.settings.seenTips.contains(.tidy))
     #expect(state.games.map(\.id) == ["q", "p"])
+  }
+
+  /// Rule 3: an answer or a run that leaves a full list of the last few looking as it was still
+  /// goes on its end: the merged list ends with each device's, in time order.
+  @Test func aFullListKeepsEveryDevicesLast() throws {
+    let tree = openingTree(bookIndex)
+    let line = ["e4", "e5"]
+    let opening = try #require(creditedNodes(tree, line).last)
+    var base = AppState()
+    base.form.openings[opening] = Array(repeating: 1, count: FORM_ANSWERS)
+    base.runRecord.global.recent = Array(repeating: 5, count: RECENT_RUNS)
+    var phone = base, pad = base
+    pad.recordMove(tree, MoveResult(mode: .run, line: line, color: .w, correct: false, rated: true, at: 1))
+    pad.recordRunEnd(tree, [], 3)
+    phone.recordMove(tree, MoveResult(mode: .run, line: line, color: .w, correct: true, rated: true, at: 2, seconds: 1))
+    phone.recordRunEnd(tree, [], 5)
+    let (state, _) = try replayed(try start(base), [try event("b", 1, at: 1, base, pad), try event("a", 1, at: 2, base, phone)])
+    #expect(state.form.openings[opening]?.suffix(2) == [0, 1])
+    #expect(state.runRecord.global.recent.suffix(2) == [3, 5])
   }
 
   /// Rule 3: lines added to the same Playbook on two devices are both kept.

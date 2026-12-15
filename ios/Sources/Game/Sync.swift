@@ -302,8 +302,10 @@ extension AppStore {
       if proChecked { next.withdrawPro() } else { proFromSync = true }
     }
     next.holdToUnlocks()
-    // The run's Random styles were drawn here and aren't saved.
+    // The run's Random styles were drawn here and aren't saved, and neither is what the
+    // capped lists had put on their ends.
     next.drawnStyles = state.drawnStyles
+    next.tailAppends = state.tailAppends
     adopt(next)
     let unseen = replay.skipped.filter { $0.event.device == syncDevice.id && !ledger.noticed.contains($0.event.id) }
     if !unseen.isEmpty {

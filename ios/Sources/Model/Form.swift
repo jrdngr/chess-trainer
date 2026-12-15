@@ -51,11 +51,15 @@ public struct FormRecord: Equatable, Sendable, Codable {
   public func scores(_ id: String, _ color: Color) -> [Double] { self[color][id] ?? [] }
 
   /// An answer counts for the opening its position is in and every one above it, on its side.
-  public mutating func add(_ tree: OpeningTree, _ result: MoveResult) {
+  /// Returns those openings.
+  @discardableResult
+  public mutating func add(_ tree: OpeningTree, _ result: MoveResult) -> [String] {
     let score = formScore(correct: result.correct, seconds: result.seconds)
-    for id in creditedNodes(tree, result.line) {
+    let ids = creditedNodes(tree, result.line)
+    for id in ids {
       self[result.color][id] = Array((scores(id, result.color) + [score]).suffix(FORM_ANSWERS))
     }
+    return ids
   }
 
   /// An opening's form on one side, or nil before it has enough answers.
@@ -80,9 +84,11 @@ public struct FormAtMove: Equatable, Sendable, Codable {
     for event in events { add(event) }
   }
 
-  /// A logged prep answer or miss, counted; any other event changes nothing.
-  public mutating func add(_ event: AppEvent) {
-    guard let color = event.color, let fen = event.fen else { return }
+  /// A logged prep answer or miss, counted; any other event changes nothing. Returns the
+  /// answer's score and where it went: the side's key ("white", "black") and the position.
+  @discardableResult
+  public mutating func add(_ event: AppEvent) -> [(path: [String], score: Double)] {
+    guard let color = event.color, let fen = event.fen else { return [] }
     let score: Double
     let move: String?
     switch event.kind {
@@ -92,17 +98,20 @@ public struct FormAtMove: Equatable, Sendable, Codable {
     case "prep-miss":
       score = 0
       move = event.best
-    default: return
+    default: return []
     }
     var keys = [positionKey(fen)]
     if let move, let after = applySan(fen, move) { keys.append(positionKey(after.after)) }
+    var added: [(path: [String], score: Double)] = []
     for key in Set(keys) {
       if color == .w {
         white[key] = Array((white[key, default: []] + [score]).suffix(FORM_ANSWERS))
       } else {
         black[key] = Array((black[key, default: []] + [score]).suffix(FORM_ANSWERS))
       }
+      added.append((path: [color == .w ? "white" : "black", key], score: score))
     }
+    return added
   }
 
   /// The sum of every answer and their count: changes whenever an answer is added.

@@ -129,6 +129,8 @@ public struct AppState: Equatable, Sendable, Codable {
   public var version = SAVE_VERSION
   /// Each Random style's draw for the run under way, by kind. Not saved: a new run draws again.
   public var drawnStyles: [String: String] = [:]
+  /// What went on the end of the capped lists, for sync. Not saved.
+  public var tailAppends = TailAppends()
   public init() {}
 
   enum CodingKeys: String, CodingKey {
@@ -175,7 +177,10 @@ public struct AppState: Equatable, Sendable, Codable {
 extension AppState {
   /// An answer: activity for its openings and, for a prep answer in a run, their form.
   public mutating func recordMove(_ tree: OpeningTree, _ result: MoveResult) {
-    if result.rated { form.add(tree, result) }
+    if result.rated {
+      let score = formScore(correct: result.correct, seconds: result.seconds)
+      for id in form.add(tree, result) { tailAppends.add(["form", result.color == .w ? "openings" : "black", id], score) }
+    }
     score = applyResult(score, tree, result)
   }
 
@@ -185,6 +190,7 @@ extension AppState {
 
   public mutating func recordRunEnd(_ tree: OpeningTree, _ line: [String], _ moves: Int) {
     runRecord = recordRun(runRecord, tree, line, moves)
+    noteRun("runRecord", tree, line, moves)
   }
 
   public mutating func endRunEarly(_ tree: OpeningTree, _ line: [String]) {
@@ -194,6 +200,20 @@ extension AppState {
   /// A Middlegame run, logged in moves survived against every opening your line went through.
   public mutating func endMiddlegame(_ tree: OpeningTree, _ line: [String], _ moves: Int) {
     middlegame = recordRun(middlegame, tree, line, moves)
+    noteRun("middlegame", tree, line, moves)
+  }
+
+  /// A run's length, gone on the end of its record's recent and history lists, for sync.
+  private mutating func noteRun(_ record: String, _ tree: OpeningTree, _ line: [String], _ moves: Int) {
+    for scope in [["global"]] + openingsAlong(tree, line).map({ ["openings", $0] }) {
+      for list in ["recent", "history"] { tailAppends.add([record] + scope + [list], moves) }
+    }
+  }
+
+  /// An Endgames round played: its card and its family's form move on.
+  public mutating func reviewEndgame(_ entry: EndgameEntry, success: Bool) {
+    endgames.review(entry, success: success)
+    tailAppends.add(["endgames", "results", entry.family], success)
   }
 
   public mutating func endMiddlegameEarly(_ tree: OpeningTree, _ line: [String]) {

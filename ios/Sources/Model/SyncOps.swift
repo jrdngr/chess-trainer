@@ -72,13 +72,54 @@ public struct SyncSchema: Sendable {
   }
 }
 
+/// Values put on the end of the save's capped lists (form answers, run lengths, Endgames
+/// results), oldest first, for sync. A value that pushes an equal one out of a full list leaves
+/// the list as it was, so only this says it came. Not saved, and never makes two saves differ.
+public struct TailAppends: Equatable, Sendable {
+  struct Entry: Sendable {
+    let path: [String]
+    let value: SyncValue
+  }
+
+  /// How many were ever put in; the latest of them are kept.
+  public private(set) var count = 0
+  private var entries: [Entry] = []
+
+  public init() {}
+
+  public static func == (_: TailAppends, _: TailAppends) -> Bool { true }
+
+  /// `value` put on the end of the list at `path`.
+  public mutating func add(_ path: [String], _ value: some Encodable) {
+    guard let value = try? SyncValue.of(value) else { return }
+    entries.append(Entry(path: path, value: value))
+    count += 1
+    if entries.count > 2 * TAIL_APPENDS_KEPT { entries.removeFirst(entries.count - TAIL_APPENDS_KEPT) }
+  }
+
+  /// Those put in after the first `mark`, by list; nil when they aren't all kept.
+  public func since(_ mark: Int) -> [[String]: [SyncValue]]? {
+    let new = count - mark
+    guard new >= 0, new <= entries.count else { return nil }
+    var out: [[String]: [SyncValue]] = [:]
+    for entry in entries.suffix(new) { out[entry.path, default: []].append(entry.value) }
+    return out
+  }
+}
+
+/// The values `TailAppends` keeps: far more than one save adds.
+private let TAIL_APPENDS_KEPT = 1_000
+
 // MARK: Finding changes
 
 /// The changes that turn `before` into `after`. Applying them to `before` gives `after`
 /// (with sets in any order); a field whose merge can't say so exactly is replaced whole.
-public func syncDiff(_ before: SyncValue, _ after: SyncValue, _ schema: SyncSchema) -> [SyncOp] {
+/// `appends` are the values put on the end of capped lists in between, by list: a list they
+/// name records them, even where they left it looking as it was; one they don't name is found
+/// from how it looks.
+public func syncDiff(_ before: SyncValue, _ after: SyncValue, _ schema: SyncSchema, appends: [[String]: [SyncValue]]? = nil) -> [SyncOp] {
   var ops: [SyncOp] = []
-  diff([], before, after, schema, &ops)
+  diff([], before, after, schema, appends ?? [:], &ops)
   guard case .object = before, case .object(let a) = after else { return ops }
   let applied = syncApply(ops, to: before, schema)
   // A top-level field that didn't come out right goes whole.
@@ -98,14 +139,27 @@ public func syncDiff(_ before: SyncValue, _ after: SyncValue, _ schema: SyncSche
   return fixed
 }
 
-private func diff(_ path: [String], _ before: SyncValue?, _ after: SyncValue?, _ schema: SyncSchema, _ ops: inout [SyncOp]) {
-  if before == after { return }
+private func diff(
+  _ path: [String], _ before: SyncValue?, _ after: SyncValue?, _ schema: SyncSchema, _ appends: [[String]: [SyncValue]],
+  _ ops: inout [SyncOp]
+) {
+  if before == after {
+    // Unchanged, unless a capped list in it had values put on the end.
+    guard before != nil, appends.keys.contains(where: { $0.starts(with: path) }) else { return }
+  }
   guard let after else { ops.append(SyncOp(path, .remove)); return }
   guard let before else { ops.append(SyncOp(path, .create, value: after)); return }
-  switch schema.policy(path, after) {
+  let policy = schema.policy(path, after)
+  if before == after {
+    switch policy {
+    case .recurse, .tail: break
+    default: return
+    }
+  }
+  switch policy {
   case .recurse:
     guard case .object(let b) = before, case .object(let a) = after else { break }
-    for key in Set(a.keys).union(b.keys).sorted() { diff(path + [key], b[key], a[key], schema, &ops) }
+    for key in Set(a.keys).union(b.keys).sorted() { diff(path + [key], b[key], a[key], schema, appends, &ops) }
     return
   case .counter:
     if let b = before.int, let a = after.int { ops.append(SyncOp(path, .add, delta: a - b)); return }
@@ -140,7 +194,12 @@ private func diff(_ path: [String], _ before: SyncValue?, _ after: SyncValue?, _
       ops.append(SyncOp(path, .list, adds: adds, removes: removes))
       return
     }
-  case .tail:
+  case .tail(let cap):
+    if let added = appends[path], case .array = before, case .array = after {
+      ops.append(SyncOp(path, .list, adds: Array(added.suffix(cap))))
+      return
+    }
+    if before == after { return }
     if case .array(let b) = before, case .array(let a) = after {
       let overlap = (0...min(b.count, a.count)).reversed().first { Array(b.suffix($0)) == Array(a.prefix($0)) } ?? 0
       ops.append(SyncOp(path, .list, adds: Array(a.dropFirst(overlap))))

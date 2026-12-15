@@ -40,6 +40,8 @@ public final class AppStore {
   @ObservationIgnored private var saveScheduled = false
   /// The save being written on the queue.
   @ObservationIgnored private var saveFlight: SaveFlight?
+  /// The count of the state's tail appends the last save written had.
+  @ObservationIgnored var tailsWritten = 0
   /// The save exists but could not be read (locked, say): saving now would replace it with a fresh state.
   @ObservationIgnored var saveBlocked = false
   /// What Game Center has been told this launch.
@@ -127,6 +129,7 @@ public final class AppStore {
   func readState(fresh: Bool = false) {
     settleSaves()
     state = AppState()
+    tailsWritten = 0
     saveBlocked = false
     autoHistory = AutoHistory()
     session = UUID()
@@ -213,7 +216,7 @@ public final class AppStore {
   /// The save written now, on this thread.
   private func writeSave() {
     savePending = false
-    finished(SaveFlight.write(state, before: recordingBase, to: storage, file: file))
+    finished(SaveFlight.write(state, before: recordingBase, appended: tailsWritten, to: storage, file: file))
   }
 
   /// What sync compares the next save with; nil when it isn't recording.
@@ -229,9 +232,9 @@ public final class AppStore {
     savePending = false
     let flight = SaveFlight()
     saveFlight = flight
-    let (snapshot, before, shared, file) = (state, recordingBase, SharedStorage(storage: storage), file)
+    let (snapshot, before, appended, shared, file) = (state, recordingBase, tailsWritten, SharedStorage(storage: storage), file)
     saveQueue.run {
-      flight.finish(SaveFlight.write(snapshot, before: before, to: shared.storage, file: file))
+      flight.finish(SaveFlight.write(snapshot, before: before, appended: appended, to: shared.storage, file: file))
       Task { @MainActor [weak self] in self?.landSave(flight) }
     }
   }
@@ -246,6 +249,7 @@ public final class AppStore {
 
   private func finished(_ result: SaveFlight.Result) {
     lastSaveFailed = result.failed
+    if let appended = result.appended { tailsWritten = appended }
     if let after = result.after { recordSync(after, result.ops) }
   }
 

@@ -32,6 +32,8 @@ final class SaveFlight: @unchecked Sendable {
     /// The save as written, for sync; nil when sync isn't recording.
     var after: SyncValue?
     var ops: [SyncOp]
+    /// The count of the state's tail appends it wrote; nil when it failed.
+    var appended: Int?
   }
 
   private let lock = NSLock()
@@ -42,12 +44,15 @@ final class SaveFlight: @unchecked Sendable {
   func finish(_ result: Result) { lock.withLock { done = result } }
 
   /// Encode and write `state`, and find its change from `before` when sync is recording.
-  static func write(_ state: AppState, before: SyncValue?, to storage: SaveStorage, file: String) -> Result {
+  /// `appended` is the count of the state's tail appends `before` already had.
+  static func write(_ state: AppState, before: SyncValue?, appended: Int, to storage: SaveStorage, file: String) -> Result {
     do {
       let data = try JSONEncoder().encode(state)
       try storage.write(file, data)
-      guard let before, let after = try? SyncValue(json: data) else { return Result(failed: false, after: nil, ops: []) }
-      return Result(failed: false, after: after, ops: syncDiff(before, after, SAVE_SCHEMA))
+      let count = state.tailAppends.count
+      guard let before, let after = try? SyncValue(json: data) else { return Result(failed: false, after: nil, ops: [], appended: count) }
+      let ops = syncDiff(before, after, SAVE_SCHEMA, appends: state.tailAppends.since(appended))
+      return Result(failed: false, after: after, ops: ops, appended: count)
     } catch {
       print("save failed: \(error)")
       return Result(failed: true, after: nil, ops: [])

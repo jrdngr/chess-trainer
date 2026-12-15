@@ -13,7 +13,9 @@ rules 5 (the notice) and 6 to 11 on a device in `Tests/FlowTests/SyncFlowTests.s
    devices are added together. A best keeps the higher one.
 3. **Collections merge.** What each device adds to unlocks, tips seen, the
    Playbook's lines, games, reviews and other logs is kept. Logs go in time order
-   and keep their newest entries up to their cap. A side has one Playbook and a
+   and keep their newest entries up to their cap. A list of the last few (form
+   answers, run lengths, Endgames results) takes each device's new entries on
+   its end in time order, even one that left the list looking as it was. A side has one Playbook and a
    move shows once: a side's Playbook started on two devices is the same one,
    and a move both added under the same move becomes one, the one added first,
    holding both devices' replies.

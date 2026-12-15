@@ -236,6 +236,26 @@ import Testing
   #expect(phone.state.pawns == 710)
 }
 
+/// A result that leaves a full list of the last few looking as it was still reaches the other
+/// device, after the other device's own.
+@MainActor @Test func aResultOnAFullListReachesTheOtherDevice() async throws {
+  let cloud = Cloud()
+  let entry = ENDGAME_LIBRARY[0]
+  let phone = try await device("iPhone", pawns: 700)
+  phone.update { for _ in 0..<FORM_ROUNDS { $0.reviewEndgame(entry, success: true) } }
+  let pad = try await device("iPad")
+  cloud.sync(phone)
+  cloud.sync(pad)
+  pad.update { $0.reviewEndgame(entry, success: false) }
+  cloud.sync(pad)
+  try await Task.sleep(for: .milliseconds(5))
+  phone.update { $0.reviewEndgame(entry, success: true) }
+  cloud.sync(phone)
+  cloud.sync(pad)
+  #expect(pad.state.endgames.results[entry.family]?.suffix(2) == [false, true])
+  #expect(phone.state.endgames.results[entry.family] == pad.state.endgames.results[entry.family])
+}
+
 /// A device that played doesn't ask about a device that never did, even one that started
 /// syncing first: its progress becomes the save every device follows.
 @MainActor @Test func aDeviceThatNeverPlayedIsNotAChoice() async throws {

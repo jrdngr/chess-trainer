@@ -27,7 +27,7 @@ extension AppState {
 
   public mutating func logEvent(_ event: AppEvent) {
     addEvent(&events, event)
-    formAtMove.add(event)
+    for (path, score) in formAtMove.add(event) { tailAppends.add(["formAtMove"] + path, score) }
   }
 
   @discardableResult
