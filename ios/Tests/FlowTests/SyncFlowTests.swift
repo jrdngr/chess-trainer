@@ -183,6 +183,24 @@ import Testing
   #expect(storage.deviceOnly.contains("sync-device.json"))
 }
 
+/// A save sync brings in is read as a save on launch is: a start from an older version
+/// arrives as the next launch would read it, stamped with this version.
+@MainActor @Test func aSyncedSaveReadsTheSameNextLaunch() async throws {
+  let cloud = Cloud()
+  var old = AppState()
+  old.pawns = 700
+  old.version = SAVE_VERSION - 1
+  let start = SyncStart(id: "old", device: "other", deviceName: "iPhone", at: 0, chosen: false, fresh: false, state: try SyncValue.of(old))
+  cloud.records[SyncRecord.start(start).id] = .start(start)
+  let storage = MemoryStorage()
+  let pad = try await device("iPad", storage: storage)
+  cloud.sync(pad)
+  let saved = try decodeSave(storage.read(SavePaths.save))
+  #expect(pad.state.version == SAVE_VERSION)
+  #expect(saved.version == SAVE_VERSION)
+  #expect(saved.pawns == pad.state.pawns)
+}
+
 /// Two devices that each played before sync: the second asks once. Taking iCloud's save keeps
 /// this device's beside it.
 @MainActor @Test func theSecondDeviceWithProgressAsksAndCanTakeICloud() async throws {

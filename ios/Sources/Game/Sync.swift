@@ -277,7 +277,9 @@ extension AppStore {
     }
     syncChoice = nil
     let replay = syncReplay(winner, syncEvents)
-    guard var next = try? replay.state.decoded(AppState.self) else { return }
+    // Read as a save is read, so a start from an older version comes in as it would on launch.
+    guard let data = try? JSONEncoder().encode(replay.state), var next = try? decodeSave(data) else { return }
+    next.version = SAVE_VERSION
     // Playbook Pro is what the App Store says on this device, not what another device's save
     // says: sync neither brings it nor takes it away.
     if state.paidUnlock && !next.paidUnlock {
