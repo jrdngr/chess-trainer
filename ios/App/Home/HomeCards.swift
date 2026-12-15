@@ -27,7 +27,8 @@ struct HomeCard<Content: View>: View {
 /// Your openings with their form: the ones most worth focusing on, then Show all.
 /// Tapping one opens it with `onOpen`, or selects it with none. `OpeningsLadder`.
 struct OpeningsLadder: View {
-  var onOpen: ((String) -> Void)?
+  /// Opens a row's page: its opening, and the side it is yours on.
+  var onOpen: ((String, ChessCore.Color) -> Void)?
   @Environment(AppStore.self) private var store
   @State private var showAll = false
 
@@ -51,7 +52,7 @@ struct OpeningsLadder: View {
             let selected = onOpen == nil && store.state.settings.selection.opening == row.node.id
               && store.state.settings.selection.color == (row.side == .w ? .w : .b)
             Button {
-              if let onOpen { onOpen(row.node.id); return }
+              if let onOpen { onOpen(row.node.id, row.side); return }
               store.update { $0.settings.selection = Selection(color: row.side == .w ? .w : .b, opening: row.node.id) }
             } label: {
               HStack(spacing: 8) {

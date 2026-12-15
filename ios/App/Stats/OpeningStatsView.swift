@@ -1,3 +1,4 @@
+import ChessCore
 import Game
 import Model
 import Shared
@@ -8,6 +9,8 @@ import SwiftUI
 struct OpeningStatsView: View {
   let tree: OpeningTree
   let node: OpeningNode
+  /// The side it is yours on, which selecting it selects too; nil leaves the side as it is.
+  let side: ChessCore.Color?
   @Binding var days: Int
   let onOpen: (String) -> Void
   let onBack: () -> Void
@@ -69,8 +72,15 @@ struct OpeningStatsView: View {
   }
 
   private var selectButton: some View {
-    let selected = store.state.settings.selection.opening == node.id
-    return Button { store.update { $0.settings.selection.opening = node.id } } label: {
+    let color: ColorChoice? = side.map { $0 == .w ? .w : .b }
+    let selection = store.state.settings.selection
+    let selected = selection.opening == node.id && (color == nil || selection.color == color)
+    return Button {
+      store.update {
+        $0.settings.selection.opening = node.id
+        if let color { $0.settings.selection.color = color }
+      }
+    } label: {
       Text(selected ? "Selected" : "Select this opening").font(.system(size: 16, weight: .semibold)).tracking(-0.16)
     }
     .buttonStyle(KeyButtonStyle(kind: selected ? .secondary : .primary, height: 50, radius: 14)).disabled(selected)

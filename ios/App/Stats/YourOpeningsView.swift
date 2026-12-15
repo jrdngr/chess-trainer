@@ -1,3 +1,4 @@
+import ChessCore
 import Game
 import Model
 import SwiftUI
@@ -8,7 +9,7 @@ import SwiftUI
 struct YourOpeningsView: View {
   let tree: OpeningTree
   @Binding var days: Int
-  let onOpen: (String) -> Void
+  let onOpen: (_ id: String, _ side: ChessCore.Color) -> Void
   @Environment(AppStore.self) private var store
 
   var body: some View {

@@ -1,4 +1,5 @@
 import Book
+import ChessCore
 import Game
 import Model
 import Shared
@@ -12,17 +13,22 @@ struct StatsView: View {
   let index: ReferenceIndex
   @Environment(AppStore.self) private var store
   @State private var openingId: String? = StatsDebug.openingId
+  /// The side the opening's page was opened from; nil when it wasn't from a side's row.
+  @State private var side: ChessCore.Color?
   @State private var days = 30
 
   var body: some View {
     Group {
       if let openingId, !openingId.isEmpty {
-        OpeningStatsView(tree: tree, node: nodeById(tree, openingId), days: $days, onOpen: { self.openingId = $0 }) {
+        OpeningStatsView(tree: tree, node: nodeById(tree, openingId), side: side, days: $days, onOpen: { self.openingId = $0 }) {
           self.openingId = nil
         }
         .id(openingId)
       } else {
-        YourOpeningsView(tree: tree, days: $days) { openingId = $0 }
+        YourOpeningsView(tree: tree, days: $days) { id, side in
+          self.side = side
+          openingId = id
+        }
       }
     }
     .task { StatsDebug.seedRound(store, tree) }
