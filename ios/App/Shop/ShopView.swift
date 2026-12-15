@@ -107,7 +107,11 @@ struct ShopView: View {
       }
     }
     .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
-    .onChange(of: selected) { if selected == nil { measured = false } }
+    .onChange(of: selected) {
+      // Another item, or none: its picture opens small.
+      fullScreen = nil
+      if selected == nil { measured = false }
+    }
     .background(Theme.background.ignoresSafeArea())
     .overlay { FlightLayer(flights: flights) }
     .coordinateSpace(name: Self.space)
