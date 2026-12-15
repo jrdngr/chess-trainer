@@ -65,6 +65,17 @@ func movesFrom(_ rep: Playbook, _ at: RepMove?, fen: String) -> [RepMove] {
   return []
 }
 
+/// Your move that `line` ends on: on that order, or where View lines lists it, under another
+/// order to the position before it.
+func moveAtLine(_ rep: Playbook, _ line: [String]) -> RepMove? {
+  if let at = nodeAtLine(rep, line) { return at }
+  guard let last = line.last else { return nil }
+  let before = Array(line.dropLast())
+  let walked = walkSan(before)
+  guard walked.moves.count == before.count, let fen = walked.fens.last else { return nil }
+  return movesFrom(rep, nodeAtLine(rep, before), fen: fen).first { $0.san == last }
+}
+
 extension AppState {
   /// Your Playbook's moves from where `line` leads on `side`, in its order: what View lines lists, from any order
   /// that reaches the same position. Empty when the line isn't legal or your Playbook has nothing there.
@@ -95,17 +106,21 @@ extension AppState {
     return out
   }
 
-  /// The moves Delete takes from an opening's page: its last move and everything after it.
+  /// The moves Delete takes from an opening's page: its last move and everything after it, under
+  /// whichever of your move orders it hangs.
   public func movesUnder(_ side: Color, _ line: [String]) -> Int {
-    guard let rep = playbookList.first(where: { $0.color == side }), let at = nodeAtLine(rep, line) else { return 0 }
+    guard let rep = playbookList.first(where: { $0.color == side }), let at = moveAtLine(rep, line) else { return 0 }
     return subtreeIds(rep, at.id).count
   }
 
   /// Delete from an opening's page, or from View lines on it: the line's last move and everything
-  /// after it, with an undo. Nothing at or before the named position of an opening you have.
+  /// after it, under whichever of your move orders it hangs, with an undo. Nothing at or before the
+  /// named position of an opening you have, on either order.
   @discardableResult
   public mutating func removeNodeAt(_ side: Color, _ line: [String]) -> PlaybookUndo? {
-    guard canDelete(side, line), let rep = playbookList.first(where: { $0.color == side }), let at = nodeAtLine(rep, line) else { return nil }
+    guard canDelete(side, line), let rep = playbookList.first(where: { $0.color == side }), let at = moveAtLine(rep, line),
+      canDelete(side, pathTo(rep, at.id).map(\.san))
+    else { return nil }
     return removeNode(rep.id, at.id)
   }
 }

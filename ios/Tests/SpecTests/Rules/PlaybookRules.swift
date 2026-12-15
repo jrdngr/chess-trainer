@@ -262,6 +262,24 @@ import Testing
     #expect(state.nextMoves(.b, line("d4 Nf6 c4 g6 Nc3 Bg7 e4 d6")) == ["f3", "Nf3"])
   }
 
+  /// Rule 7: in View lines, Delete takes the move on the board where it hangs under another move order.
+  @Test func viewLinesDeletesAMoveUnderAnotherOrder() throws {
+    var state = AppState()
+    let id = state.ensurePlaybook(.b)
+    state.addLine(id, line("d4 Nf6 c4 e6 Nc3"), .fixed(.book))
+    state.addLine(id, line("c4 e6 d4 Nf6 Nc3 Bb4 e3 O-O"), .fixed(.book))
+    let nimzo = line("d4 Nf6 c4 e6 Nc3")
+    #expect(state.nextMoves(.b, nimzo) == ["Bb4"], "listed from the other order")
+    let shown = nimzo + ["Bb4"]
+    #expect(state.movesUnder(.b, shown) == 3)
+    let removed = state.removeNodeAt(.b, shown)
+    let undo = try #require(removed)
+    #expect(state.nextMoves(.b, nimzo).isEmpty)
+    #expect(nodeAtLine(state.playbookList[0], line("c4 e6 d4 Nf6 Nc3")) != nil, "the moves before it stay")
+    state.undo(undo)
+    #expect(nodeAtLine(state.playbookList[0], line("c4 e6 d4 Nf6 Nc3 Bb4 e3 O-O")) != nil)
+  }
+
   /// Rule 8: only Sharp, Solid, Gambit and System tag an opening, down through the lines under it.
   @Test func onlyFourShelvesTag() throws {
     let tree = openingTree(bookIndex)

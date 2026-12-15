@@ -57,8 +57,8 @@ Tests: the `docs/rules/playbook.md` suite in
    an undo. It's offered only past the named position of an opening you
    have, or on lines outside all of them: an opening you have stays yours
    (see [openings for sale](families.md)). In View lines, Delete takes the
-   move on the board past the opening, by the same rule, and the board steps
-   back one move. Nothing else edits the Playbook by hand.
+   move on the board past the opening, under whichever of your move orders
+   it hangs, by the same rule, and the board steps back one move. Nothing else edits the Playbook by hand.
 8. **Tags are Sharp, Solid, Gambit and System.** An opening's tag comes from
    the picker's shelf it sits on, its own or the nearest above it; other
    shelves tag nothing. The card at the bottom shows the open opening's tag
