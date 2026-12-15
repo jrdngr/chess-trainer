@@ -34,8 +34,11 @@ Tests: the `docs/rules/past-prep.md` suite in
    quiet move first. Where your own line never falls below the material
    you had, your move lost nothing and only missed a gain: the line shown
    is the engine's best line from before your move, up to the move that
-   wins the material and on through its trade. Checkmate and draws end the run too. The X
-   ends it at any point.
+   wins the material and on through its trade. Checkmate and draws end the run too,
+   and a position on the board for the third time (the same pieces, side to
+   move, castling rights and en passant capture) is a draw like any other,
+   held draws paying (see [pawns](pawns.md) rule 10). The X ends it at any
+   point.
 4. **The book phase.** Once your prep runs out without a miss, the run is in
    the book phase for as long as the position is in the book.
 5. **A book move** is played in at least 5% of strong players' games there

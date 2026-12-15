@@ -90,6 +90,22 @@ public func applyUci(_ fen: String, _ uci: String) -> LegalMove? {
   return applyMove(fen, from: String(chars[0...1]), to: String(chars[2...3]), promotion: promo)
 }
 
+/// The moves since the last capture or pawn move.
+public func halfmoveClock(_ fen: String) -> Int {
+  let parts = fen.split(separator: " ", omittingEmptySubsequences: false)
+  return parts.count > 4 ? Int(parts[4]) ?? 0 : 0
+}
+
+/// A line's last position has now stood three times: the same pieces, side to move, castling
+/// rights and en passant capture.
+public func thirdRepetition(_ sans: [String], _ startFen: String = START_FEN) -> Bool {
+  let fens = walkSan(sans, startFen).fens
+  guard fens.count == sans.count + 1, let last = fens.last else { return false }
+  // Nothing before the last capture or pawn move can come back.
+  let key = positionKey(last)
+  return fens.suffix(halfmoveClock(last) + 1).filter { positionKey($0) == key }.count >= 3
+}
+
 /// Walk SAN moves from a start. Stops at the first illegal one.
 public func walkSan(_ sans: [String], _ startFen: String = START_FEN) -> (fens: [String], moves: [LegalMove]) {
   var fens = [startFen]

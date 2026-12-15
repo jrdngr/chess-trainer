@@ -246,7 +246,8 @@ private func finish(_ session: RunSession, _ ended: RunTally, _ how: Ending) -> 
   return (next, [.finish(Finish(how: how, ended: ended, clean: clean, stub: clean != nil && session.answers.isEmpty, answers: session.answers))])
 }
 
-/// After any move: reaching endgame rules pays once, a checkmate you gave pays, and a finished game ends the run.
+/// After any move: reaching endgame rules pays once, a checkmate you gave pays, and a finished game (a position
+/// stood three times among them) ends the run.
 private func afterMove(_ session: RunSession, _ state: RunTally) -> Step {
   var state = state
   var effects: [Effect] = []
@@ -256,7 +257,12 @@ private func afterMove(_ session: RunSession, _ state: RunTally) -> Step {
     state.extras.endgame = true
     if scoring { effects.append(earn(&state, PawnAward(.endgame, .board))) }
   }
-  let status = positionStatus(fen)
+  var status = positionStatus(fen)
+  // A position stood three times is a draw, like any other.
+  if !status.gameOver && halfmoveClock(fen) >= 8 && thirdRepetition(state.run.played) {
+    status.draw = true
+    status.gameOver = true
+  }
   let won = status.checkmate && fenTurn(fen) != state.run.color
   if won && scoring {
     let at = kingSquare(fen, fenTurn(fen)).map(PawnSource.square) ?? .board

@@ -65,6 +65,22 @@ private let ROOKS = "r1r3k1/5ppp/8/8/8/8/5PPP/R1R3K1 w - - 0 1"
     guard case .blunder(played: "h3", _, _, _, _) = step.session.ending else { Issue.record("no blunder"); return }
   }
 
+  /// Rule 3: a position on the board for the third time draws the game, the same pieces with other castling
+  /// rights aside, and a draw held from a lost ending pays.
+  @Test func aThirdRepetitionIsADraw() throws {
+    let twice = engineMove(try session(at: line("Nf3 Nf6 Ng1")), "Ng8").session
+    #expect(twice.ending == nil)
+    var thrice = try session(at: line("Nf3 Nf6 Ng1 Ng8 Nf3 Nf6 Ng1"))
+    thrice.state.extras.endgame = true
+    thrice.endgameLow = -300
+    let drawn = engineMove(thrice, "Ng8")
+    #expect(drawn.session.ending == .draw)
+    #expect(has(drawn.effects) { if case .pawns(let award) = $0 { award.event == .heldDraw } else { false } })
+    // The start's pieces stand a third time, but the first time with castling rights the rooks have since lost.
+    let rights = engineMove(try session(at: line("Nf3 Nf6 Rg1 Rg8 Rh1 Rh8 Ng1 Ng8 Nf3 Nf6 Ng1")), "Ng8").session
+    #expect(rights.ending == nil)
+  }
+
   /// Rule 3: a costly move is a blunder only when the engine's line shows why. After 1.e4 d5,
   /// 2.Qg4 drops the queen to Bxg4, so its line runs to that capture; a line that wins the pawn
   /// back, or one the best line is just as far down in, shows nothing; a mate soon is a reason.
