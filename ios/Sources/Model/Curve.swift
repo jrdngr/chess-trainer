@@ -40,24 +40,27 @@ public func curveHoles(_ reps: [Playbook], _ index: ReferenceIndex, tree: Openin
   for rep in reps where !rep.nodes.isEmpty {
     let region = tree.flatMap { t in scope.flatMap { $0.depth > 0 ? (tree: t, node: $0) : nil } }
     let holes = findHoles(rep, index, GrowthOptions(minShare: DEFAULT_MIN_SHARE, maxPly: CURVE_MAX_PLY, region: region))
-    // Where a line just stops, its most played reply is where it goes on; the others leave it.
-    var stops: [String: String] = [:]
-    for hole in holes where !hole.path.isEmpty {
-      guard let id = hole.nodeId, !childrenOf(rep, id).contains(where: { !childrenOf(rep, $0.id).isEmpty }) else { continue }
-      let best = stops[id].flatMap { san in holes.first { $0.nodeId == id && $0.san == san } }
-      if best.map({ hole.share > $0.share }) ?? true { stops[id] = hole.san }
-    }
     // Growth stays inside the openings you have: anything else is bought, not grown.
     let lines = leafLines(rep).map(\.sans)
     let owned = openingList(rep.color).filter { opening in lines.contains { opening.holds($0) } }
-    for hole in holes {
+    let kept = holes.compactMap { hole -> (hole: Hole, reach: Double, end: (ply: Int, name: String))? in
       let reach = hole.reach * hole.share / 100
-      guard reach >= CURVE_MIN_REACH else { continue }
+      guard reach >= CURVE_MIN_REACH else { return nil }
       let line = hole.path + [hole.san]
-      guard owned.contains(where: { $0.roots.contains { line.count > $0.count && line.starts(with: $0) } }) else { continue }
-      guard let end = namedEnd(index, line), end.ply >= line.count else { continue }
+      guard owned.contains(where: { $0.roots.contains { line.count > $0.count && line.starts(with: $0) } }) else { return nil }
+      guard let end = namedEnd(index, line), end.ply >= line.count else { return nil }
+      return (hole, reach, end)
+    }
+    // Where a line just stops, its most played hole is where it goes on; the others leave it.
+    var stops: [String: Hole] = [:]
+    for (hole, _, _) in kept where !hole.path.isEmpty {
+      guard let id = hole.nodeId, !childrenOf(rep, id).contains(where: { !childrenOf(rep, $0.id).isEmpty }) else { continue }
+      if stops[id].map({ hole.share > $0.share }) ?? true { stops[id] = hole }
+    }
+    for (hole, reach, end) in kept {
+      let line = hole.path + [hole.san]
       out.append(Gap(
-        kind: hole.nodeId.flatMap { stops[$0] } == hole.san ? .tooShort : .noAnswer, playbookId: rep.id, color: rep.color, hole: hole,
+        kind: hole.nodeId.flatMap { stops[$0]?.san } == hole.san ? .tooShort : .noAnswer, playbookId: rep.id, color: rep.color, hole: hole,
         importance: reach, name: deepestName(index, line)?.name ?? end.name, missing: max(1, (end.ply - line.count + 1) / 2)))
     }
   }

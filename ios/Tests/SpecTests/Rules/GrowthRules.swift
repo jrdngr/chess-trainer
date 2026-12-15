@@ -70,6 +70,19 @@ private func morra() -> (AppState, String) {
     #expect(found.allSatisfy { $0.importance == $0.hole.reach * $0.hole.share / 100 })
   }
 
+  /// Rule 1: where a line stops, its most played hole is too short, though the most played reply
+  /// there (the London's 3...Nf6, past the named opening) is no hole.
+  @Test func aLineThatStopsIsTooShortAtItsMostPlayedHole() throws {
+    let tree = openingTree(bookIndex)
+    let stop = line("d4 d5 Bf4")
+    let replies = popularReplies(bookIndex, try #require(walkSan(stop).fens.last), GAP_SHARE)
+    let there = curveHoles([rep(.w, ["d4 d5 Bf4"])], bookIndex, tree: tree).filter { $0.path == stop }
+    let first = try #require(there.first)
+    #expect(replies.first?.san != first.hole.san)
+    #expect(first.kind == .tooShort && curveLevel(first) == 0)
+    #expect(there.dropFirst().allSatisfy { $0.kind == .noAnswer && $0.share <= first.share })
+  }
+
   /// Rule 3: a hole's level is the opponent's move number at it when that is 1 or 2, else 0.
   @Test func levelsByTheOpponentsMove() throws {
     let tree = openingTree(bookIndex)

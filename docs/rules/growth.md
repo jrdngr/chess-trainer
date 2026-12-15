@@ -17,8 +17,8 @@ at a hole), `prepRanOut`
    A reply your Playbook answers under one move order is answered at that
    position under every order. Holes are ranked by that last number, most
    met first. Where a line just
-   stops, its most played reply is "too short"; every other hole is "no
-   answer yet". (The older gap list, `gaps`, still names a line that stops
+   stops, its most played hole is "too short", even where a more played
+   reply there is no hole; every other hole is "no answer yet". (The older gap list, `gaps`, still names a line that stops
    as one gap at its most played reply; Grow here uses it.)
 2. **A run reaches at most one hole.** That is the first time it is your
    turn with no move of yours. Your prep must have been followed without a
