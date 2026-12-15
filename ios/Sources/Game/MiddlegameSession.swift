@@ -28,7 +28,7 @@ public final class MiddlegameSession {
   @ObservationIgnored private var upcoming: (color: ChessCore.Color, trail: [String], run: RunModel?)?
   /// The drawn card is on the board but its handoff isn't built yet: the run takes over once it is.
   @ObservationIgnored private var dealtEarly = false
-  /// A run couldn't start: what to say.
+  /// A run couldn't start, the first or one drawn from the deck: what to say. The mode is left for Home.
   @ObservationIgnored public var onFail: ((_ message: String) -> Void)?
   @ObservationIgnored private var job: Task<Void, Never>?
 
@@ -61,8 +61,7 @@ public final class MiddlegameSession {
     }),
       !line.sans.isEmpty
     else {
-      services.emit(.toast("No line to play out here"))
-      onFail?("No line to play out here")
+      fail("No line to play out here")
       return nil
     }
     options.color = line.color == .w ? .w : .b
@@ -82,9 +81,8 @@ public final class MiddlegameSession {
           middlegame: drawn.options, handoff: handoff, prefs: drawn.prefs, selection: drawn.selection,
           store: self.store, tree: self.tree, index: self.index, engine: engine)
       else {
-        self.services.emit(.toast("This line couldn't be played out"))
-        self.onFail?("This line couldn't be played out")
         then(nil)
+        self.fail("This line couldn't be played out")
         return
       }
       then(run)
@@ -118,14 +116,7 @@ public final class MiddlegameSession {
     upcoming = (drawn.line.color, trail(drawn.line.sans), nil)
     build(drawn) { [weak self] run in
       guard let self, self.upcoming != nil else { return }
-      guard let run else {
-        self.upcoming = nil
-        if self.dealtEarly {
-          self.dealtEarly = false
-          self.building = nil
-        }
-        return
-      }
+      guard let run else { return }
       self.upcoming?.run = run
       if self.dealtEarly { self.dealt() }
     }
@@ -148,6 +139,15 @@ public final class MiddlegameSession {
     building = nil
     model = run
     run.start(dealt: true)
+  }
+
+  /// No run to start: nothing waits for one, and the mode is left with a toast saying why.
+  private func fail(_ message: String) {
+    upcoming = nil
+    dealtEarly = false
+    building = nil
+    services.emit(.toast(message))
+    onFail?(message)
   }
 
   /// The opening the line is in, as the wait names it.

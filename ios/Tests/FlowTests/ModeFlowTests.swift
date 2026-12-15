@@ -120,6 +120,26 @@ import Testing
   }
 }
 
+/// Middlegame rule 12: with no next line to draw from the deck, the mode goes back Home with a toast, as when
+/// the first run can't start.
+@MainActor @Test func middlegameGoesHomeWhenTheDeckHasNoLine() async throws {
+  try await headless { app in
+    onboard(app)
+    try await app.openMiddlegame()
+    await app.endRound()
+    app.store.update { state in
+      for id in state.playbooks.keys {
+        state.playbooks[id]?.rootChildren = []
+        state.playbooks[id]?.nodes = [:]
+      }
+    }
+    _ = app.takeSignals()
+    try await app.next()
+    #expect(app.screen == .home)
+    #expect(app.takeSignals().contains(.toast("No line to play out here")))
+  }
+}
+
 /// Middlegame rule 13: a blunder pauses the game instead of ending it. Swiping the deck down plays on, and
 /// Middlegame's record, counted at the blunder, doesn't move again.
 @MainActor @Test func middlegameKeepsPlayingPastABlunder() async throws {

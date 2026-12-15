@@ -28,10 +28,10 @@ struct MiddlegameView: View {
     .task {
       guard session == nil else { return }
       let made = MiddlegameSession(store: store, tree: tree, index: index)
-      // No line to play out: back Home, with the toast saying why.
-      made.onFail = { [weak made] message in
+      // No run to start, the first or the next from the deck: back Home, with the toast saying why.
+      made.onFail = { message in
         toasts.show(message)
-        if made?.model == nil { exit() }
+        exit()
       }
       session = made
       made.start()

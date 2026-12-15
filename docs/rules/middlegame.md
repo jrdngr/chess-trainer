@@ -46,7 +46,9 @@ Tests: the `docs/rules/middlegame.md` suite in
     Play ([play screen](play-screen.md) rule 6). There is no end screen.
     Flicking a card up draws the next line. Its handoff is
     built while the card is dealt, and the screen waits if the handoff
-    isn't ready when the card lands.
+    isn't ready when the card lands. With no line to draw, or a handoff
+    that can't be built, the mode goes back Home with a toast saying why,
+    as when the first run can't start.
 13. **A blunder doesn't end the game.** Swipe the deck down to keep
     playing, as in Play. Middlegame's record was counted at the blunder,
     and nothing after it scores. The app bar says "Blunder on move N" in

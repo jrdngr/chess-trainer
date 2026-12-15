@@ -335,6 +335,8 @@ public final class HeadlessApp: SignalSink {
     guard state.owns(.middlegame) else { throw Failure.notHere("Middlegame is locked: it is in the Pawn Shop") }
     closeModes()
     let session = MiddlegameSession(store: store, tree: tree, index: index)
+    // No run to start: back Home, as the app goes.
+    session.onFail = { [weak self] _ in self?.closeModes() }
     middlegame = session
     session.start()
     await idle()
