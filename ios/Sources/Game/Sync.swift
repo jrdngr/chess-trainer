@@ -295,21 +295,16 @@ extension AppStore {
     next.version = SAVE_VERSION
     // Playbook Pro is what the App Store says on this device, not what another device's save
     // says: sync neither brings it nor takes it away.
+    // Until StoreKit has checked, Pro the events bring stays: this device may own it too.
     if state.paidUnlock && !next.paidUnlock {
       next.credit(.unlock, transaction: state.credited.subtracting(next.credited).sorted().first ?? "sync")
     } else if !state.paidUnlock && next.paidUnlock {
-      next.withdrawPro()
+      if proChecked { next.withdrawPro() } else { proFromSync = true }
     }
     next.holdToUnlocks()
     // The run's Random styles were drawn here and aren't saved.
     next.drawnStyles = state.drawnStyles
-    if next != state {
-      state = next
-      if let data = try? JSONEncoder().encode(state) {
-        try? storage.write(SavePaths.save, data)
-        syncBase = try? SyncValue(json: data)
-      }
-    }
+    adopt(next)
     let unseen = replay.skipped.filter { $0.event.device == syncDevice.id && !ledger.noticed.contains($0.event.id) }
     if !unseen.isEmpty {
       ledger.refunds = (ledger.refunds ?? []) + unseen
@@ -319,6 +314,30 @@ extension AppStore {
     ledger.replayed = replayKey(ledger)
     self.ledger = ledger
     writeLedger()
+  }
+
+  /// The save becomes `next` without an event: what sync made, or this device's Pro put right.
+  private func adopt(_ next: AppState) {
+    guard next != state else { return }
+    state = next
+    if let data = try? JSONEncoder().encode(state) {
+      try? storage.write(SavePaths.save, data)
+      syncBase = try? SyncValue(json: data)
+    }
+  }
+
+  /// StoreKit has checked, this launch, whether this device owns Playbook Pro. Pro that sync
+  /// brought in before then goes when it doesn't, as sync would have taken it.
+  public func finishProCheck(owned: Bool) {
+    proChecked = true
+    guard proFromSync else { return }
+    proFromSync = false
+    settleSaves()
+    guard !(owned && !dev.ignoreStoreUnlock), ledger != nil else { return }
+    var next = state
+    next.withdrawPro()
+    next.holdToUnlocks()
+    adopt(next)
   }
 
   /// The player's answer: keep this device's progress (it becomes the save every device

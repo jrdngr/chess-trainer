@@ -20,15 +20,18 @@ extension AppState {
   /// A purchase from the App Store, credited once per transaction: the unlock makes the
   /// feature tree and the endgame families yours (not openings), and doubles every pawn earned.
   /// An unlock seen again still grants every feature, so items added to the tree later come with
-  /// it. The side picker starts on Either, as when bought with pawns. Returns whether it was credited.
+  /// it. The side picker starts on Either, as when bought with pawns, unless the log shows it was
+  /// yours before (Pro credited, on this device or another): then the side stays as it is.
+  /// Returns whether it was credited.
   @discardableResult
   public mutating func credit(_ product: CashProduct, transaction: String) -> Bool {
     let fresh = credited.insert(transaction).inserted
     if product == .unlock {
       paidUnlock = true
+      let hadSides = events.contains { ($0.kind == "cash" && $0.picked == product.rawValue) || ($0.kind == "buy" && $0.picked == "sidePicker") }
       for item in UNLOCK_ITEMS where unlocked.insert(item.id).inserted {
         cashUnlocked.insert(item.id)
-        if item.feature == .sidePicker { settings.selection.color = .either }
+        if item.feature == .sidePicker && !hadSides { settings.selection.color = .either }
       }
       syncEndgameFamilies()
     }
@@ -48,12 +51,13 @@ extension AppState {
   }
 
   /// Playbook Pro goes: the features only it gave and the 2x pawns. Features bought with pawns
-  /// stay. Returns whether it had anything to take.
+  /// stay, also when another device's Pro gave them too. Returns whether it had anything to take.
   @discardableResult
   public mutating func withdrawPro() -> Bool {
     guard paidUnlock || !cashUnlocked.isEmpty else { return false }
     paidUnlock = false
-    unlocked.subtract(cashUnlocked)
+    let bought = Set(events.filter { $0.kind == "buy" }.compactMap(\.picked))
+    unlocked.subtract(cashUnlocked.subtracting(bought))
     cashUnlocked = []
     holdToUnlocks()
     syncEndgameFamilies()

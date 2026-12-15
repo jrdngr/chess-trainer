@@ -49,6 +49,8 @@ rules 5 (the notice) and 6 to 11 on a device in `Tests/FlowTests/SyncFlowTests.s
 10. **Playbook Pro stays with its device.** Pro comes from the App Store on
     each device. Sync never brings it to a device that doesn't have it, and
     never takes it from one that does. Pawns earned with it still add up.
+    Until the App Store's first check of a launch has finished, Pro another
+    device's events bring in stays; it goes then if the check doesn't find it.
 11. **Store and test builds sync apart.** App Store builds sync in the
     `AppStore` zone; test builds (TestFlight, Xcode) in `Playbook`, the zone
     every build used before. A save that moves to another zone starts sync

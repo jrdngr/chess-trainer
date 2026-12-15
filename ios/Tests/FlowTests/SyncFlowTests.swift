@@ -16,9 +16,10 @@ import Testing
   }
 }
 
-/// A device that has played: a save from before sync, with `pawns`.
+/// A device that has played: a save from before sync, with `pawns`. `checked` is StoreKit's
+/// first check of the launch done, finding no Playbook Pro.
 @MainActor private func device(
-  _ name: String, pawns: Int? = nil, storage: MemoryStorage = MemoryStorage(), backgroundSaves: Bool = false
+  _ name: String, pawns: Int? = nil, storage: MemoryStorage = MemoryStorage(), backgroundSaves: Bool = false, checked: Bool = true
 ) async throws -> AppStore {
   if let pawns {
     var state = AppState()
@@ -28,6 +29,7 @@ import Testing
   }
   let store = AppStore(storage: storage, deviceName: name, backgroundSaves: backgroundSaves)
   await store.load(book: nil)
+  if checked { store.finishProCheck(owned: false) }
   return store
 }
 
@@ -320,6 +322,81 @@ import Testing
   #expect(!pad.state.paidUnlock)
   #expect(!pad.state.unlocked.contains { id in UNLOCK_ITEMS.contains { $0.id == id } })
   #expect(pad.state.pawns == phone.state.pawns)
+}
+
+/// Sync rule 10: a new device that owns Pro hears from iCloud before StoreKit has checked. Pro
+/// stays until the check, and crediting it then changes nothing on the other device.
+@MainActor @Test func proWaitsForTheStoreCheck() async throws {
+  let cloud = Cloud()
+  let phone = try await device("iPhone", pawns: 700)
+  #expect(phone.credit(.unlock, transaction: "1", bought: true))
+  phone.update { $0.settings.selection.color = .b }
+  cloud.sync(phone)
+  let pad = try await device("iPad", checked: false)
+  cloud.sync(pad)
+  #expect(pad.state.paidUnlock)
+  pad.credit(.unlock, transaction: "1", bought: false)
+  pad.finishProCheck(owned: true)
+  pad.update { $0.earn(10) }
+  cloud.sync(pad)
+  cloud.sync(phone)
+  #expect(pad.state.paidUnlock)
+  #expect(phone.state.settings.selection.color == .b)
+  #expect(phone.state.pawns == 710)
+}
+
+/// Sync rule 10: Pro another device's events brought in before StoreKit checked goes once the
+/// check finds this device doesn't own it.
+@MainActor @Test func proFromSyncGoesWhenTheCheckFindsNone() async throws {
+  let cloud = Cloud()
+  let phone = try await device("iPhone", pawns: 700)
+  #expect(phone.credit(.unlock, transaction: "1", bought: true))
+  cloud.sync(phone)
+  let pad = try await device("iPad", checked: false)
+  cloud.sync(pad)
+  pad.finishProCheck(owned: false)
+  #expect(!pad.state.paidUnlock)
+  #expect(!pad.state.unlocked.contains { id in UNLOCK_ITEMS.contains { $0.id == id } })
+  cloud.sync(pad)
+  cloud.sync(phone)
+  #expect(phone.state.paidUnlock)
+}
+
+/// Shop rule 5: Pro bought later on a device whose save had the side picker through another
+/// device's Pro leaves every device's side as it was.
+@MainActor @Test func proBoughtLaterKeepsTheSide() async throws {
+  let cloud = Cloud()
+  let phone = try await device("iPhone", pawns: 700)
+  #expect(phone.credit(.unlock, transaction: "1", bought: true))
+  phone.update { $0.settings.selection.color = .b }
+  cloud.sync(phone)
+  let pad = try await device("iPad")
+  cloud.sync(pad)
+  #expect(!pad.state.paidUnlock)
+  #expect(pad.credit(.unlock, transaction: "2", bought: true))
+  cloud.sync(pad)
+  cloud.sync(phone)
+  #expect(phone.state.settings.selection.color == .b)
+}
+
+/// Shop rule 5: a feature bought with pawns on one device stays when Pro, which gave it on
+/// another, is taken off.
+@MainActor @Test func aFeatureBoughtWithPawnsOutlastsAnotherDevicesPro() async throws {
+  let cloud = Cloud()
+  let phone = try await device("iPhone", pawns: 700)
+  let pad = try await device("iPad")
+  cloud.sync(phone)
+  cloud.sync(pad)
+  pad.update { $0.buy("sidePicker") }
+  try await Task.sleep(for: .milliseconds(5))
+  #expect(phone.credit(.unlock, transaction: "1", bought: true))
+  cloud.sync(phone)
+  cloud.sync(pad)
+  cloud.sync(phone)
+  #expect(!pad.state.paidUnlock)
+  #expect(pad.state.unlocked == ["sidePicker"])
+  #expect(pad.state.pawns == 650)
+  #expect(phone.state.pawns == 650)
 }
 
 /// Sync rule 11: a save that moves to another iCloud zone starts sync over, so nothing it took in

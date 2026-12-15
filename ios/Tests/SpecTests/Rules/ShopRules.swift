@@ -145,6 +145,17 @@ private func state(pawns: Int, owning: [String] = []) -> AppState {
     fresh.holdToUnlocks()
     fresh.credit(.unlock, transaction: "9")
     #expect(fresh.settings.selection.color == .either, "the side picker starts on Either")
+    fresh.revoke(.unlock, transaction: "9")
+    fresh.credit(.unlock, transaction: "10")
+    #expect(fresh.settings.selection.color == .w, "Pro credited before: the side stays")
+
+    // Another device's Pro listed the side picker too: the pawns paid for it here still count.
+    var merged = state(pawns: 100)
+    _ = merged.buy("sidePicker")
+    merged.credit(.unlock, transaction: "1")
+    merged.cashUnlocked.insert("sidePicker")
+    merged.withdrawPro()
+    #expect(merged.owns(.sidePicker))
   }
 
   /// Rule 4: a lens draws its first part; each upgrade adds its own.

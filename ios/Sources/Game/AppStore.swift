@@ -81,6 +81,11 @@ public final class AppStore {
   @ObservationIgnored public var syncRestart = false
   /// Something new for iCloud: the app sends it.
   @ObservationIgnored public var syncChanged: (() -> Void)?
+  /// StoreKit has finished its first check of this launch: until then this device's Playbook Pro
+  /// isn't known, and sync leaves Pro another device's events bring in.
+  @ObservationIgnored var proChecked = false
+  /// Sync brought in Pro this device hadn't before StoreKit checked.
+  @ObservationIgnored var proFromSync = false
   /// The iCloud zone this build syncs in, set before loading; nil leaves sync as it is.
   @ObservationIgnored public var syncZone: String?
 

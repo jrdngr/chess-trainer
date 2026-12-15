@@ -66,9 +66,10 @@ suite in `Tests/SpecTests/Rules/ShopRules.swift`.
    counter in games. Each App Store
    transaction is credited once;
    an unlock seen again still grants items added to the tree since. The
-   unlock starts the side picker on Either, as buying it does. A refunded
-   unlock takes back the features only it gave; features bought with pawns
-   stay. In an App Store build, Pro the App Store doesn't list as owned is
+   unlock starts the side picker on Either, as buying it does, unless the
+   log shows Pro credited before (on any device), when the side stays as it
+   is. A refunded unlock takes back the features only it gave; features
+   bought with pawns stay, also when another device's Pro gave them too. In an App Store build, Pro the App Store doesn't list as owned is
    taken off the save on each launch, as a refund is; only a finished check
    takes it off. A transaction is finished with the App
    Store only once its credit is saved, so one that wasn't comes back.

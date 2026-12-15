@@ -61,6 +61,7 @@ final class CashStore {
       if result.unsafePayloadValue.productID == CashProduct.unlock.rawValue { listed = true }
       await handle(result, bought: false)
     }
+    store?.finishProCheck(owned: listed)
     if !listed, !BuildSpace.isTest, let store, store.state.paidUnlock || !store.state.cashUnlocked.isEmpty {
       store.revoke(.unlock, transaction: "not owned")
     }
