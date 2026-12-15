@@ -271,13 +271,18 @@ extension AppStore {
   }
 
   /// Follow the winning start and replay every event on it. While this device is on its own
-  /// start and has progress there, another device's start takes over only when the player says so.
+  /// start and has progress there, another device's start with progress takes over only when the
+  /// player says so; one without progress gives way to this device's save.
   func resolveSync() {
     settleSaves()
     guard var ledger, let winner = winningStart(ledger.starts) else { return }
     if winner.id != ledger.current {
       let current = ledger.starts.first { $0.id == ledger.current }
       if let current, current.device == syncDevice.id, hasProgress(state), !winner.chosen {
+        if let theirs = try? syncReplay(winner, syncEvents).state.decoded(AppState.self), !hasProgress(theirs) {
+          addStart(chosen: true)
+          return resolveSync()
+        }
         syncChoice = SyncChoice(device: syncDevice.name, other: winner.deviceName)
         return
       }

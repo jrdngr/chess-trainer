@@ -35,9 +35,11 @@ rules 5 (the notice) and 6 to 11 on a device in `Tests/FlowTests/SyncFlowTests.s
    the player's Apple ID.
 7. **A device that has played asks once.** When this device is on its own start,
    has progress there (even if the start was fresh), and another device's start
-   wins, the player picks: keep this device's progress (it
+   wins with progress of its own, the player picks: keep this device's progress (it
    becomes a chosen start every device follows) or take iCloud's (this device's
-   save is kept beside it as `playbook-before-sync-<time>.json`).
+   save is kept beside it as `playbook-before-sync-<time>.json`). When the
+   winning start has no progress, with its events, this device's save becomes
+   the chosen start without asking.
 8. **A reset reaches every device.** Starting the save over makes a chosen,
    fresh start.
 9. **One save.** A device syncs its one save. Records an older version made

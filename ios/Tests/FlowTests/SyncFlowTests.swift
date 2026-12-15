@@ -234,6 +234,24 @@ import Testing
   #expect(phone.state.pawns == 710)
 }
 
+/// A device that played doesn't ask about a device that never did, even one that started
+/// syncing first: its progress becomes the save every device follows.
+@MainActor @Test func aDeviceThatNeverPlayedIsNotAChoice() async throws {
+  let cloud = Cloud()
+  let phone = try await device("iPhone")
+  cloud.sync(phone)
+  try await Task.sleep(for: .milliseconds(5))
+  let pad = try await device("iPad")
+  pad.update { $0.earn(30) }
+  cloud.sync(pad)
+  #expect(pad.syncChoice == nil)
+  #expect(pad.state.pawns == 30)
+  cloud.sync(pad)
+  cloud.sync(phone)
+  #expect(phone.syncChoice == nil)
+  #expect(phone.state.pawns == 30)
+}
+
 /// Keeping this device's progress makes it the save every device follows.
 @MainActor @Test func keepingThisDevicesProgressWinsEverywhere() async throws {
   let cloud = Cloud()
