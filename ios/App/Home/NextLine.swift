@@ -32,12 +32,12 @@ struct NextLine: View {
     return nil
   }
 
-  /// The Next opening, kept until the Playbook, the games or the form change.
+  /// The Next opening, kept until the Playbook, the games, the form, the openings off or the levels open change.
   private var next: MapNode? {
     let state = store.state
     let key = state.playbookList.map { "\($0.id):\($0.nodes.count)" }.joined(separator: ",")
       + "|\(lastAddedAt(state.playbookList))|\(state.games.count)|\(state.form.stamp)|\(state.formAtMove.stamp)"
-      + "|\(state.owns(.sidePicker))"
+      + "|\(state.owns(.sidePicker))|\(state.families.off.sorted())|\(state.playGamesPlayed)|\(state.levelsOpened.sorted())"
     return memo.get(key) { nextMapNode(state, tree) }
   }
 }
