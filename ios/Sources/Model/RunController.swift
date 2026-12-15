@@ -545,6 +545,14 @@ public func playOn(_ session: RunSession, _ judged: Judgement) -> Step {
   return afterMove(session, playYours(session.state, judged.san))
 }
 
+/// The game makes the streak's day: you played a move of your own in it (a blunder that ended it
+/// counts), and its prep was completed (Middlegame asks none).
+public func makesStreakDay(_ session: RunSession) -> Bool {
+  var blundered = false
+  if case .blunder = session.ending { blundered = true }
+  return (session.state.moves > 0 || blundered) && (session.middlegame || session.prepStatus == .complete)
+}
+
 /// Your prep as Consistency counts it: one that asked nothing counts as none (nil).
 public func milestonePrep(_ session: RunSession) -> PrepStatus? {
   session.middlegame || (session.prepStatus == .complete && session.answers.isEmpty) ? nil : session.prepStatus

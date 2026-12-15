@@ -1005,8 +1005,7 @@ public final class RunModel {
     before = handoff != nil ? store.state.middlegame : store.state.runRecord
     let line = f.ended.run.played
     let counted = f.ended.moves
-    // The streak's day comes from a game whose prep was completed; Middlegame asks no prep.
-    if handoff != nil || session.prepStatus == .complete { store.finishedGame() }
+    if makesStreakDay(session) { store.finishedGame() }
     // An endgame result that slipped away is kept for Endgame mode, from the position before the move.
     let given = endgameGivenAway(f.how, fen: f.ended.run.fen, name: openingName(tree, f.ended.run.openingId), at: Env.now())
     // Built before the update: reading the store inside its own update is an exclusivity crash.

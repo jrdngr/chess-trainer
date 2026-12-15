@@ -423,6 +423,17 @@ import Testing
   }
 }
 
+/// A gap run ended before a move of your own doesn't make the streak's day, though its prep is complete.
+@MainActor @Test func aRunEndedBeforeYourFirstMovePaysNoStreak() async throws {
+  try await headless { app in
+    try englishGapDue(app)
+    await app.openPlay()
+    #expect(app.run?.session.prepStatus == .complete)
+    await app.endRound()
+    #expect(app.state.pawnStreak.days == 0 && app.store.streakWaiting == 0)
+  }
+}
+
 /// A Drill run on the Ruy Lopez, e4 e5 Nf3 Nc6 Bb5, with every move known well and no answer
 /// past it: growth is due at the end of the prep.
 @MainActor private func ruyLopezWithGrowthDue(_ app: HeadlessApp) async throws {

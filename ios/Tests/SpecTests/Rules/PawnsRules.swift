@@ -161,6 +161,18 @@ private func prepPlayed(_ times: [Double]) throws -> RunSession {
     #expect(state.pawnStreak.days == 1)
   }
 
+  /// Rule 5: in Play, the day comes from a game whose prep you completed and that has a move of your own in it.
+  @Test func theStreakNeedsACompletedPrepAndAMoveOfYourOwn() throws {
+    let played = try prepPlayed([1, 1, 1])
+    #expect(!makesStreakDay(played), "the prep isn't complete yet")
+    let complete = prepRanOut(played, bookIndex).session
+    #expect(makesStreakDay(complete))
+    let atOnce = prepRanOut(try session(at: line("e4 e5 Nf3 Nc6 Bb5 a6")), bookIndex).session
+    #expect(atOnce.prepStatus == .complete && !makesStreakDay(atOnce), "complete, with no move of yours")
+    let bad = Judgement(san: "Bxa6", ok: false, lost: 300, best: "Ba4", before: 0, after: -300, moment: false, found: false, reply: nil)
+    #expect(makesStreakDay(judgedMove(atOnce, ctx, bad, 1, 0).session), "a first move that blunders is a move of yours")
+  }
+
   /// Rule 11: the App Store unlock doubles the streak and the ring's promise; pawns alone don't, and a refund ends it.
   @Test func theUnlockDoublesPawns() {
     let noon = 1_790_000_000_000.0
