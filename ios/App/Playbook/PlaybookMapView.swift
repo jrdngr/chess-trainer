@@ -374,6 +374,8 @@ private struct MapNodeView: View {
   var picked = false
   /// This opening being bought.
   var purchase: Purchase? = nil
+  /// Counts the purchases done here: the disc pops once for each.
+  @State private var pops = 0
 
   private var isNext: Bool { if case .next = node.state { return true } else { return false } }
   private var top: Bool { node.line.count == 1 }
@@ -450,7 +452,8 @@ private struct MapNodeView: View {
           .padding(-4)
       }
     }
-    .keyframeAnimator(initialValue: 1.0, trigger: purchase?.done == true) { view, scale in view.scaleEffect(scale) } keyframes: { _ in
+    .onChange(of: purchase?.done == true) { _, done in if done { pops += 1 } }
+    .keyframeAnimator(initialValue: 1.0, trigger: pops) { view, scale in view.scaleEffect(scale) } keyframes: { _ in
       CubicKeyframe(1.18, duration: 0.14)
       CubicKeyframe(1, duration: 0.18)
     }
