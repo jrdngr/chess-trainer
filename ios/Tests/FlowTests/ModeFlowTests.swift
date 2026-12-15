@@ -52,6 +52,21 @@ import Testing
   }
 }
 
+/// Endgames: a Hold Draw asks only for the draw: a win you let go back to a draw plays on.
+@MainActor @Test func aHoldDrawPlaysOnWhenAWinGoesBackToADraw() async throws {
+  try await headless { app in
+    onboard(app)
+    try app.openEndgames()
+    app.store.update { $0.endgames.save(SavedEndgame(id: "hold", fen: "4k3/8/8/8/8/8/4P3/3RK3 w - - 0 1", goal: .hold, name: "Test", at: 0)) }
+    let id = try #require(app.state.endgames.entries.first { $0.fen?.hasPrefix("4k3/8/8/8/8/8/4P3/3RK3") == true }).id
+    try await app.playEnding(id)
+    try await app.move("Rd7")
+    let game = try #require(app.endgame?.game)
+    #expect(game.outcome == nil)
+    #expect(game.moves == ["Rd7", "Kxd7"])
+  }
+}
+
 /// Middlegame: one of your lines is played out to a middlegame for you, then the run is yours from there.
 @MainActor @Test func middlegameHandsOverAfterYourLine() async throws {
   try await headless { app in

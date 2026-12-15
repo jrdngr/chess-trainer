@@ -124,8 +124,7 @@ public final class EndgameGame {
     let over = status.checkmate || status.draw
     if let judged {
       evalCp = judged.after
-      if !judged.ok && !over {
-        let slip = judged.exact ?? ResultSlip(from: resultOf(color, judged.before), to: resultOf(color, judged.after))
+      if !over, let slip = endgameRoundSlip(entry.goal, color, judged) {
         end(.failure(text: slipText(slip.from, slip.to) ?? "Gave it away"))
         return
       }

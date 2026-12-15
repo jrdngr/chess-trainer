@@ -25,7 +25,9 @@ Play run are in [past prep](past-prep.md).
    - A pawn promoted to a queen wins while the win still stands; another
      piece doesn't count.
    - Every move is judged by the endgame rules (see [past prep](past-prep.md)
-     rule 8), whatever the material.
+     rule 8), whatever the material. In a Hold Draw, a move fails only when
+     the result after it is below a draw: a win the engine hands you may go
+     back to a draw.
    - Holding for the mission's moves holds.
    - A Win still going after 50 of your moves is out of moves.
 5. **Each position has its own schedule, in Endgame rounds.** A success

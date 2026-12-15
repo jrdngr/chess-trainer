@@ -63,6 +63,17 @@ public func judgeEndgame(
   return EvalVerdict(ok: !slipped || lost <= BLUNDER_LIMIT, lost: lost)
 }
 
+/// The slip that ends an Endgame round after a judged move of yours; nil when
+/// the round plays on. A Hold Draw asks only for the draw, so there a move
+/// fails only when the result after it is below a draw: a win the engine gave
+/// you and you let go back to a draw still holds.
+public func endgameRoundSlip(_ goal: EndgameGoal, _ color: Color, _ judged: Judgement) -> ResultSlip? {
+  guard !judged.ok else { return nil }
+  let slip = judged.exact ?? ResultSlip(from: resultOf(color, judged.before), to: resultOf(color, judged.after))
+  if goal == .hold && slip.to >= .draw { return nil }
+  return slip
+}
+
 /// Judge a move past the prep in the position `fen`: by its result in an
 /// endgame, by the blunder line before that. `exact` results, or a game that
 /// has `reached` an endgame, put any position under the endgame rules.

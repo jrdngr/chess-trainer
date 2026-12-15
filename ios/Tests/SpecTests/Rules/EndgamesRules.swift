@@ -170,6 +170,23 @@ private func coordsOf(_ square: String) -> (Int, Int) {
       "a Win of any mission is out of moves after 50 of yours")
   }
 
+  /// Rule 4: a Hold Draw fails a move only below a draw; a Win fails any result given away.
+  @Test func aHoldDrawFailsOnlyBelowADraw() {
+    func judged(_ before: Double, _ after: Double, exact: ResultSlip? = nil) -> Judgement {
+      let verdict = judgeEndgame(.w, before, after, exact: exact.map { ($0.from, $0.to) })
+      return Judgement(san: "Kd2", ok: verdict.ok, lost: verdict.lost, best: "Rd8", before: before, after: after,
+        moment: false, found: false, reply: nil, exact: exact)
+    }
+    let winToDraw = judged(900, 0)
+    #expect(endgameRoundSlip(.hold, .w, winToDraw) == nil, "a win handed over by the engine may go back to a draw")
+    #expect(endgameRoundSlip(.win, .w, winToDraw) == ResultSlip(from: .win, to: .draw))
+    #expect(endgameRoundSlip(.hold, .w, judged(900, -900)) == ResultSlip(from: .win, to: .loss))
+    #expect(endgameRoundSlip(.hold, .w, judged(0, -900)) == ResultSlip(from: .draw, to: .loss))
+    let exactWinToDraw = judged(900, 0, exact: ResultSlip(from: .win, to: .draw))
+    #expect(endgameRoundSlip(.hold, .w, exactWinToDraw) == nil)
+    #expect(endgameRoundSlip(.win, .w, exactWinToDraw) == ResultSlip(from: .win, to: .draw))
+  }
+
   /// Rule 8: first clear, first mission and mastery each pay once; mastery takes 3 days in a row.
   @Test func bountiesPayOnce() {
     let queen = ENDGAME_LIBRARY.first { $0.id == "mate-queen" }!
