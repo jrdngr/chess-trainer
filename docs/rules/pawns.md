@@ -18,12 +18,14 @@ target. Tests: the `docs/rules/pawns.md` suite in
    pot's pawns fly to the counter. When it completes the turn the last
    prepared move was found, that move's pawn, still on its way into the
    pot, turns and flies straight to the counter, and the pot pays the rest. A miss loses the pot: it turns red and
-   drains, and the rest of the run still pays. When growth opens there
+   drains, and the rest of the run still pays. A blunder where your prep
+   had a move is a miss too, and drains it the same way. When growth opens there
    because a move is due, the pot waits, breathing: the first move you add
    pays it out, every pawn from the pot, and Done or the game ending first
    drains it. Undo of every move added puts the pawns back in the pot. An opening
    complete through the book has nothing due, so it always pays. Tests:
-   the clean-prep and held-pot flows in `Tests/FlowTests/PlayFlowTests.swift`.
+   the clean-prep, held-pot and `aBlunderOnAPreparedMoveDrainsThePot` flows
+   in `Tests/FlowTests/PlayFlowTests.swift`.
 3. **A blunder punished** pays when, past your prep, the opponent's move
    dropped their eval by 200 centipawns or more since your last scored move,
    and your reply gave back 50 or less.

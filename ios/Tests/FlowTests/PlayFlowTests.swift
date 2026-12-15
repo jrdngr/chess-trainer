@@ -240,6 +240,24 @@ import Testing
   }
 }
 
+/// A blunder where the prep had a move is a miss too: the pot's pawns drain and nothing pays.
+@MainActor @Test func aBlunderOnAPreparedMoveDrainsThePot() async throws {
+  try await headless { app in
+    try await drillAsWhite(app)
+    let before = app.state.pawns
+    try await app.move(try #require(app.run?.prepNow.first))
+    let run = try #require(app.run)
+    #expect(run.pot == 1 && !run.prepNow.isEmpty)
+    try await app.move(try #require(freeCapture(run.run.fen)))
+    guard case .blunder = app.run?.session.ending else {
+      Issue.record("the run didn't end on a blunder")
+      return
+    }
+    #expect(app.run?.pot == 0 && app.run?.potDrain?.count == 1)
+    #expect(app.state.pawns == before)
+  }
+}
+
 /// Past the prep, a move that hangs the queen ends the run on the blunder, with the threat to show,
 /// and going on reaches the end screen. The game's history ends on the move that lost.
 @MainActor @Test func aBlunderEndsTheRun() async throws {

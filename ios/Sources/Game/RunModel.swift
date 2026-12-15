@@ -913,6 +913,8 @@ public final class RunModel {
       case .missed(let rid, let fen, let played, let expected):
         log("prep-miss") { $0.san = played; $0.best = expected; $0.fen = fen; $0.playbookId = rid }
         store.update { $0.missed(rid, fen, played, expected) }
+        // A miss loses the pot, a blunder where the prep had a move among them.
+        drainPot()
       case .buzz(let pattern):
         services.emit(.buzz(pattern))
       case .pop(let p):
