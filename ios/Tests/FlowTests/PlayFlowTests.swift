@@ -383,7 +383,7 @@ import Testing
     state.addLine(id, ["c4", "e5", "g3"], .fixed(.book))
     for _ in 0..<4 { state.answered(id, START_FEN, "c4", .easy) }
     if let english = deepestNodeAlong(app.tree, ["c4", "e5", "g3"]) {
-      state.form.openings[english.id] = Array(repeating: 1, count: FORM_MIN_ANSWERS)
+      state.formAtMove.white[english.key] = Array(repeating: 1, count: FORM_MIN_ANSWERS)
     }
     let selection = Selection(color: .w, opening: ANY_OPENING)
     let after = lastAddedAt(state.playbookList) + 1

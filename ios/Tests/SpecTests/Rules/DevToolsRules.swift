@@ -86,13 +86,14 @@ import Testing
     let owned = ownedOpenings(curveSides(s), tree)
     #expect(!owned.isEmpty)
     s.devAddPlayGames(40)
-    for o in owned { s.devSetForm(o.node.id, o.color, .green) }
+    for o in owned { s.devSetForm(o, .green) }
     let gate = curveGate(s, tree)
     #expect(gate.games == 40 && gate.allGreen && gate.met(1))
 
-    s.devSetForm(owned[0].node.id, owned[0].color, .red)
+    s.devSetForm(owned[0], .red)
     #expect(!curveGate(s, tree).allGreen)
-    s.devSetForm(owned[0].node.id, owned[0].color, .none)
+    s.devSetForm(owned[0], .none)
     #expect(s.form.scores(owned[0].node.id, owned[0].color).isEmpty)
+    #expect(s.formAtMove.scores(owned[0].node.key, owned[0].color).isEmpty)
   }
 }

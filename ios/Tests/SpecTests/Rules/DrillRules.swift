@@ -69,7 +69,7 @@ private func asked(_ items: [TrainingItem], _ tested: Int) -> [String: Card] {
     // The English with 2.g3 ends where the book's name does, so once level 1 opens its gaps are 1.c4's other replies.
     state.addLine(id, line("c4 e5 g3"), .fixed(.book))
     for _ in 0..<4 { state.answered(id, START_FEN, "c4", .easy) }
-    state.form.openings[try #require(deepestNodeAlong(tree, line("c4 e5 g3"))).id] = Array(repeating: 1, count: FORM_MIN_ANSWERS)
+    state.formAtMove.white[try #require(deepestNodeAlong(tree, line("c4 e5 g3"))).key] = Array(repeating: 1, count: FORM_MIN_ANSWERS)
     let selection = Selection(color: .w, opening: ANY_OPENING)
     let after = lastAddedAt(state.playbookList) + 1
     for i in 0..<CURVE_LEVEL_GAMES[1]! {

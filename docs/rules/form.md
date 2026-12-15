@@ -14,8 +14,9 @@ suite in `Tests/SpecTests/Rules/FormRules.swift`.
    the opening's own last move when that move is yours, else your move from
    its position, so 1.d4 d5 and 1.d4 d5 2.c4 both show 2.c4. These answers are
    the prep answers and misses, kept for each position as they come, apart
-   from the event log, so the log's cap never takes them. Green and
-   everything else still read rule 2.
+   from the event log, so the log's cap never takes them. Green (see
+   [growth](growth.md) rule 5) reads them too; everything else still reads
+   rule 2.
 4. **Form is the average** of the answers kept. Under 5 answers, the
    opening has no form yet and its ring is an empty track.
 5. **Endgames families** keep their last 5 rounds, each a goal met or not,

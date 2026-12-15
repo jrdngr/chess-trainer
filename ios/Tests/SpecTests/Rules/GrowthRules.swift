@@ -149,13 +149,39 @@ private func morra() -> (AppState, String) {
 
   /// Rule 5: green is a form of at least 0.8 over enough answers.
   @Test func greenNeedsEnoughGoodAnswers() {
-    var form = FormRecord()
-    form.openings["x"] = Array(repeating: 1, count: FORM_MIN_ANSWERS - 1)
+    var form = FormAtMove()
+    form.white["x"] = Array(repeating: 1, count: FORM_MIN_ANSWERS - 1)
     #expect(!isGreen(form, "x", .w))
-    form.openings["x"] = Array(repeating: 0.8, count: FORM_MIN_ANSWERS)
+    form.white["x"] = Array(repeating: 0.8, count: FORM_MIN_ANSWERS)
     #expect(isGreen(form, "x", .w))
-    form.openings["x"] = Array(repeating: 0.7, count: FORM_MIN_ANSWERS)
+    form.white["x"] = Array(repeating: 0.7, count: FORM_MIN_ANSWERS)
     #expect(!isGreen(form, "x", .w))
+  }
+
+  /// Rule 5: an opening reached by your own move (the London's Bf4) is green from the answers its page shows.
+  @Test func anOpeningYourMoveNamesTurnsGreen() throws {
+    let tree = openingTree(bookIndex)
+    var state = AppState()
+    let id = state.ensurePlaybook(.w)
+    let londons = [line("d4 d5 Bf4"), line("d4 Nf6 Bf4")]
+    for london in londons { state.addLine(id, london, .fixed(.book)) }
+    for _ in 0..<FORM_MIN_ANSWERS {
+      for london in londons {
+        // As a run credits them: each answer for the moves played before it.
+        for ply in stride(from: 0, to: london.count, by: 2) {
+          let played = Array(london.prefix(ply))
+          state.recordMove(tree, MoveResult(mode: .run, line: played, color: .w, correct: true, rated: true, at: 0, seconds: 1))
+          state.logEvent(AppEvent(kind: "prep-answer", color: .w, san: london[ply], fen: walkSan(played).fens.last!, text: "\(Grade.easy)"))
+        }
+      }
+    }
+    let owned = ownedOpenings(curveSides(state), tree)
+    #expect(owned.map(\.node.sans) == londons)
+    for opening in owned {
+      #expect(nodePage(state, tree, side: .w, id: opening.node.id, line: opening.node.sans).form == 1)
+    }
+    let gate = curveGate(state, tree)
+    #expect(gate.green == 2 && gate.allGreen)
   }
 
   /// Rule 11: as Black a new reply is answered with the calmest of the three most played; as White the order stays.

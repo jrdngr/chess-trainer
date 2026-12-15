@@ -218,7 +218,7 @@ struct DeveloperView: View {
           chip("+10 Play games") { store.devUpdate { $0.devAddPlayGames(10) } }
           chip("All green") {
             let owned = ownedOpenings(curveSides(state), tree)
-            store.devUpdate { s in for o in owned { s.devSetForm(o.node.id, o.color, .green) } }
+            store.devUpdate { s in for o in owned { s.devSetForm(o, .green) } }
           }
         }
         .padding(12)
@@ -227,8 +227,8 @@ struct DeveloperView: View {
             Text(owned.color == .w ? owned.node.name : "\(owned.node.name) (Black)").font(.system(size: 15, weight: .semibold)).foregroundStyle(Theme.text)
             SegmentedControl(
               value: Binding(
-                get: { formLevel(state.form, owned.node.id, owned.color) },
-                set: { level in store.devUpdate { $0.devSetForm(owned.node.id, owned.color, level) } }),
+                get: { formLevel(state.formAtMove, owned.node.key, owned.color) },
+                set: { level in store.devUpdate { $0.devSetForm(owned, level) } }),
               options: [(DevForm.green, "Green"), (.middle, "Middle"), (.red, "Red"), (.none, "None")]
             )
           }
@@ -296,10 +296,10 @@ struct DeveloperView: View {
     return daysBefore(now, 3).firstIndex(of: day).map { $0 + 1 }
   }
 
-  private func formLevel(_ form: FormRecord, _ id: String, _ color: ChessCore.Color) -> DevForm {
-    let scores = form.scores(id, color)
+  private func formLevel(_ form: FormAtMove, _ key: String, _ color: ChessCore.Color) -> DevForm {
+    let scores = form.scores(key, color)
     guard !scores.isEmpty else { return .none }
-    return DevForm.allCases.first { $0.answers == scores } ?? (isGreen(form, id, color) ? .green : .middle)
+    return DevForm.allCases.first { $0.answers == scores } ?? (isGreen(form, key, color) ? .green : .middle)
   }
 }
 

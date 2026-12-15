@@ -42,8 +42,9 @@ at a hole), `prepRanOut`
    set to grow at a gap (see [drill](drill.md), [next run](next-run.md) and
    an opening's Grow in [playbook](playbook.md)) grows there whatever the
    answer.
-5. **Green** is an opening's form (see [form](form.md)) of at least 0.8 over
-   at least 5 answers. The openings that count are the deepest named opening
+5. **Green** is an opening's form at your move (see [form](form.md) rule 3),
+   the answers its page and arc on the tree show, of at least 0.8 over at
+   least 5 answers. The openings that count are the deepest named opening
    each of your lines reaches, on the sides the curve grows: White, and
    Black once the side picker is yours.
 6. **The opponent plays only what you have unlocked.** Where your Playbook

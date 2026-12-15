@@ -136,8 +136,9 @@ extension AppState {
     }
   }
 
-  /// An opening's form set by hand.
-  public mutating func devSetForm(_ id: String, _ color: Color, _ level: DevForm) {
-    form[color][id] = level.answers
+  /// An opening's form set by hand: its own and the answers to your move at its position, which green reads.
+  public mutating func devSetForm(_ opening: OwnedOpening, _ level: DevForm) {
+    form[opening.color][opening.node.id] = level.answers
+    if opening.color == .w { formAtMove.white[opening.node.key] = level.answers } else { formAtMove.black[opening.node.key] = level.answers }
   }
 }

@@ -36,7 +36,7 @@ struct NextLine: View {
   private var next: MapNode? {
     let state = store.state
     let key = state.playbookList.map { "\($0.id):\($0.nodes.count)" }.joined(separator: ",")
-      + "|\(lastAddedAt(state.playbookList))|\(state.games.count)|\(state.form.stamp)"
+      + "|\(lastAddedAt(state.playbookList))|\(state.games.count)|\(state.form.stamp)|\(state.formAtMove.stamp)"
       + "|\(state.owns(.sidePicker))"
     return memo.get(key) { nextMapNode(state, tree) }
   }

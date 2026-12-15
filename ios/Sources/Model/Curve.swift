@@ -107,11 +107,9 @@ public func ownedOpenings(_ reps: [Playbook], _ tree: OpeningTree) -> [OwnedOpen
   return out
 }
 
-/// An opening's form on one side, the average of its last answers; nil before it has enough.
-public func formAverage(_ form: FormRecord, _ id: String, _ color: Color) -> Double? { form.value(id, color) }
-
-/// Whether an opening is green on one side: enough answers, averaging at least `CURVE_GREEN`.
-public func isGreen(_ form: FormRecord, _ id: String, _ color: Color) -> Bool { (formAverage(form, id, color) ?? 0) >= CURVE_GREEN }
+/// Whether an opening is green on one side: the answers to your move at its position, the ones
+/// its page and arc on the tree show, are enough and average at least `CURVE_GREEN`.
+public func isGreen(_ form: FormAtMove, _ key: String, _ color: Color) -> Bool { (form.value(key, color) ?? 0) >= CURVE_GREEN }
 
 /// The Play games you have played, all of them, not only those the history keeps.
 public func playGames(_ state: AppState) -> Int { max(state.playGamesPlayed, state.games.filter { $0.mode == .play }.count) }
@@ -119,7 +117,7 @@ public func playGames(_ state: AppState) -> Int { max(state.playGamesPlayed, sta
 /// The gate counts the openings that are on: one turned off sits out the levels.
 public func curveGate(_ state: AppState, _ tree: OpeningTree) -> CurveGate {
   let owned = ownedOpenings(curveSides(state), tree).filter { !state.lineIsOff($0.color, $0.node.sans) }
-  return CurveGate(games: playGames(state), green: owned.filter { isGreen(state.form, $0.node.id, $0.color) }.count, openings: owned.count)
+  return CurveGate(games: playGames(state), green: owned.filter { isGreen(state.formAtMove, $0.node.key, $0.color) }.count, openings: owned.count)
 }
 
 /// The levels open now. Depth is always open. Level 2 opens once no hole is left
