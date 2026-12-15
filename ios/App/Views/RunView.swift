@@ -236,7 +236,8 @@ struct RunView: View {
       .padding(.horizontal).padding(.top, 6)
       .tip(model.tip, when: Self.boardTips.contains(model.tip), inset: 16, onDismiss: model.dismissTip)
       .layoutPriority(1)
-      .onTapGesture { if model.intro == .replay { model.skipIntro() } }
+      // A tap on the board skips the replay, alongside the squares' own taps, which would otherwise take it.
+      .simultaneousGesture(TapGesture().onEnded { if model.intro == .replay { model.skipIntro() } })
       dock.padding(.horizontal).frame(maxHeight: .infinity, alignment: .top)
     }
     // Any touch clears a miss over the board.
