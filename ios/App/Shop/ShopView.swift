@@ -57,7 +57,11 @@ struct ShopView: View {
       }
       .padding(.horizontal, 20).padding(.top, 14).padding(.bottom, 10)
       VStack(spacing: 0) {
-        ShopProLine { withAnimation(.easeOut(duration: 0.2)) { proOpen = true } }
+        ShopProLine {
+          // An item's sheet would cover Pro's card and keep Settings from opening: it closes first.
+          selected = nil
+          withAnimation(.easeOut(duration: 0.2)) { proOpen = true }
+        }
         ScrollView {
           VStack(spacing: 16) {
             ShopTree(selected: selected, purchase: purchase, frames: $frames) { if purchase == nil { selected = $0 } }
