@@ -476,9 +476,11 @@ struct PrepPot: View {
       PawnCoin(stroked: false, size: 13, fill: red ? Theme.bad : Theme.pawn)
         .opacity(count == 0 && !red ? 0.35 : 1)
       if count > 0 {
+        // One line at any count: two digits run past the pot's width rather than wrap and push the board down.
         Text("\(count)").font(.system(size: 11, weight: .bold).monospacedDigit())
           .foregroundStyle(red ? Theme.bad : Theme.pawn)
           .contentTransition(.numericText(value: Double(count)))
+          .fixedSize()
       }
     }
     .animation(.easeOut(duration: 0.09), value: count)
